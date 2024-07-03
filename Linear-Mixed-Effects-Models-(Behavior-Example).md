@@ -38,9 +38,13 @@ Typically, multilevel modeling is described cross-sectionally. This means the em
 
 If we are interested in understanding how day type (Day 1, Day 2, Day3) and trial type (Go, No-Go) both affect performance (trial.mean.correct), then the data must be in the format below where essentially each subject has the same number of rows as the product of the predictor levels (3 x 2 = 6). 
 
+### **Correct:**
+
 ![Correct dataset](https://github.com/Private-Projects237/Statistics/assets/81386436/9b761289-eeac-4abc-b6d9-e2d66dad692f)
 
 However, if we are interested in only understanding how day type (Day 1, Day 3, Day3) influences performance (trial.mean.correct), the table above would be the **wrong** way to set up the data. This is because each subject should have three rows but the data contains six. They must be averaged. The table below is the same as top with the Trial.Type column removed to drive the point home on why this would be incorrect. 
+
+### **Incorrect:**
 
 ![Incorrect dataset](https://github.com/Private-Projects237/Statistics/assets/81386436/f3931acb-b882-4df2-9272-f6207aa0841c)
 
@@ -68,8 +72,8 @@ Anova(trial.mean.correct.model)
 ```
 
 The outcome shows we have:
-- Main effect of Day.Type
-- Main effect of Trial.Type
+- Main effect of 'Day.Type'
+- Main effect of 'Trial.Type'
 - No interaction effect
 
 
