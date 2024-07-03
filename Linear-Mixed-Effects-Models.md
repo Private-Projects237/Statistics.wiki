@@ -1,1 +1,99 @@
-asdf
+# Overview
+
+To explain some concepts and code in R that are used for linear mixed effects model analysis.
+
+
+## Packages
+
+- The `lme4` package brings forth the `lmer()` function. This is the function that runs the linear mixed effects model.
+- The `lmerTest` package provides p-values to the model created from using `lmer()`
+- The `car` package allows you to use the `Anova()` function, which is a substitute to the `summary()` function that is used on the object that saves the model.
+- The `emmeans` package allows you to use the `emmeans()` function which allows you to do pairwise comparisons.
+
+```
+library(lme4)
+library(lmerTest)
+library(car) 
+library(emmeans)
+```
+
+## Example data
+
+We will be using the GnG behavioral data for the Pilot Analysis as an example. For this dataset, what matters are four variables.
+- ID: The ID of the participant
+- Trial.Type: Whether the trial was a Go or a No-Go trial
+- Day.Type: Which testing day it occurred on
+- trial.mean.correct: The dependent variable that is a grand average of proportion of correct trials
+
+The goal of this data is to identify if the dependent variable (trial.mean.correct) is influence by either Trial.Type, Day.Type, and their interaction. When we do an interaction analysis in this example, this is needed to compare if the dependent variable of a trial.type on day x is significantly different than that same trial.type on day y. This will make more sense when we create graphs.  
+
+## The purpose of multilevel modeling
+
+Typically, multilevel modeling is described cross-sectionally. This means the emphasis is dividing predictor variables as either lower-level units (level-1 units) or higher-level groups (level-2 units) which the level 1 predictors are nested in. In our case, we are going to be approaching this from a longitudinal perspective. We can make this distinction by what variable we choose for the random effects `(1|'variable')`. This variable decides how the intercepts vary. In a cross-sectional study this variable would be 'school', but for longitudinal data we will use 'ID'. Another important distinction (however not yet verified for certain) is that subjects will have an average value for each of the levels of the categorical predictor variable chosen. They should not, for example, have 10 values which all indicate performance on a trial if the trial type is the same- instead they must be averaged!
+
+## Correct vs Incorrect dataset up
+
+If we are interested in understanding how day type (Day 1, Day 2, Day3) and trial type (Go, No-Go) both affect performance (trial.mean.correct), then the data must be in the format below where essentially each subject has the same number of rows as the product of the predictor levels (3 x 2 = 6). 
+
+![Correct dataset](https://github.com/Private-Projects237/Statistics/assets/81386436/9b761289-eeac-4abc-b6d9-e2d66dad692f)
+
+However, if we are interested in only understanding how day type (Day 1, Day 3, Day3) influences performance (trial.mean.correct), the table above would be the **wrong** way to set up the data. This is because each subject should have three rows but the data contains six. They must be averaged. The table below is the same as top with the Trial.Type column removed to drive the point home on why this would be incorrect. 
+
+![Incorrect dataset](https://github.com/Private-Projects237/Statistics/assets/81386436/f3931acb-b882-4df2-9272-f6207aa0841c)
+
+## Running a linear-mixed effects model
+
+Because our dataset is in the correct format to run the model, we can go ahead and do so with the following code. 
+
+We run the model using the `lmer()` function and set 'ID' as the variable that has random effects `(1|ID)`. The `Day.Type * Trial.Type` portion is telling the model we are looking for main effects of both 'Day.Type' and 'Trial.Type' and also looking for their interaction. Meaning are any of these three predictors significant at predicting the outcome variable? 
+
+```
+# Select the variable of interest for quality checking purposes
+Pilot.Sample.GnG2 <- select(Pilot.Sample.GnG, ID, Trial.Type, Day.Type, trial.mean.correct)
+
+# Run a linear mixed effects model predicing GnG accuracy from Day Type and Trial Type
+trial.mean.correct.model <- lmer(trial.mean.correct~ Day.Type * Trial.Type + (1|ID), Pilot.Sample.GnG2)
+```
+
+## Checking the omnibus output 
+
+In stats class, we learned that an omnibus test is a test with a lot of power that tells you if any of the predictor's levels lead to outcomes that are significantly different from each other. The test does not tell you where but if that is the case then they are followed up with post-hoc tests. To run the omnibus test for a linear mixed effects model we can use the `Anova()` function from the `car` package.   
+
+```
+# Run an omnibus test
+Anova(trial.mean.correct.model)
+```
+
+The outcome shows we have:
+- Main effect of Day.Type
+- Main effect of Trial.Type
+- No interaction effect
+
+
+![Omnibus test](https://github.com/Private-Projects237/Statistics/assets/81386436/9fc30154-45c4-4767-a5c9-b33733931a9a)
+
+**Interpretation**: These results show that 1) the outcome variable is significantly different when averaged and compared across day types; 2) the outcome variable is significantly difference when averaged and compared across trial types; 3) the outcome variable is not significantly difference when the same trial type is compared across different days.
+
+## Running follow-up tests (emmeans)
+
+The `emmeans()` function from the `emmeans` package is computing the 'estimated marginal means (EMM)' for each specified factor. EMM is also known as the least-square means. According to ChatGPT, these calculated EMMs are basically group means (in contrast to the grand mean) that are compared to each other, however, they have been adjusted prior to comparison to isolate the effect of the factor/s of interest. Therefore, if outcome group means created by the levels of a factor are statistically different from each other, then this function will capture it. 
+
+From the results of the omnibus test, we know that we can appropriately run the `emmeans()` function on group means created by the factor 'Day.Type' and 'Trial.Type', respectively, but not their interaction. We use the argument `pairwise` to make pairwise comparison. This means exactly as it sounds, we take all of the levels from a factor and pair them up (a comparison between one level and another), this is done from all possible pairs (ex: 1-2, 2-3, 1-3). 
+
+When we run this function with an interaction, we are basically comparing group means from all different group combinations that can be created by the two factors (3 x 2 = 6). Each of these subgroups are paired with the others to look for differences from all possible pairs. From these factors and their levels this produces 15 possible pair combinations/comparisons. 
+
+```
+# Get further insight
+emmeans(trial.mean.correct.model, pairwise~ Day.Type)
+emmeans(trial.mean.correct.model, pairwise~ Trial.Type)
+emmeans(trial.mean.correct.model, pairwise~ Day.Type * Trial.Type)
+```
+
+**First Output**:
+
+![first output](https://github.com/Private-Projects237/Statistics/assets/81386436/fd701828-7b0e-44aa-ab18-748e14364de6)
+
+
+
+
+## Graphing the data
