@@ -113,3 +113,5 @@ emmeans(trial.mean.correct.model, pairwise~ Day.Type * Trial.Type)
 
 
 ## Visualizing the data
+
+We can also understand statistics by visualizing our data. We can do this by using functions from the `ggplot2` and `ggpurs` packages. The former allows us to visualize our data with a graph of our choice and the latter adds significance levels on top. 
