@@ -99,8 +99,13 @@ emmeans(trial.mean.correct.model, pairwise~ Day.Type * Trial.Type)
 
 ![first output](https://github.com/Private-Projects237/Statistics/assets/81386436/fd701828-7b0e-44aa-ab18-748e14364de6)
 
-**Second Output**: 
+**Second Output**: This output is also a correct interpretation of the data. Here we have one pairwise comparison since there are only two levels to this factor. We can think of this almost like a t-test. Again, the `emmean` variable in the top table shows us the mean performance of the dependent by Go and No-Go trials. This shows that performance on the No-Go trials were better than the Go trials. Again, these means take into account the effects of Day.Type and it is mentioned in the middle output portion. Lastly, when looking at the `p.value` column we see that the pairwise comparison is statistically significant. 
+
+![second output](https://github.com/Private-Projects237/Statistics/assets/81386436/93e01625-2d92-4900-82ec-fa59793026a0)
+
+**Third Output**: This output is essentially meaningless because the interaction between 'Day.Type' and 'Trial.Type' was not significant in the omnibus test. The output is here to demonstrate the number of pairwise comparisons that are created from introducing a factor with 3 levels and one with two levels (it creates 15 pairwise comparisons). Even though someone of these pairwise comparisons are significant, we cannot report them as such. 
+
+![third output](https://github.com/Private-Projects237/Statistics/assets/81386436/4e3a5aa8-2c33-4262-a648-c9793ff3b7a8)
 
 
-
-## Graphing the data
+## Visualizing the data
