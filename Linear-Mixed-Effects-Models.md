@@ -2,6 +2,9 @@
 
 To explain some concepts and code in R that are used for linear mixed effects model analysis.
 
+## Disclaimer
+
+The following document assumes that the assumptions for running a linear-mixed effects model have been met. 
 
 ## Packages
 
@@ -72,7 +75,10 @@ The outcome shows we have:
 
 ![Omnibus test](https://github.com/Private-Projects237/Statistics/assets/81386436/9fc30154-45c4-4767-a5c9-b33733931a9a)
 
-**Interpretation**: These results show that 1) the outcome variable is significantly different when averaged and compared across day types; 2) the outcome variable is significantly difference when averaged and compared across trial types; 3) the outcome variable is not significantly difference when the same trial type is compared across different days.
+**Interpretation**: These results show that 
+- 1) the outcome variable is significantly different when averaged and compared across day types; 
+- 2) the outcome variable is significantly difference when averaged and compared across trial types; and 
+- 3) the outcome variable is not significantly difference when the same trial type is compared across different days.
 
 ## Running follow-up tests (emmeans)
 
@@ -89,10 +95,11 @@ emmeans(trial.mean.correct.model, pairwise~ Trial.Type)
 emmeans(trial.mean.correct.model, pairwise~ Day.Type * Trial.Type)
 ```
 
-**First Output**:
+**First Output**: This output is a correct interpretation of the relationship between the factor 'Day.Type' and the outcome variable 'trial.mean.correct'. The top table shows us the EEM for each level of the factor under the `emmean` variable. Next to it we can see the standard error (SE). Notice it did control for the effects of `Trial.Type` since it is mentioned in the middle portion of the output. For the second table, we can view the `p.value` column which tells us which pairwise comparison leads to a statistically significant difference in the outcome. In this analysis, this was the case for baseline to sleep deprivation comparison and exercise to sleep deprivation comparison. We know on which day performance was better by looking at the `emmean` values. 
 
 ![first output](https://github.com/Private-Projects237/Statistics/assets/81386436/fd701828-7b0e-44aa-ab18-748e14364de6)
 
+**Second Output**: 
 
 
 
