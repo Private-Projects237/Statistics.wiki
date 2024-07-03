@@ -13,4 +13,4 @@
 
 ## [EEG Concepts](.)
 
-## [Statistics](.)
+## [Statistics](https://github.com/Private-Projects237/Statistics/wiki)
