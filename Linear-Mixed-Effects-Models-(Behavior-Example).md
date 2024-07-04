@@ -64,11 +64,11 @@ trial.mean.correct.model <- lmer(trial.mean.correct~ Day.Type * Trial.Type + (1|
 
 ## Checking the omnibus output 
 
-In stats class, we learned that an omnibus test is a test with a lot of power that tells you if any of the predictor's levels lead to outcomes that are significantly different from each other. The test does not tell you where but if that is the case then they are followed up with post-hoc tests. To run the omnibus test for a linear mixed effects model we can use the `Anova()` function from the `car` package.   
+In stats class, we learned that an omnibus test is a test with a lot of power that tells you if any of the predictor's levels lead to outcomes that are significantly different from each other. The test does not tell you where but if that is the case then they are followed up with post-hoc tests. To run the omnibus test for a linear mixed effects model we can use the `Anova()` function from the `car` package. Notice we are using the argument `type == "III"`, this is because we want to obtain significant from type III sum of squares. According to ChatGPT, type III sum of squared when we are more interested in an interaction and type II sum of squares are used when we are interested in main effects.   
 
 ```
 # Run an omnibus test
-Anova(trial.mean.correct.model)
+Anova(trial.mean.correct.model, type = "III")
 ```
 
 The outcome shows we have:
