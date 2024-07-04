@@ -37,6 +37,53 @@ To be more specific, we want to know if there is a P300 effect, which I think me
 The other thing we need to consider is if this P300 effect is present **across all stress conditions** or if it is present in some, or if it is present in all but in some cases the difference (aka the P300 effect) is much larger in some days but not all.
 
 
+## The purpose of multilevel modeling
+
+This is explained in detail in [Linear Mixed Effects Models (Behavior Example)](https://github.com/Private-Projects237/Statistics/wiki/Linear-Mixed-Effects-Models-(Behavior-Example)). To summarize we are using linear mixed effects models/multi-level modeling to control for the repeated measure aspects of this data. Participants who score well in one day condition are likely to score well in the others and vice versa. Having IDs in the model function as the random effect `(1|ID)` will control for this.
+
+## Data set up
+
+Our data have been correctly set up for analysis. Since we are interested in understanding the P300 effect across testing days, we will need to include trial type (Go, No-Go) and study days (Baseline, Exercise, Sleep Deprivation) into the model, which will result in 6 rows per participant.
+
+![ERP dataset 1](https://github.com/Private-Projects237/Statistics/assets/81386436/02bc15c8-c60e-409b-bb76-12e93eedeebf)
+
+
+## Running a linear mixed-effects model
+
+Because our dataset is in the correct version to run the model, we can go ahead and do so with the following code. 
+
+We run the model using the `lmer()` function and set 'ID' as the variable that has random effects `(1|ID)`. The Day.Type * Trial.Type portion is telling the model we are looking for main effects of both 'Day.Type' and 'Trial.Type' and also looking for their interaction. Meaning are any of these three predictors significant at predicting the outcome variable?
+
+```
+# Select variables of interest
+Pilot.Sample.GnG.ERPs4.long <- select(Pilot.Sample.GnG.ERPs4.long, ID, Day.Type, Trial.Type, Power)
+
+
+# Run a linear mixed effects model predicting P3 difference from testing days
+P3.differences2.model <- lmer(Power ~ Day.Type * Trial.Type + (1|ID), Pilot.Sample.GnG.ERPs4.long)
+```
+
+## Checking the omnibus output
+
+In stats class, we learned that an omnibus test is a test with a lot of power that tells you if any of the predictor's levels lead to outcomes that are significantly different from each other. The test does not tell you where but if that is the case then they are followed up with post-hoc tests. To run the omnibus test for a linear mixed effects model we can use the `Anova()` function from the `car` package. Notice we are using the argument `type == "III"`, this is because we want to obtain significant from type III sum of squares. According to ChatGPT, type III sum of squared when we are more interested in an interaction and type II sum of squares are used when we are interested in main effects.  
+
+```
+# Print the summary
+Anova(P3.differences2.model, type = "III")
+```
+The outcome shows we have:
+
+- No Main effect of 'Day.Type'
+- Main effect of 'Trial.Type'
+- No interaction effect
+
+![ERP dataset 1](https://github.com/Private-Projects237/Statistics/assets/81386436/79a7f069-4863-4789-99ed-4ec39e316601)
+
+Interpretation: These results show that
+
+- 1 average power across day types is not significant- this by itself is not **meaningful** information;
+- 2 average power is significantly different when compared across trial types; and
+- 3 average power differences between Go and No-Go trials does not change across day types- using the findings from bullet point 2, either all days have a correct P300 or an inverted P300.
 
 
 
