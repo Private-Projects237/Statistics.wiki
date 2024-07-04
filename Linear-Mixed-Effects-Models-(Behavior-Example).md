@@ -114,4 +114,82 @@ emmeans(trial.mean.correct.model, pairwise~ Day.Type * Trial.Type)
 
 ## Visualizing the data
 
-We can also understand statistics by visualizing our data. We can do this by using functions from the `ggplot2` and `ggpurs` packages. The former allows us to visualize our data with a graph of our choice and the latter adds significance levels on top. 
+We can also understand statistics by visualizing our data. We can do this by using functions from the `ggplot2` and `ggpurs` packages. The former allows us to visualize our data with a graph of our choice and the latter adds significance levels on top. We will use code to create pretty bar graphs using different functions apart of ggplot. The main function to consider is `stat_summary()` which takes in many arguments and is used to create the bar graphs and the respective error bars. From the `ggpurs` package, we can use the function `stat_compare_means()` to create the astrick lines. To decide which astrick lines to create, we need to create a list in which the elements have the names of the pairwise comparisons of interest. 
+
+## Main effect of Trial.Type
+
+```
+# Create a list with each element being a pair-wise comparison
+trial.type.comparisons <- list( c("Go", "No-Go"))
+
+GnG.trial.main.plot <- Pilot.Sample.GnG2 %>%
+  ggplot(aes(x = Trial.Type, y = trial.mean.correct, fill = Trial.Type)) +
+  stat_summary(fun = "mean",
+               geom = "bar",
+               position = "dodge",
+               color = "black",
+               width = .5) +
+  stat_summary(fun.data = mean_cl_normal,
+               geom = "errorbar",
+               width = .15,
+               position = position_dodge(.7)) +
+  scale_y_continuous(expand = c(0,0), limits = c(0,1.1)) + 
+  guides(fill=guide_legend(title="Trial Type")) +
+  stat_compare_means(comparisons = trial.type.comparisons, label = "p.signif") +
+  theme_classic() +
+  labs(title = "GnG Performance by\nTrial Type",
+       x = "Trial Type",
+       y = "Proportion of Correct Responses") +
+  scale_fill_manual(values=c('white','darkgrey')) +
+  theme(plot.title = element_text(size = 12,
+                                  hjust = 0.5),
+        axis.title = element_text(size = 10, 
+                                  face = "bold"),
+        axis.text = element_text(size = 10))
+```
+
+![GnG trial main](https://github.com/Private-Projects237/Statistics/assets/81386436/61e98caa-4d95-498a-988e-547afc7fccde)
+
+## Main effect of study days (stress conditions)
+
+We only picked two comparisons because those were the ones that were significant. We could add in an element to the list with the last pairwise comparison if we wanted. 
+
+```
+# Create a list with each element being a pair-wise comparison
+day.type.comparisons <- list(c("Day 2", "Day 3"),
+                             c("Day 1", "Day 3"))
+
+
+GnG.day.main.plot <- Pilot.Sample.GnG2 %>%
+  ggplot(aes(x = Day.Type, y = trial.mean.correct, fill = Day.Type)) +
+  stat_summary(fun = "mean",
+               geom = "bar",
+               position = "dodge",
+               color = "black",
+               width = .6) +
+  stat_summary(fun.data = mean_cl_normal,
+               geom = "errorbar",
+               width = .15,
+               position = position_dodge(.7)) +
+  scale_y_continuous(expand = c(0,0), limits = c(0,1.3)) + 
+  guides(fill=guide_legend(title="Day Type")) +
+  stat_compare_means(comparisons = day.type.comparisons, label = "p.signif") +
+  theme_classic() +
+  labs(title = "GnG Performance across\nStress Conditions",
+       x = "Trial Type",
+       y = "Proportion of Correct Responses") +
+  scale_fill_manual(values=c('white','lightgray','black')) +
+  theme(plot.title = element_text(size = 12,
+                                  hjust = 0.5),
+        axis.title = element_text(size = 10, 
+                                  face = "bold"),
+        axis.text = element_text(size = 10))
+```
+
+
+
+## Lack of interaction plot
+
+I was too lazy to figure out how to make lines within each trial type but nothing was significant anyway so this can be a problem to figure out for another day. 
+
+![GnG](https://github.com/Private-Projects237/Statistics/assets/81386436/1a769432-d729-4e1c-ac0e-61ece2a54294)
