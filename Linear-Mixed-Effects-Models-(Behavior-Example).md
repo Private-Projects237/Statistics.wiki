@@ -1,6 +1,6 @@
 # Overview
 
-To explain some concepts and code in R that are used for linear mixed effects model analysis.
+To explain some concepts and code in R that are used for linear mixed effects model analysis for behavioral data.
 
 ## Disclaimer
 
