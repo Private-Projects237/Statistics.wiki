@@ -104,5 +104,8 @@ emmeans(P3.differences2.model, pairwise ~ Day.Type * Trial.Type)
 
 ![ERP 1 output](https://github.com/Private-Projects237/Statistics/assets/81386436/a8c9bf70-91b0-4171-84c5-936b20878d61)
 
+**Second Output**: This is the most meaningful output from the rest. By looking at the values from the `emmean` column we see that NoGo on average leads to a positive value and Go a negative power value. The middle portion shows these means were calculated after control for the effects from 'Day.Type'. Lastly the `p.value` column show that the difference between Go and No-Go power is statistically significant. 
 
-**Second Output**: 
+<img width="528" alt="Screen Shot 2024-07-04 at 9 32 54 AM" src="https://github.com/Private-Projects237/Statistics/assets/81386436/d9d03359-764f-4b42-a2a7-1cd80c2fba81">
+
+**Third Output**: Initially I would say that the results from this table are meaningless because the interaction effect from the omnibus test was not signifiant, **however**, I think there is something valuable to gain from these pair-wise comparisons. For starters, notice that we do have a lot of significant comparisons. The catch is that all of these comparisons are between Go and No-Go trials. I think the reason why the omnibus test was not significant is because this Go vs No-Go pattern is consistent across all of the testing days. If for example the P300 effect was not present in one of the days, meaning that the difference between Go and No-Go brain electrical activity was similar, then that would be apparent here in the interaction.  
