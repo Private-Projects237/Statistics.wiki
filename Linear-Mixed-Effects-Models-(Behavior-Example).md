@@ -186,6 +186,7 @@ GnG.day.main.plot <- Pilot.Sample.GnG2 %>%
         axis.text = element_text(size = 10))
 ```
 
+![GnG day main](https://github.com/Private-Projects237/Statistics/assets/81386436/3850c82e-9566-4e96-b1d1-9c23b2d6173c)
 
 
 ## Lack of interaction plot
