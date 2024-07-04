@@ -85,5 +85,24 @@ Interpretation: These results show that
 - 2 average power is significantly different when compared across trial types; and
 - 3 average power differences between Go and No-Go trials does not change across day types- using the findings from bullet point 2, either all days have a correct P300 or an inverted P300.
 
+Running follow-up tests (emmeans)
+
+The `emmeans()` function from the `emmeans` package is computing the 'estimated marginal means (EMM)' for each specified factor. EMM is also known as the least-square means. According to ChatGPT, these calculated EMMs are basically group means (in contrast to the grand mean) that are compared to each other, however, they have been adjusted prior to comparison to isolate the effect of the factor/s of interest. Therefore, if outcome group means created by the levels of a factor are statistically different from each other, then this function will capture it.
+
+From the results of the omnibus test, we know that we can appropriately run the emmeans() function on group means created by 'Trial.Type', respectively, but 'Day.Type' nor the interaction between it and 'Trial.Type'. We use the argument pairwise to make pairwise comparison. This means exactly as it sounds, we take all of the levels from a factor and pair them up (a comparison between one level and another), this is done from all possible pairs. Since we are only running `emmeans()` on 'Trial.Type', it would be similar as running a t-test. 
+
+When we run this function with an interaction, we are basically comparing group means from all different group combinations that can be created by the two factors (3 x 2 = 6). Each of these subgroups are paired with the others to look for differences from all possible pairs. From these factors and their levels this produces 15 possible pair combinations/comparisons. We can use this function here to better understand exactly what is going on in our ERPs. Essentially we are expecting that pair-wise combinations between Go and No-Go trials will all be significant but nothing more.
+
+```
+# Get further insight
+emmeans(P3.differences2.model, pairwise ~ Day.Type)
+emmeans(P3.differences2.model, pairwise ~ Trial.Type)
+emmeans(P3.differences2.model, pairwise ~ Day.Type * Trial.Type)
+```
+
+**First Output**: This output shows as we would expect from the omnibus test that there is no difference in power across testing days. Alone this information is not meaningful because it is just averaging the power from Go and No-Go trials together into one value. If this value does or does not change across testing days then we would not know how to interpret the meaning behind this main effect alone.
+
+![ERP 1 output](https://github.com/Private-Projects237/Statistics/assets/81386436/a8c9bf70-91b0-4171-84c5-936b20878d61)
 
 
+**Second Output**: 
