@@ -34,7 +34,7 @@ The goal of this analysis is to:
 
 To be more specific, we want to know if there is a P300 effect, which I think means that the average electrical activity amplitude between 300-600 ms in No-Go trials is different from the average electrical activity amplitude in the Go trial within that same time frame. Specifically, we need No-Go brain activity to be more positive than Go brain activity. This will establish an effect of the P300.
 
-The other thing we need to consider is if this P300 effect is present in all stress conditions or if it is present in some, or if it is present in all but in some cases the difference (aka the P300 effect) is much larger in some but not all days.
+The other thing we need to consider is if this P300 effect is present **across all stress conditions** or if it is present in some, or if it is present in all but in some cases the difference (aka the P300 effect) is much larger in some days but not all.
 
 
 
