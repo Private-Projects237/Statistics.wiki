@@ -11,6 +11,6 @@
 ## [Manuscripts](https://github.com/Private-Projects237/Manuscripts/wiki/)
 * [Master's Proposal](https://github.com/Private-Projects237/Manuscripts/wiki/Master's-Proposal)
 
-## [EEG Concepts](https://github.com/Private-Projects237/EEG/wiki)
+## [MATLAB/EEG Concepts](https://github.com/Private-Projects237/EEG/wiki)
 
 ## [Statistics](https://github.com/Private-Projects237/Statistics/wiki)
