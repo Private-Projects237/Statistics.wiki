@@ -2,7 +2,7 @@
 
 This page will explain the main concepts of using an ANCOVA. First we will start with an easy example and include graphs to make the ideas behind ANCOVA more grounded. The gist of the ANCOVA is that it's a statistical approach that may control for the effects of a variable that is **not** the main predictor (covariate) on the outcome variable. The best way to think about this is by thinking of variance. When collecting data for an outcome variable, there will be a lot of variance for that variable (you will have scores that deviate from the mean) that can be attributed to many different things. Some of that variance may be explained by your predictor variable and other parts of the variance may be explained by another variable. Thus, a result of using ANCOVA is that there is a reduction to the overall variance of the outcome variable, which then gives you more opportunity to look at the relationship from your predictor of interest and the outcome with more precision.
 
-## Example 1
+## Example 1: When does ANCOVA work?
 
 We will use code in R to create dummy data. This dummy data contains three variables:
 
@@ -111,8 +111,9 @@ Model Summaries             |  Group Means          |
 
 Another thing to mention that using an ANCOVA can decreased the standard errors dramatically by controlling for the effects of a covariate and is visible below.
 
-Original Bar Graph             |  Adj Means Bar Grap    | 
+Original Bar Graph             |  Adj Means Bar Graph   | 
 :-------------------------:|:-------------------------:|
 <img width="473" alt="Screenshot 2024-08-29 at 1 01 46 AM" src="https://github.com/user-attachments/assets/1f3c5b15-ebbc-4e5c-a0c0-0497c8597c36"> | <img width="470" alt="Screenshot 2024-08-29 at 2 06 14 AM" src="https://github.com/user-attachments/assets/a9f647c9-1011-40bd-9342-25165e1f32f0">
 
 
+## Example 2: When does ANCOVA not work?
