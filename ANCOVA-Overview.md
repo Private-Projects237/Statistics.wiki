@@ -22,19 +22,18 @@ group <- rep(c("A", "B"), each = n/2)
 
 # Generate final exam scores (dependent variable)
 final_exam_score <- ifelse(group == "A", 
-                           rnorm(n/2, mean = 85, sd = 5),
+                           rnorm(n/2, mean = 80, sd = 5),
                            rnorm(n/2, mean = 72, sd = 5))
   
 # Generate a variable for pior knowledge (covariate)
-prior_knowledge <- final_exam_score - 40 + rnorm(n, mean = 40, sd = 7) 
-
-# Combine into a data frame
-data <- data.frame(group, prior_knowledge, final_exam_score)
+prior_knowledge <- ifelse(group == "A", 
+                          rnorm(n/2, mean = 5, sd = 5),
+                          rnorm(n/2, mean = 0, sd = 5)) + final_exam_score
 ```
 
-This chunk of R code is creating data comprised of 50 observations (n=50; the code was created through ChatGPT then modified). There are two groups (A and B) and the outcome variable (final_exam_score) was created by choosing a random number from a normal distribution with a mean dependent on group type. Thus, this will ensure that there is a group effect on the outcome variable. Lastly, a covariate variable was created by taking the outcome variable and adding values at random from a distribution curve. This creates a variable that is related to the outcome variable but has a little bit of noise put it so they are not the exact same thing.
+This chunk of R code is creating data comprised of 50 observations (n=50; the code was created through ChatGPT then modified). There are two groups (A and B) and the outcome variable (final_exam_score) was created by choosing a random number from a normal distribution with a mean dependent on group type. Thus, this will ensure that there is a group effect on the outcome variable. Lastly, a covariate variable was created by taking the outcome variable and adding values at random from a distribution curve. This creates a variable that is related to the outcome variable but has a little bit of noise put it so they are not the exact same thing (r = .84).
 
-#### Data visualization
+### Data visualization
 
 ```
 # Plotting the the outcome variable based on the main predictor (categorical)
@@ -76,6 +75,42 @@ data %>%
               color = "black")
 
 ```
-<img width="473" alt="Screenshot 2024-08-29 at 1 01 52 AM" src="https://github.com/user-attachments/assets/50ea9ade-dd7a-45e4-ab92-00bf7214c3bf">
+<img width="472" alt="Screenshot 2024-08-29 at 1 31 46 AM" src="https://github.com/user-attachments/assets/bf4833fe-e2eb-496d-8e7a-d5b350f6ec07">
 
-**Figure 2**: An important aspect that is not present in **Figure 1** is the relationship between this other variable (covariate) and the outcome. Here we can see by this scatterplot that the variables are covarying, which means that as one variable increases the other tends to do the same- thus there is a relationship here that should be accounted for in any statistical models that we would use.  
+**Figure 2**: An important aspect that is not present in **Figure 1** is the relationship between this other variable (covariate) and the outcome. Here we can see by this scatterplot that the variables are covarying, which means that as one variable increases the other tends to do the same- thus there is a relationship here that should be accounted for in any statistical models that we would use... but that's not all (we will come back to this later). 
+
+### Creating ANOVA and ANCOVA models
+
+To fully appreciate the benefits of ANCOVA, it is best to compare their outputs to that of a regular ANOVA. Our research interest for the data we have created is to investigate the relationship between group types (A and B) final exam scores (outcome). We will look at this relationship in a model that does not control for the effects of a covariate (anova_model) and one that does (ancova_model)
+
+```
+# Perform ANOVA
+anova_model <- aov(final_exam_score ~ group, data = data)
+
+# Perform ANCOVA
+ancova_model <- aov(final_exam_score ~ group + prior_knowledge, data = data)
+
+# Summary of the models
+summary(anova_model)
+summary(ancova_model)
+
+# Calculate raw means
+aggregate(final_exam_score ~ group, data = data, mean)
+
+# Calculate adjusted means
+adj_means <- emmeans(ancova_model, "group")
+summary(adj_means)
+```
+
+Model Summaries             |  Group Means          | 
+:-------------------------:|:-------------------------:|
+<img width="472" alt="Screenshot 2024-08-29 at 1 33 23 AM" src="https://github.com/user-attachments/assets/d38ebff7-7dd5-4ca6-8929-1deba00aeafd"> | <img width="310" alt="Screenshot 2024-08-29 at 1 38 42 AM" src="https://github.com/user-attachments/assets/7bbc34ac-c9d9-4353-8b5c-4cc069f6e752">
+<img width="474" alt="Screenshot 2024-08-29 at 1 33 36 AM" src="https://github.com/user-attachments/assets/1ad1b58d-18f1-4c00-85e3-a21e464a08b5"> | <img width="310" alt="Screenshot 2024-08-29 at 1 38 56 AM" src="https://github.com/user-attachments/assets/a12e1044-7bd4-46a2-8d0e-c423d84d8d92">
+
+**Table 1**: Starting with the **model summaries**. As a quick review ANOVAs produce sum of squares called 'between groups sum of squares (SSB)', 'within groups sum of squares (SSW)', and 'total sum of squares (SST)'. SSB and SSW are both in the outputs and SST is the addition of the two. SSB is how much variance in the outcome is explained by the treatment group (aka any group) and SSW is how much variance is not explained by groups, aka has no explanation. Looking at our ANOVA output, we see that SSB is 670 and SSW is 1044. These values can be used to calculate Mean Squares from respective degrees of freedoms which result in an F statistic that tells us if the group predictor is significant or not. In the case of our ANOVA model it is. However, when we compare it to our ANCOVA model, we notice that the SSB stays the same at 670 but the SSW changes quite dramatically. It decreased from 1044 to 530 and the covariate 'prior_knowledge' has a sum of squares of 530. This indicates that the covariate is explaining and controlling for some of the variance in the outcome. The direct result from this is that the relationship (in our case) between group and the outcome has gotten a lot stronger! Notice that the F statistics nearly doubled. Lastly, since the SSW has been reduced, we can concluded that the ANCOVA is the superior model. When looking at **group means**, when using a model without covariate the group means of the outcome remain the same. However, when a variable is controlled for, the group means do change as they now become adjusted. Notice that this occurs here as well. Another thing to mention that is not visible here is that the confidence interval for the group difference has decreased dramatically from controlling for the covariate and is visible below.
+
+Original Bar Graph             |  Adj Means Bar Grap          | 
+:-------------------------:|:-------------------------:|
+<img width="473" alt="Screenshot 2024-08-29 at 1 01 46 AM" src="https://github.com/user-attachments/assets/1f3c5b15-ebbc-4e5c-a0c0-0497c8597c36"> | <img width="470" alt="Screenshot 2024-08-29 at 2 06 14 AM" src="https://github.com/user-attachments/assets/a9f647c9-1011-40bd-9342-25165e1f32f0">
+
+
