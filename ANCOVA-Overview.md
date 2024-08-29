@@ -78,4 +78,4 @@ data %>%
 ```
 <img width="473" alt="Screenshot 2024-08-29 at 1 01 52 AM" src="https://github.com/user-attachments/assets/50ea9ade-dd7a-45e4-ab92-00bf7214c3bf">
 
-**Figure 2**: Another important aspect that is not present in **Figure 1** is the relationship between this other variable (covariate) and the outcome. Here we can see by this scatterplot that the variables are covarying, which means that as one variable increases the other tends to do the same- thus there is a relationship here that should be accounted for in any statistical models that we would use.  
+**Figure 2**: An important aspect that is not present in **Figure 1** is the relationship between this other variable (covariate) and the outcome. Here we can see by this scatterplot that the variables are covarying, which means that as one variable increases the other tends to do the same- thus there is a relationship here that should be accounted for in any statistical models that we would use.  
