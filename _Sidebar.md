@@ -1,11 +1,10 @@
 ## [All Projects](.)
 * [**KBB**](https://github.com/LeoLedesma237/LeoWebsite/wiki/Kulanganya-Buyumu%E2%80%90yumu-Bwabana-(KBB))
 * [Mega-Grant](https://github.com/LeoLedesma237/LeoWebsite/wiki/Mega%E2%80%90Grant)
-* [ONR Public](https://github.com/LeoLedesma237/LeoWebsite/wiki/ONR-Public)
 
 
 ## [All Private Projects](.)
-* [ONR](https://github.com/Private-Projects237/ONR/wiki)
+* [ONR](https://github.com/GENES-IS-UH/ONR_Wiki/wiki)
 
 
 ## [Manuscripts](https://github.com/Private-Projects237/Manuscripts/wiki/)
