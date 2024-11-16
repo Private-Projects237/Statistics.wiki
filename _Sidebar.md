@@ -13,3 +13,5 @@
 ## [MATLAB/EEG Concepts](https://github.com/Private-Projects237/EEG/wiki)
 
 ## [Statistics](https://github.com/Private-Projects237/Statistics/wiki)
+
+## [Technical](https://github.com/Private-Projects237/Technical/wiki)
