@@ -12,6 +12,11 @@ Below are descriptions of different statistical approaches and the code for them
 
 - Overview of analysis of covariance (ANCOVA): [ANCOVA Overview](https://github.com/Private-Projects237/Statistics/wiki/ANCOVA-Overview)
 
+
+## Meta-Analysis
+
+- Here we will be describing meta-analysis in accordance to 'Doing Meta-Analysis in R: A Hands on Guide' [Meta Analysis in R](https://github.com/Private-Projects237/Statistics/wiki/Meta-Analysis-in-R)
+
 ## Linear Mixed Effects Models
 - Template 1 to use: [Linear Mixed Effects Models (Behavior Example)](https://github.com/Private-Projects237/Statistics/wiki/Linear-Mixed-Effects-Models-(Behavior-Example))
 - Template 2 to use: [Linear Mixed Effects Models (ERPs Example)](https://github.com/Private-Projects237/Statistics/wiki/Linear-Mixed-Effects-Models-(ERPs-Example)). 
