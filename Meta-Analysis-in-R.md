@@ -37,9 +37,14 @@ We will be summarizing information from the textbook 'Doing Meta-Analysis in R: 
 | ------------- | ------------- |-------- |
 | ![Screenshot 2024-11-19 at 4 08 09 PM](https://github.com/user-attachments/assets/0e99cab8-590f-497e-8285-99ba6ea09001) | ![Screenshot 2024-11-19 at 4 09 10 PM](https://github.com/user-attachments/assets/1973eb42-a774-449f-9c66-057e5f55360e) | ![Screenshot 2024-11-19 at 4 10 30 PM](https://github.com/user-attachments/assets/afd81486-9092-4d17-ad1f-b8a367943ed5) |
 
+- We will be using the 'spooled' approach rather than 's1' as a denominator to standardized mean differences since pooling adjust for variability differences between time points. Thus, this should give us more accuracy if we expect variability to differ by conditions, which is likely to occur. 
+
 ### Calculating Repeated Measures Effect Sizes and Standard Errors
 
-The example code below was made mostly from code in 'Doing Meta-Analysis in R: A Hands-on Guide' and from code that calculates s_pool available in [statology](https://www.statology.org/pooled-standard-deviation-in-r/).
+The example code below was made mostly from code in 'Doing Meta-Analysis in R: A Hands-on Guide' and from code that calculates s_pool available in [statology](https://www.statology.org/pooled-standard-deviation-in-r/). Note: Statology made a minor mistake that was correct for below. 
+
+- In an ideal study, the sample size of time point 2 would be the same as that of time point 1 (initial). This would indicate that everyone who provided for data on Day 1 also provided data on Day 2. However, this is rarely the case, and we would expect only some of the participants from Day 1 to also provide data for Day 2 (some dropped the study). Thus, only subjects with both days completed can be used to calculate 'effect sizes' and 'standard errors'. Therefore, the equation from below calculates the standard error using `n2`, since we will assume all subjects from `n2` are present in `n1` but not the reverse. 
+- Both ChatGPT and the textbook recommend I use `n` instead of `n1` and `n2` but I don't want to!
 
 ```
 # Define example data needed for effect size calculation
@@ -51,11 +56,11 @@ n1 <- 45     # sample size at t1
 n2 <- 45    # sample size at t2
 r <- 0.5    # correlation between t1 and t2
 
-# Caclulate the raw mean difference
+# Calculate the raw mean difference
 md_within <- x2 - x1
 
 #calculate pooled standard deviation
-s_pooled <- sqrt(((n1-1)*sd1^2 + (n2-1)*sd2^2) / (n1+n1-2)) # Can also use sd_pooled() from effectsize package
+s_pooled <- sqrt(((n1-1)*sd1^2 + (n2-1)*sd2^2) / (n1+n2-2)) # Can also use sd_pooled() from effectsize package
 
 # Calculate the smd:
 # Here, we use the pooled standard deviation
@@ -64,7 +69,23 @@ smd_within <- md_within/s_pooled
 smd_within
 
 # Calculate standard error
-se_within <- sqrt(((2*(1-r))/n) + 
-              (smd_within^2/(2*n)))
+se_smd_within <- sqrt(((2*(1-r))/(n2)) + 
+                    (smd_within^2/(2*(n2))))
+se_smd_within
+```
+
+- smd_within: 0.740
+- se_smd_within: 0.168
+
+### Calculating Repeated Measures Effect Sizes and Standard Errors (from functions)
+
+```
+# Define example data needed for effect size calculation
+x1 <- 20    # mean at t1
+x2 <- 30    # mean at t2
+sd1 <- 13   # sd at t1
+sd2 <- 14    # sd at t2
+n2 <- 45     # sample size (technically at t2 in repeated measures!)
+r <- 0.5    # correlation between t1 and t2
 
 ```
