@@ -19,9 +19,9 @@ run;
 ```
 
 Where:
-- 'class': specifies categorical variables
-- 'model': defines the fixed effects and the distribution of the response variable (e.g., 'dist=binomial' for binary data with a logit link).
-- random: specifies the random effects (e.g., random intercept for each subject)
+- `class`: specifies categorical variables
+- `model`: defines the fixed effects and the distribution of the response variable (e.g., 'dist=binomial' for binary data with a logit link).
+- `random`: specifies the random effects (e.g., random intercept for each subject)
 
 
 ## Why use `PROC GLIMMIX`?
