@@ -23,3 +23,7 @@ Below are descriptions of different statistical approaches and the code for them
 
 ## PROC GLIMMIX
 - Information related to running generalized linear mixed models (GLMMs) in SAS: [PROC GLIMMIX Overview](https://github.com/Private-Projects237/Statistics/wiki/PROC-GLIMMIX-Overview)
+
+
+## Gamma Regression
+- Information related to running a Gamma Regression in R: [Gamma Regression in R](https://github.com/Private-Projects237/Statistics/wiki/Gamma-Regression-in-R)
