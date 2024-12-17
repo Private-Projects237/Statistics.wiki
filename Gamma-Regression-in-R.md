@@ -52,5 +52,97 @@ Where
 
 For this particular model, that includes no predictors, we can technically use the errors to obtain the variance and standard deviation of the scores and vice versa. Thus, if we wanted to know the SS, we could calculate them from both scores and the errors. 
 
+### Gamma Distribution
+
+Unlike the normal distribution that contains the parameters mean ($` \mu`$) and standard deviation ($` \sigma`$), the gamma distribution uses the parameters shape ($` \alpha`$) and scale ($` \sigma`$). It is a bit confusing since shape uses the **alpha** greek letter while scale uses **sigma**, both of which already mean different things. One thing to note from gamma distributions is that they can look pretty different from each other.
+
+```
+curve(dgamma(x, shape = 1, scale = 2), from = 0, to = 20, 
+      ylab = "",
+      main = "Two gamma distributions")
+curve(dgamma(x, shape = 7.5, scale = 1), from = 0, to = 20,
+      add = TRUE, col = "red")
+legend("topright", legend = c("shape = 1, scale = 2",
+                              "shape = 7.5, scale = 1"),
+       col = c("black", "red"), lty = 1)
+```
+
+<img width="643" alt="Screenshot 2024-12-17 at 4 53 16 PM" src="https://github.com/user-attachments/assets/abc4b766-fe0b-4a9d-b06c-bf4b04d36a98" />
 
 
+Even though we mentioned that the parameters for gamma distributions are shape and scale, we can modify them to calculate the mean and variance. We can do this with the following notation tricks:
+
+$$mean = \alpha\sigma$$
+$$variance = \alpha\sigma^2$$
+$$\alpha = \frac{mean^2}{variance}$$
+$$\sigma = \frac{variance}{mean}$$
+
+With these notations, we can ***define*** gamma distributions using means and variances (or standard deviations) instead of shapes and scales. With this knowledge, we can create a gamma distribution using the `rgamma()` function, and we can set the mean and standard deviation we want in advance and then calculate them from the distribution.
+
+```
+set.seed(999)
+m <- 100 # true mean
+v <- 50  # true variance
+y2 <- rgamma(n = 10000, shape = (m^2)/v, scale = v/m)
+mean(y2)
+var(y2)
+```
+
+So it seems that we will have the mean and variance available to use from the scores of `y`, and we can use that information to calculate shape and scale from the gamma distribution.
+
+```
+# shape
+(mean(y2)^2)/var(y2)
+# scale
+var(y2)/mean(y2)
+```
+
+Interestingly, the parameters we entered to create the gamma distribution for the most part look pretty normally distributed, with maybe slight skew to the right but I think its pretty normal. This is because as the shape ($`\alpha`$) parameter gets bigger, the gamma distribution ***converges*** to a normal distribution. In our example our shape parameter is pretty big (100^2)/50 = 200. 
+
+| Histogram of the scores | QQPlot of the Scores|
+|-------------------------|---------------------|
+| <img width="643" alt="Screenshot 2024-12-17 at 5 06 47 PM" src="https://github.com/user-attachments/assets/4258fbcc-9445-4e5d-9cff-bfeb2b16d2e9" /> | <img width="643" alt="Screenshot 2024-12-17 at 5 07 23 PM" src="https://github.com/user-attachments/assets/b939e70d-df6c-45dc-8422-1e1a0da940dd" /> |
+
+### Running an Empty Gamma Regression
+
+With the knowledge we have now, we can now run a gamma regression by using `glm` and setting the `family` parameter equal to `gamma` with the link equal to identity.
+
+```
+m2 <- glm(y2 ~ 1, family = Gamma(link = "identity"))
+s2 <- summary(m2)
+s2
+``` 
+
+|Empty Gamma model Output|
+|------------------|
+|<img width="470" alt="Screenshot 2024-12-17 at 5 13 34 PM" src="https://github.com/user-attachments/assets/07094a05-d026-4541-8929-eb119256ffae" />|
+
+|Equation Notation|
+|-----------------|
+|<img width="710" alt="Screenshot 2024-12-17 at 5 23 01 PM" src="https://github.com/user-attachments/assets/592ececf-8156-41a3-89e7-0af8f175dcd3" />|
+
+Where
+ - $` y_{i}`$ represents each observed value in vector `y`
+ - $` \beta_{0}`$ represents the expected value for `y`, in this case its mean of y or `99.95558` 
+ - $` \epsilon_{i} `$ represents the difference between the predicted value (y-intercept) and the observed value for *i*
+ - $` \phi `$ (phi) represents the variance of the errors, in this case `0.0050971`, which is the dispersion parameter in the model. 
+
+We can also use the dispersion factor (phi) to calculate the estimated shape ($`\hat{\alpha} `$) by 1/($` \phi `$) 
+
+```
+shape <- 1/s2$dispersion
+shape
+```
+
+To calculate the scale, we can take the intercept (mean) and divide it by the shape.
+
+```
+scale <- as.numeric(coef(m2))/shape
+scale
+```
+
+Now that we have our scale and shape parameters, we can use that to graph the distribution over the observed data using the `curve()` function. 
+
+| Estimated Gamma Distribution Over the Distribution of Scores|
+|----------|
+| <img width="594" alt="Screenshot 2024-12-17 at 5 53 54 PM" src="https://github.com/user-attachments/assets/4b495080-f915-48d3-a3a0-71f36b86f5d2" /> |
