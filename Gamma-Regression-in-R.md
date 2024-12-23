@@ -236,4 +236,34 @@ mod0_guassian <- glm(totalvalue ~ 1, data = homes,
 |---------------------------------|------------------------------|
 | <img width="561" alt="Screenshot 2024-12-22 at 10 09 27 PM" src="https://github.com/user-attachments/assets/67d686a7-82fc-4e54-b0d4-1c84bbb59eb0" /> | <img width="561" alt="Screenshot 2024-12-22 at 10 08 14 PM" src="https://github.com/user-attachments/assets/d6bba1c1-a33b-4586-8478-9a0c928fbe44" /> |
 
-- It looks like a reason why the model does not fit well is due to a single residual that is just much larger than it should be. 
+- It looks like a reason why the model does not fit well is due to outliers. We can use cook's distance to identify outliers and remove them from the respective models.
+- A popular formula to identify influential values is to use 4/(N-k-1). Read more about [here](https://rpubs.com/DragonflyStats/Cooks-Distance)
+
+```
+# Remove outliers using cook's distance 
+N = nrow(homes)
+k = length(coef(mod5)) - 2
+
+# Calculate cooks distance
+cooks_mod5 <- cooks.distance(mod5)
+
+# Identify influential cases 4/(N-k-1)
+influential_mod5 <- which(cooks_mod5 > (4 / (N - k - 1))) 
+
+# Remove the influential cases from the data
+homes2 <- homes[-influential_mod5, ]
+```
+
+| Residuals of the Complex Guassian Model After Outlier Removal| Residuals of the Complex Gamma Model After Outlier Removal|
+|---------------------------------|------------------------------|
+| <img width="561" alt="Screenshot 2024-12-22 at 11 34 56 PM" src="https://github.com/user-attachments/assets/1573a41e-b4cc-4a47-944e-72398c38b890" /> | <img width="561" alt="Screenshot 2024-12-22 at 11 34 23 PM" src="https://github.com/user-attachments/assets/b8001cf3-a742-4e24-a9e7-ad9e132f7fa0" /> |
+
+- We can clearly see now after outlier removal that the complex gamma model is superior to the guassian one. `109` influential cases were found for the Guassian while `105` were present for the Gamma, overall this is about a ~3.6% of the data removed, which is not much. 
+
+### How Does Outlier Removal Influence Estimates and Model Fit
+
+| Gamma Model Output With Outliers| Gamma Model Output Without Outliers |
+|---------------------------------|-------------------------------------|
+| <img width="597" alt="Screenshot 2024-12-22 at 11 42 49 PM" src="https://github.com/user-attachments/assets/9bd6b152-e618-4ad8-a8a3-36a11f317216" /> |  <img width="597" alt="Screenshot 2024-12-22 at 11 43 10 PM" src="https://github.com/user-attachments/assets/e9d97061-1902-4d3b-a52a-c321f1d39d3e" /> |
+
+- We see that removing the outliers did increase the fit of the model (not sure if this is allowed to say). We cannot do a direct model comparison because the number of observations differ, however the AIC looks lower in the model without outliers than in the model where they were kept in. Without getting too specific, it looks like there are more significant predictors on the right side model than on the left. 
