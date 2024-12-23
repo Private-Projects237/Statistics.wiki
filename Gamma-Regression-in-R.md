@@ -172,4 +172,24 @@ summary(m4)
 
 ### Real World Example
 
+- We will now deviate from the guide and make a comparison between typical OLS regression vs GLM with gamma distribution and a log link function. We will use the example data they provided.
+
+```
+URL <- 'http://static.lib.virginia.edu/statlab/materials/data/alb_homes.csv'
+homes <- read.csv(file = URL)
+```
+
+- Our goal will be to create models that can explain the variance of the outcome `totalvalue`. This variable represents the costs of houses. As expected, this variable will have a skewed distribution, with most house costs being at the left of the plot and a few houses being on the right (they are extremely expensive). 
+
+| Distribution of the Outcome|
+|----------------------------|
+| <img width="642" alt="Screenshot 2024-12-22 at 8 53 17 PM" src="https://github.com/user-attachments/assets/4b4a09b0-c3e7-4d64-ba8e-add074689508" />    |
+
+- Now let's create two empty models with different assumptions for the distribution of the data.
+
+| Gaussian Distribution Assumption Model Output | Gamma Distribution Assumption Model Output |
+|-----------------------------------------------|--------------------------------------------|
+| <img width="541" alt="Screenshot 2024-12-22 at 8 57 39 PM" src="https://github.com/user-attachments/assets/3442b4ea-39df-4d37-b535-7add3f07ec61" /> | <img width="541" alt="Screenshot 2024-12-22 at 8 56 09 PM" src="https://github.com/user-attachments/assets/3551908c-b262-47b6-a9d9-00480f8346ea" /> |
+
+
 
