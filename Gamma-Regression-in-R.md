@@ -187,9 +187,53 @@ homes <- read.csv(file = URL)
 
 - Now let's create two empty models with different assumptions for the distribution of the data.
 
+```
+# Create an empty model
+mod0 <- glm(totalvalue ~ 1, data = homes, 
+            family = Gamma(link = "log"))
+
+# Create an empty model (Gaussian)
+mod0_guassian <- glm(totalvalue ~ 1, data = homes, 
+            family = gaussian(link = "identity"))
+
+```
+
 | Gaussian Distribution Assumption Model Output | Gamma Distribution Assumption Model Output |
 |-----------------------------------------------|--------------------------------------------|
 | <img width="541" alt="Screenshot 2024-12-22 at 8 57 39 PM" src="https://github.com/user-attachments/assets/3442b4ea-39df-4d37-b535-7add3f07ec61" /> | <img width="541" alt="Screenshot 2024-12-22 at 8 56 09 PM" src="https://github.com/user-attachments/assets/3551908c-b262-47b6-a9d9-00480f8346ea" /> |
 
+- We can instantly see differences in the output from these models. The assumed distribution of the outcome is present in the Call line and mentioned in the dispersion parameter line. The estimate of the y-intercept are both different- with the guassian model producing the mean of `totalvalue` and the gamma model producing the log of the mean `log(mean(homes$totalvalue)`- this can be further showcased by exponentiating the coefficient to produce the same value `exp(coef(mod0))`
 
+- We can also plot the residuals of the model and compare them
 
+| Residuals of the Guassian Model | Residuals of the Gamma Model |
+|---------------------------------|------------------------------|
+|<img width="658" alt="Screenshot 2024-12-22 at 9 15 33 PM" src="https://github.com/user-attachments/assets/e5e2309a-bb5b-4630-bebe-04f0506f3bfd" /> |  <img width="658" alt="Screenshot 2024-12-22 at 9 16 14 PM" src="https://github.com/user-attachments/assets/2a7b4404-9f06-4a90-855e-46e08b9e9713" /> |
+
+- While not perfect, we can see that the GLM with the gamma distribution and log link function produced a much better QQ-plot than Guassian.
+
+- Now let's introduce predictors into the model to see how their summary outputs compare.
+
+| One Predictor Guassian Model | One Predictor Gamma Model |
+|------------------------------|---------------------------|
+|<img width="538" alt="Screenshot 2024-12-22 at 9 26 57 PM" src="https://github.com/user-attachments/assets/a964090a-f471-43c2-a65f-ffcfad6d6a46" />|<img width="514" alt="Screenshot 2024-12-22 at 9 26 10 PM" src="https://github.com/user-attachments/assets/8d730fd4-a916-4b2b-a391-bd59785e2f03" />| 
+
+| Residuals of the Guassian Model 1| Residuals of the Gamma Model 1|
+|---------------------------------|------------------------------|
+| <img width="561" alt="Screenshot 2024-12-22 at 9 33 38 PM" src="https://github.com/user-attachments/assets/23498ccc-92c4-4fba-be1f-b9a89ca1721e" /> | <img width="561" alt="Screenshot 2024-12-22 at 9 32 55 PM" src="https://github.com/user-attachments/assets/53f38291-5386-4b43-8508-5397499f4b30" />|
+| <img width="561" alt="Screenshot 2024-12-22 at 9 39 32 PM" src="https://github.com/user-attachments/assets/a4dc8d6b-29b4-420b-b586-8558193723c8" /> | <img width="561" alt="Screenshot 2024-12-22 at 9 40 25 PM" src="https://github.com/user-attachments/assets/88964c41-b534-4eea-9f20-d9e1344a534e" /> |
+
+- A bit disappointing because the gamma regression still looks a bit bad, but again I still prefer it over the guassian one. But honestly, it looks a lot better when graphing using a histogram (`hist`). When doing so, clearly the gamma is superior.
+- We will now create complex models to continue the investigation of differences between the two models
+- Using model comparison, we created models that contain the predictors
+    - finsqft
+    - esdistrict
+    - age
+    - lotsize
+    - condition
+
+| Residuals of the Complex Guassian Model| Residuals of the Complex Gamma Model|
+|---------------------------------|------------------------------|
+| <img width="561" alt="Screenshot 2024-12-22 at 10 09 27 PM" src="https://github.com/user-attachments/assets/67d686a7-82fc-4e54-b0d4-1c84bbb59eb0" /> | <img width="561" alt="Screenshot 2024-12-22 at 10 08 14 PM" src="https://github.com/user-attachments/assets/d6bba1c1-a33b-4586-8478-9a0c928fbe44" /> |
+
+- It looks like a reason why the model does not fit well is due to a single residual that is just much larger than it should be. 
