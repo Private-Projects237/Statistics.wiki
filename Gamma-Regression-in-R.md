@@ -4,27 +4,23 @@ We will be summarizing information from [Getting Started With Gamma Regression](
 
 ## Background Review
 
-In stats, we covered in great detail the normal distribution curve. The curve is described by the **parameters** mean and standard deviation. In R, we can create a normal distribution curve and set its parameters by using the `dnorm()` and `plot()` functions
+In stats, we covered in great detail the normal distribution curve. The curve is described by the **parameters** mean and standard deviation. In R, we can create a normal distribution curve and set its parameters by using the `dnorm()` and `plot()` functions.
 ```
 x <- seq(from = -1, to = 5, by = .15)
 plot(dnorm(x, mean = 2, sd = 1.2))
 ```
-We can think of this distribution that we created as that of the population. We can then use the function `rnorm()`, which we can think about as creating this distribution from above, then then taking x samples to create a mean from those sample means. The idea is that the more samples we have, the more close the calculated mean from the samples will be to the true population mean. 
+We can think of the normal distribution as representing a population. We can use the function `rnorm()`, which selects `n` number of values at random from a population with the desired mean and standard deviation. Since these values are chosen at random, their calculated mean and standard deviation will generally be close to—but not exactly equal to—the mean and standard deviation of the population. 
 
 ```
 set.seed(99)
 y <- rnorm(n = 1000, mean = 2, sd = 1.2)
 mean(y)
-```
-
-The same is true for calculation the standard deviation of the samples
-```
 sd(y)
 ```
 
 ### Introduction into Generalized Linear Models
 
-We can now take this information and move to **generalized linear model**. These models build upon the concepts of regular linear regression, but now allow the outcome to use other distributions instead of normal. To use generalized linear models, we need to understand the different types of distributions and what links are. A normal distribution is referred to as guassian, while the link portion indicates if we want the data transformed or not. With this in mind, we can also estimate the mean and standard deviation of a vector by producing an empty model.
+We can now take this information and move to **generalized linear model**. These models build upon the concepts of regular linear regression, but now allow the outcome to use other distributions instead of normal. To use generalized linear models, we need to understand the different types of distributions and what links are. A normal distribution is referred to as guassian, while the link portion indicates if we want the data transformed or not. With this in mind, we can also estimate the mean and standard deviation of a sample by fitting an empty model.
 
 ```
 m1 <- glm(y ~ 1, family = gaussian(link = "identity"))
@@ -125,18 +121,21 @@ Where
  - $` y_{i}`$ represents each observed value in vector `y`
  - $` \beta_{0}`$ represents the expected value for `y`, in this case its mean of y or `99.95558` 
  - $` \epsilon_{i} `$ represents the difference between the predicted value (y-intercept) and the observed value for *i*
- - $` \phi `$ (phi) represents the variance of the errors, in this case `0.0050971`, which is the dispersion parameter in the model. 
+ - $` \phi `$ (phi) represents the variance of the errors, in this case `0.0050971`, which is the dispersion parameter in the model.
+    - This is interesting because running `var(resid(m2))` produces the same dispersion parameter, which differs greatly from var(y2) 
 
-We can also use the dispersion factor (phi) to calculate the estimated shape ($`\hat{\alpha} `$) by 1/($` \phi `$) 
+Along with using the fomulas from above to calculate shape, we can also use the dispersion factor (phi) to obtain the same estimate ($`\hat{\alpha} `$) by 1/($` \phi `$). The latter approach becomes the most useful since the former does not work when predictors are added into the model.  
 
 ```
+mean(y2)^2/var(y2)
 shape <- 1/s2$dispersion
 shape
 ```
 
-To calculate the scale, we can take the intercept (mean) and divide it by the shape.
+To calculate the scale, we can divide the variance of `y2` by its mean or take the intercept (mean) and divide it by the shape. Just like for scale, the latter approach will become the most useful since the former only works for empty models. 
 
 ```
+var(y2)/mean(y2)
 scale <- as.numeric(coef(m2))/shape
 scale
 ```
@@ -146,3 +145,31 @@ Now that we have our scale and shape parameters, we can use that to graph the di
 | Estimated Gamma Distribution Over the Distribution of Scores|
 |----------|
 | <img width="594" alt="Screenshot 2024-12-17 at 5 53 54 PM" src="https://github.com/user-attachments/assets/4b495080-f915-48d3-a3a0-71f36b86f5d2" /> |
+
+- Notice the created gamma distribution fits the distribution of the outcome pretty well. 
+
+### Running an Empty Gamma Regression With Different Link Settings
+
+```
+m3 <- glm(y2 ~ 1, family = Gamma(link = "inverse"))
+summary(m3)
+
+```
+
+```
+m4 <- glm(y2 ~ 1, family = Gamma(link = "log"))
+summary(m4)
+```
+
+|Empty Gamma model Output (Inverse)| Empty Gamma model Output (Log)
+|------------------|----------------|
+|<img width="470" alt="Screenshot 2024-12-17 at 5 13 34 PM" src="https://github.com/user-attachments/assets/1ca2404c-81d7-49a7-9db7-b94b0e34d944" />| <img width="470" alt="Screenshot 2024-12-17 at 5 13 34 PM" src="https://github.com/user-attachments/assets/2cdb3ad9-6b4a-452a-9e85-862e3767f65e" />     |
+
+- Notice from these empty models the dispersion parameter has not changed compared to the "identity" link. However, what does change is the y-intercept estimate. We can convert these estimates back into the mean by:
+- 1/coef(m3) = `99.95558`
+- exp(coef(m4)) = `99.95558`
+- From this information, we can agree that keeping the link function as "identity" will produce the easiest model to interpret. However, in some cases the fit with this approach may be problematic- thus these alternative link functions can get around this. 
+
+### Real World Example
+
+
