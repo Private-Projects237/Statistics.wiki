@@ -27,3 +27,6 @@ Below are descriptions of different statistical approaches and the code for them
 
 ## Gamma Regression
 - Information related to running a Gamma Regression in R: [Gamma Regression in R](https://github.com/Private-Projects237/Statistics/wiki/Gamma-Regression-in-R)
+
+## Effect Coding
+- Information related to effect coding in R: [Effect Coding in R](https://github.com/Private-Projects237/Statistics/wiki/Effect-Coding-in-R)
