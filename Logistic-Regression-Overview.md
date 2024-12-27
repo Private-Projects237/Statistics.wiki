@@ -112,3 +112,118 @@ Now there are two approached to interpreting the results, by keeping them in the
 The p-values from the `summary()` function and the exponentiated confidence intervals of the log-odds mention the same information- that x1 and x3 are significant predictors while x2 and x4 are not. 
 
 # Example 2:
+
+The following example is from [Logit Regression | R Data Analysis Examples](https://stats.oarc.ucla.edu/r/dae/logit-regression/).
+
+```
+# Load in the data
+library(aod)
+mydata <- read.csv("https://stats.idre.ucla.edu/stat/data/binary.csv")
+```
+
+We can use the following functions to better understand our data. We can also just use `describe()` from the psych package. A great function to use more frequently is `xtabs()` since it can create contingency tables across multiple variables.
+
+|Descriptive of the Dataset|
+|--------------------|
+|<img width="490" alt="Screenshot 2024-12-27 at 12 48 42 PM" src="https://github.com/user-attachments/assets/9054977b-91b1-401b-a368-b1c10719d2b2" />|
+
+Where:
+ - gre: the score on their GRE test (continuous)
+ - gpa: the grade point average (GPA) in high school (continuous)
+ - rank: the prestige of the high school attended to- with 1 being the most prestige (1, 2, 3, 4).
+ - admit: indicates if the applicant was admitted to the school or not (0,1)
+
+Now lets run a model with all the predictors included. We quickly convert the variable rank into a factor. I also changed the reference to the lowest prestige school (this deviates from the example). 
+
+```
+mydata$rank <- factor(mydata$rank)
+mylogit <- glm(admit ~ gre + gpa + rank, data = mydata, family = "binomial")
+```
+
+| Model Output |
+|--------------|
+| <img width="490" alt="Screenshot 2024-12-27 at 1 08 10 PM" src="https://github.com/user-attachments/assets/0e3e1282-7b95-49f0-a00a-413f293d21b9" /> |
+
+The authors interpret the results while in log odds units. 
+- For every one unit change in **gre**, the log odds of admission (versus non-admission) increases by **0.002**.
+- For a one unit increase in **gpa**, the log odds of being admitted to graduate school increases by **0.804**.
+- The indicator variables for **rank** have a slightly different interpretation. For example, having attended an undergraduate institution with **rank** of 4, versus an institution with a **rank** of 1, changes in the log odds of admission by **1.551**.
+
+The next thing is to do omnibus test on the factor **rank** using **wald.test()** which is available in the **aod** library. I typically use the `Anova(model, type = "III")`, however maybe this approach is more accurate because it takes in the following outputs for it to work:
+ - b: the coefficients of the model
+ - Sigma: the variance and covariance matrix of the error terms
+ - Terms: the position of the factor levels are in the matrix
+
+After asking ChatGPT, I think I would rather stick with `Anova(model, type = "III)` since it is simpler, to the point, and provides the 'straightforward omnibus test for a factor'.
+```
+wald.test(b = coef(mylogit), Sigma = vcov(mylogit), Terms = 4:6)
+``` 
+|Omnibus Test Output Comparison|
+|------------------------------|
+| <img width="483" alt="Screenshot 2024-12-27 at 1 21 04 PM" src="https://github.com/user-attachments/assets/3bc02d85-58cb-47ea-a9a0-1360413af038" /> |
+
+Now then, we can go a step forward by calculating our odds ratios and confidence intervals instead of settling with the log odds from the output.
+
+```
+# Display the odds ratios and the 95% CI for the betas
+exp(cbind(OR = coef(mylogit), confint(mylogit)))
+```
+
+| Odds Ratios and 95% CI |
+|------------------------|
+|<img width="389" alt="Screenshot 2024-12-27 at 1 25 53 PM" src="https://github.com/user-attachments/assets/1378bec2-f8c0-46ce-ae77-31af212993a7" />|
+
+This next section is an introduction to predicting probabilities of outcome success at different levels of the predictors. This is great for graphing findings, especially if you have a continuous and categorical predictor, because then you can plot how to probability of success changes (y-axis) across the values of the continuous predictor (x-axis) for different levels of the category (each has their own line). 
+
+For simplicity, we can use the `predict()` function to obtain predicted probabilities of **rank** while controlling for **gpa** and **gre** scores. We will need to find a fixed value for both **gpa** and **gre** to do this, it makes the most sense to pick their means so that is what we will do. Below we create a new dataset containing their means, each in their own column, and have rows that vary by **rank**. We then feed this new dataset into `predict()` and include the name of our model plus the scale we want the predicted values in. By choosing `type="response"`, the predicted values will be probabilities and not log-odds.
+
+```
+newdata1 <- with(mydata, data.frame(gre = mean(gre), gpa = mean(gpa), rank = factor(1:4)))
+newdata1$rankP <- predict(mylogit, newdata = newdata1, type = "response")
+newdata1
+```
+
+| Predicted Values of Rank While Holding GRE and GPA Constant|
+|------------------------------------------------------------|
+| <img width="271" alt="Screenshot 2024-12-27 at 2 54 23 PM" src="https://github.com/user-attachments/assets/cf6c9421-d7b8-498f-8894-fc780a0c2b8c" /> |
+
+We can interpret the information from above as the following. When hypothetically comparing applicants who are average in their GRE scores and average in their GPAs, we can see that those who went to the most prestigious schools (rank 1) have a much higher **predicted probability** (p=0.52) of getting admitted (outcome = 1) than those who went to the lest prestigious schools (rank4; p=.18).
+
+Now that we understand how `predict()` works, that it needs a) a model, b) data with values of the predictors from the model, c) the scale units of the predicted values, we can use this knowledge to predict the probability of getting admitted (outcome = 1) at the full range of a continuous variable and school ranking. 
+
+```
+newdata2 <- with(mydata, data.frame(gre = rep(seq(from = 200, to = 800, length.out = 100), 4), 
+                                    gpa = mean(gpa), 
+                                    rank = factor(rep(1:4, each = 100))))
+
+# Use predict this time to predict the log odds and their corresponding log odds SE
+newdata3 <- cbind(newdata2, predict(mylogit, newdata = newdata2, type = "link", se = TRUE))
+
+# Now do the calculations to obtain 95% CI in the log odds scale unit, AND THEN convert to probabilities
+newdata3 <- within(newdata3, {
+  PredictedProb <- plogis(fit)
+  LL <- plogis(fit - (1.96 * se.fit))
+  UL <- plogis(fit + (1.96 * se.fit))
+})
+```
+
+The code from above is doing the following:
+ - Creating a new dataset with 100 observations for **gre**, ranging sequentially from 200 (lowest possible value) to 800 (largest possible value) repeated 4 times so that this range is available for all four levels of factor. The mean of gpa is also included but it remains constant.
+ - The log-odds are predicted from this dataset along with the standard error. It is kept in this unit scale `type= "link"`, because this is the scale we can do algebra with- meaning we can add/subtract 1.96 * standard errors to create log-odds 95% CI.
+- After calculating the log-odds and their upper and lower limits, using the `plogis()` function to convert them into probabilities. 
+
+Now we can use `ggplot()` to plot these predicted probabilities!
+
+```
+newdata3 %>% 
+  ggplot(aes(x = gre, y = PredictedProb)) + 
+  geom_line(aes(colour = rank), size = 1) +
+  geom_ribbon(aes(ymin = LL, ymax = UL, fill = rank), alpha = 0.2) +
+  theme_classic()
+```
+
+| Predicted Probabilities of Being Admitted Based on HS Rank and GRE scores at the mean of GPA|
+|---------------------------------------------------------------------------------------------|
+|  <img width="750" alt="Screenshot 2024-12-27 at 3 07 27 PM" src="https://github.com/user-attachments/assets/a07d848c-3725-4fab-80f8-3ce2ee2bc187" /> |
+
+Looking at the graph above, we can see that as **gre** scores increase, the predicted probability of getting admitted also increases. Additionally, the ranking of the high school also affects the predicted probability of being accepted, with higher ranking schools leading to a higher probability of being accepted.
