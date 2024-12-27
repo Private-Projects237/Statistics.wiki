@@ -7,6 +7,9 @@ Below are descriptions of different statistical approaches and the code for them
 
 - Overview of Regression: [Regression Overview](https://github.com/Private-Projects237/Statistics/wiki/Regression-Overview)
 
+## Logistic Regression
+
+- Overview on Logistic Regression: [Logistic Regression Overview](https://github.com/Private-Projects237/Statistics/wiki/Logistic-Regression-Overview)
 
 ## ANCOVA
 
