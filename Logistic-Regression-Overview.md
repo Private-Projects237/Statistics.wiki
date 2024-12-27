@@ -52,5 +52,14 @@ $$\frac{ODDS(x_{1}=1)}{ODDS(x_{1}=0)} = exp(\beta_{1})$$
 
 - Now, if the odds ratio calculated from the beta estimate is less than 1, then we can use the method from above to better explain its effect. Take that value and subtract it by 1 and then change its sign to positive. That value will now represent the decrease in the odds of the outcome being equal to 1 compared to the outcome being equal to 0 when the predictor is equal to 1.
 
-## Confidence Intervals
+## Standard Errors and Confidence Intervals
  
+We producing a beta estimate, the test for inferential statistics is going to be a z-test, not a t-test. Additionally, some statistical programs will produce a Wald statistics. The Wald statistic is just the square of the z-test, therefore, they are both providing the same information. Obviously if the p-value corresponding with the z-test is smaller than the alpha threshold then that would be considered a significant predictor. 
+
+Additionally, it is common to report not the standard errors of the log odds (which gets converted into an odds ratio) but the confidence intervals! To obtain the confidence intervals, we can use the `confint()` function. Now you have to be cautious! If you simply use the `confint()` function on your model, you will obtain the confidence intervals of the log odds. We do not want to report that (unless you will be reporting your findings in the log odds scale), instead, you will want to exponentiate these values- so it is advised to use `exp(confint(model))`. If the values within the range of your confidence interval DO NOT CROSS the value 1, then that means that predictor is significant. 
+
+## Overall Model Fit
+
+In a multiple regression, our interest is to assess model fit by seeing how much of the variance in the outcome is explained by the introduction of predictors. For logistic regression, we cannot calculate this variance- instead we are focused on **deviance**! An empty model is used to describe how much deviance is present when the overall mean probability is used as a predictor. When we add predictors to the model, we expect the deviance to decrease. If the deviance is statistically significant from that of the empty model, then we will know the predictors in that model as significant and overall useful. Additionally, it is important to note that the difference in the deviance follows as **chi-square distribution**. Essentially we can test this in model comparison using the `anova()` function. 
+
+
