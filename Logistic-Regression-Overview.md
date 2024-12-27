@@ -1,6 +1,6 @@
 # Overview
 
-This wiki page will be detailing important information about logistic regression from several sources. The aim is to identify when to use logistic regression, what are the advantages and disadvantages, and how to interpret the model outputs from logistic regression.
+This wiki page will be detailing important information about logistic regression from several sources. The aim is to identify when to use logistic regression, what are the advantages and disadvantages, and how to interpret the model outputs from logistic regression. Also, for more information on probability, odds, log-odds and the interpretation of logistic regression, please review [FAQ: How Do I Interpret Odds Ratios in Logistic Regression](https://stats.oarc.ucla.edu/other/mult-pkg/faq/general/faq-how-do-i-interpret-odds-ratios-in-logistic-regression/)
 
 ## Background
 
@@ -227,3 +227,147 @@ newdata3 %>%
 |  <img width="750" alt="Screenshot 2024-12-27 at 3 07 27 PM" src="https://github.com/user-attachments/assets/a07d848c-3725-4fab-80f8-3ce2ee2bc187" /> |
 
 Looking at the graph above, we can see that as **gre** scores increase, the predicted probability of getting admitted also increases. Additionally, the ranking of the high school also affects the predicted probability of being accepted, with higher ranking schools leading to a higher probability of being accepted.
+
+
+# Example 3:
+
+The next example is from the titanic dataset, a commonly used dataset for logistic regression and machine learning. I chose this specific example from [Estimating a Logistic Regression Model in R](https://einsteinmed.edu/uploadedfiles/centers/ictr/new/estimating-a-logistic-regression-model-using-r.pdf?version=1.2) since it does not include the machine learning part. Additionally we will be adding more information from analyses done using this dataset in [Logistic Regression by Alwin Tan](https://rpubs.com/zheshuen/596809)
+
+First, I was able to download the data from GitHub since someone nice had it saved there. We need to include the argument `stringsAsFactors = TRUE` when reading in the data or else it will be done improperly and crash. 
+
+```
+titanic <- read.csv("https://raw.githubusercontent.com/datasciencedojo/datasets/master/titanic.csv", 
+                    stringsAsFactors = TRUE)
+
+```
+
+Next lets get some descriptions about our data and define what the variables mean. There are many variables in this dataset, most of which we will not be analyzing. Thus, we will keeping information from the variables:
+ - Survived
+ - Pclass
+ - Sex
+ - Age
+
+Let's start by doing some data cleaning
+```
+# Select variables of interest
+titanic_vars <- select(titanic, Survived, Pclass, Sex, Age)
+titanic_vars <- filter(titanic_vars, complete.cases(titanic_vars))
+```
+
+Now we can get some descriptions of our variables
+
+```
+summary(titanic_vars)
+describeBy(titanic_vars$Survived, titanic_vars$Pclass)
+xtabs(~Survived + Sex + Pclass, data = titanic_vars)
+```
+| Titanic Variable Descriptives| Group Membership Frequencies Within Factor Levels |
+|------------------------------|---------------------------------------------------|
+|<img width="544" alt="Screenshot 2024-12-27 at 3 48 31 PM" src="https://github.com/user-attachments/assets/47223815-7c8d-437a-97d1-319396ee67de" /> |  <img width="407" alt="Screenshot 2024-12-27 at 3 49 57 PM" src="https://github.com/user-attachments/assets/ea10b2dc-6d59-410e-857b-2f346fc52917" /> |
+
+
+Now we can run our logistic regression model
+
+```
+model <- glm(Survived~Pclass + Sex + Age, family="binomial",
+             data=titanic)
+summary(model)
+```
+
+| Model Output|
+|-------------|
+| <img width="488" alt="Screenshot 2024-12-27 at 3 57 57 PM" src="https://github.com/user-attachments/assets/730eca3c-c292-4ba9-a7e5-b16fb1434a4a" /> | 
+ 
+We can start interpret the log-odds in this output, or convert them into odds ratios and interpret that instead- I think that is the better approach and that is what the author did here.
+
+```
+# Print out the odd ratios and the confidence intervals
+exp(cbind(OR = coef(model), confint(model)))
+```
+
+| Odds Ratios and 95% CI |
+|------------------------|
+|<img width="363" alt="Screenshot 2024-12-27 at 4 00 43 PM" src="https://github.com/user-attachments/assets/c5a3ce99-7cfc-411e-b065-5ff5910aa2b4" /> |
+
+- 'Male passengers had a much lower odds of surviving the Titanic (OR=0.065, 95% CI:(0.052,0.108)). THe odds of survival is about 8% that of the odds of survival for female passangers'
+- 'As passenger class increases by one unit (1st to 2nd or 2nd to 3rd), the odds of surviving decreased (OR=0.29, 05% CI: (0.23, 0.37)). Someone in 3rd class has about one third the odds of surviving compared to someone in 2nd class.'
+- 'As age increases, the odds of surviving also decreases. So it appears that the idea of **women and children first** holds true in the Titanic disaster'.
+
+The information from this example ends here. Next we will use what we learned from **Example 2** to create plots of predicted values showing the probability of survival for males and females at different classes and ages.
+
+First we will start by creating a new dataset that contains the age range 1-80 for each sex (male, female) and Pclass (1, 2, 3) group combination. Then we should do a quality control to ensure the sample size for each group was calculated correctly. 
+
+```
+# Calculating probability predictions to graph the relationship of the three variables in the model
+newdata1 <- with(titanic_vars, data.frame(Age = rep(seq(from =1, to = 80, length.out = 80),6),
+                                          Sex = factor(rep(c("male", "female"), each = 240)),
+                                          Pclass = factor(rep(rep(1:3, each = 80), 2))))
+
+newdata1$QS <- paste0(newdata1$Sex, newdata1$Pclass)
+table(newdata1$QS)
+```
+
+Next, we will predict the log odds and the standard errors using the model we created from this dataset.
+
+```
+# Now with this new dataset, predict the log-odds of survival and include their standard errors
+newdata2 <- cbind(newdata1, predict(model, newdata = newdata1, response = "link", se = TRUE))
+
+# Calculate the 95% CI and then convert the log odds plus the upper and lower limits into odd ratios
+newdata2 <- within(newdata2, {
+  PredictedProb <- plogis(fit)
+  LL <- plogis(fit - (1.96 * se.fit))
+  UL <- plogis(fit + (1.96 * se.fit))
+})
+```
+
+Lastly, we can use similar code from **Example 2** to create the plots, this time we `facet_wrap` by Sex.
+
+```
+newdata2 %>% 
+  ggplot(aes(x = Age, y = PredictedProb)) + 
+  geom_line(aes(colour = Pclass), size = 1) +
+  geom_ribbon(aes(ymin = LL, ymax = UL, fill = Pclass), alpha = 0.2) +
+  facet_wrap(~Sex) +
+  theme_classic()
+```
+
+| Predicted Probabilities of Survival By Sex, Age, and Class|
+|-----------------------------------------------------------|
+| <img width="697" alt="Screenshot 2024-12-27 at 4 38 16 PM" src="https://github.com/user-attachments/assets/65a2052f-934b-4bfb-9f14-1e3cf39c23a7" />  |
+
+
+I don't think the next graphs are as useful, because they are essentially saying more or less the same story as the graph above but without the addition of age- however, this may be good to know in the future of graphs like there are required. Here is the code to create them, first we need to introduce the fitted values from the model back into the dataset and use `plogis()` to convert them from log odds into probabilities.
+
+```
+titanic_vars$Predicted.Prob <- plogis(model$fitted.values)
+```
+
+Next we can create the three plots of interest. The first is the sigmoid curve for the prediction overall from the model. The second is the prediction of survived probability by class and the third by sex. What creates the sigmoid lines is the `stat_smooth()` function, which just requires the parameters of the model, meaning the model type `method = "glm"` and information on its distribution `method.args = list(family= "binomial)"`. For plots that include multiple sigmoid lines, representing the levels of a factor, we need to add `fullrange = TRUE` as well.
+
+```
+titanic_vars %>%
+  ggplot(aes(x = Predicted.Prob, y = Survived)) +
+  geom_point() +
+  stat_smooth(method = "glm", method.args = list(family = "binomial"), 
+              se = FALSE, color = "black") +
+  theme_classic()
+
+titanic_vars %>%
+  ggplot(aes(x = Predicted.Prob, y = Survived, color = factor(Pclass))) +
+  geom_point(alpha=0.8,shape=1,stroke=1) +
+  stat_smooth(method = "glm", method.args = list(family = "binomial"), 
+              se = FALSE, fullrange = TRUE) +
+  theme_classic()
+
+titanic_vars %>%
+  ggplot(aes(x = Predicted.Prob, y = Survived, color = factor(Sex))) +
+  geom_point(alpha=0.8,shape=1,stroke=1) +
+  stat_smooth(method = "glm", method.args = list(family = "binomial"), 
+              se = FALSE, fullrange = TRUE) +
+  theme_classic()
+```
+|  Overall Survival  | Survival by Pclass  | Survival by Gender  |
+|-----|------|------|
+| <img width="626" alt="Screenshot 2024-12-27 at 4 57 58 PM" src="https://github.com/user-attachments/assets/5d56d83a-8108-4284-aef2-070b9342bdf7" /> | <img width="626" alt="Screenshot 2024-12-27 at 4 58 13 PM" src="https://github.com/user-attachments/assets/930c71fa-fb5f-4c62-b107-931b239beacb" /> | <img width="626" alt="Screenshot 2024-12-27 at 4 58 31 PM" src="https://github.com/user-attachments/assets/52b75b56-dfab-49f6-bc06-062af99d9d01" /> |
+
