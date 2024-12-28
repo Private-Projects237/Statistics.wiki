@@ -270,7 +270,7 @@ Now we can run our logistic regression model
 
 ```
 model <- glm(Survived~Pclass + Sex + Age, family="binomial",
-             data=titanic)
+             data=titanic_vars)
 summary(model)
 ```
 
@@ -370,4 +370,189 @@ titanic_vars %>%
 |  Overall Survival  | Survival by Pclass  | Survival by Gender  |
 |-----|------|------|
 | <img width="626" alt="Screenshot 2024-12-27 at 4 57 58 PM" src="https://github.com/user-attachments/assets/5d56d83a-8108-4284-aef2-070b9342bdf7" /> | <img width="626" alt="Screenshot 2024-12-27 at 4 58 13 PM" src="https://github.com/user-attachments/assets/930c71fa-fb5f-4c62-b107-931b239beacb" /> | <img width="626" alt="Screenshot 2024-12-27 at 4 58 31 PM" src="https://github.com/user-attachments/assets/52b75b56-dfab-49f6-bc06-062af99d9d01" /> |
+
+
+# Example 4:
+
+This example is the most comprehensive by far and greatly builds on the information obtain in the previous examples. The following information is from [Binary Logistic Regression in R By Antoine Soetewey](https://statsandr.com/blog/binary-logistic-regression-in-r/) 
+
+First we will start by cleaning the data, which requires a few lines of code
+
+```
+# load in the data
+library(kmed)
+dat <- heart
+
+# Clean the data
+dat <- select(dat, 
+              age, 
+              sex, 
+              chest_pain = cp,
+              max_heartrate = thalach,
+              heart_disease = class)
+
+# Recode variables
+dat$sex <- factor(dat$sex, levels = c(FALSE, TRUE), labels = c("female", "male"))
+dat$chest_pain <- factor(dat$chest_pain, 
+                         levels = 1:4, 
+                         labels = c("typical angina", "atypical angina", "non-anginal pain", "asymptomatic"))
+dat$heart_disease <- ifelse(dat$heart_disease == 0, 0, 1)
+dat$heart_disease <- factor(dat$heart_disease, levels = c(0,1), labels = c("no disease", "disease"))
+```
+
+Next lets get some descriptions of the variables in our dataset
+
+```
+summary(dat)
+do.call(rbind, describeBy(as.numeric(dat$heart_disease), dat$sex))
+do.call(rbind, describeBy(as.numeric(dat$heart_disease), dat$chest_pain))
+xtabs(~heart_disease + sex + chest_pain, data= dat)
+```
+
+| Descriptives of the Dataset  | Frequency of Group Membership |
+|------------------------------|-------------------------------|
+| <img width="668" alt="Screenshot 2024-12-27 at 6 18 43 PM" src="https://github.com/user-attachments/assets/8886294b-b340-4653-a30d-610457bc9ede" /> |  <img width="406" alt="Screenshot 2024-12-27 at 6 19 14 PM" src="https://github.com/user-attachments/assets/c518cd24-79d7-4754-83e3-dc4f284b4046" /> |
+
+Now we can fit two models. We will fit two univariate models.
+
+```
+m1 <- glm(heart_disease ~ age, data = dat,
+          family = "binomial")
+m2 <- glm(heart_disease ~ sex, data = dat,
+          family = "binomial")
+```
+
+We can then graph the output of model- keep in mind we don't really need to do this since what we are really after is the odd ratios of the beta estimates along with their 95% CI that indicates significance. 
+
+| Output of Age Predicting Heart Disease  | Output of Sex Predicting Heart Disease |
+|-----------------------------------------|----------------------------------------|
+| <img width="503" alt="Screenshot 2024-12-27 at 6 22 45 PM" src="https://github.com/user-attachments/assets/53f2cfa6-4298-4bb0-b3ca-9f71f5a5e4f0" /> | <img width="503" alt="Screenshot 2024-12-27 at 6 23 10 PM" src="https://github.com/user-attachments/assets/3a081962-2d90-4147-845f-20170d315132" /> |
+
+Now we can do the following. First let's obtain the odds ratio and the 95% CI. Additionally, lets convert the y-intercept from a log odds into a proportion.
+
+```
+round(exp(cbind(coef(m1), confint(m1))),3)
+round(plogis(coef(m1)[1]),3)
+
+round(exp(cbind(coef(m2), confint(m2))),3)
+round(plogis(coef(m2)[1]),3)
+```
+| Odd Ratios and 95% CI (Age) | Odd Ratios and 95% CI (Sex)|
+|-----------------------------------------|----------------------------------------|
+<img width="341" alt="Screenshot 2024-12-27 at 6 27 43 PM" src="https://github.com/user-attachments/assets/3012647f-52aa-42da-8472-ae5c100b4843" /> |<img width="341" alt="Screenshot 2024-12-27 at 6 28 29 PM" src="https://github.com/user-attachments/assets/8c2a250e-4c8a-4457-a5b2-8f4cb627fc65" /> |
+
+- What is interesting here is that the y-intercept is technically interpretable in these models. For example, the y-intercept of age means that a child at the age of 0 will have a 4.5% chance of developing heart disease in the age model. Additionally, females have a 26% chance of having heart disease. 
+- The odds ratios still cary the same interpretation that we should know well by now. That for one unit increase in age, there is a 5.4% chance of getting heart disease in the age model. The sex model indicates the odds of having heart disease in males is 3.57 times the odds of females developing heart disease. 
+
+Lastly, we will now be introduced into the `plot_model()` function from the 'sjPlot' package. This function creates the same plots that we coded for in **Example 2** and **Example 3**. It does this by plotting the predicted probability of getting heart disease from predictors in the model
+
+```
+library(sjPlot)
+plot_model(m1, type= "pred", terms = "age") +
+  labs(y = "Prob(heart disease)") +
+  theme_classic()
+
+plot_model(m2, type= "pred", terms = "sex") +
+  labs(y = "Prob(heart disease)") +
+  theme_classic()
+```
+
+| Predicted Probability of Heart Disease by Age   | Predicted Probability of Heart Disease by Sex  |
+|-------------------------------------------------|------------------------------------------------|
+| <img width="620" alt="Screenshot 2024-12-27 at 6 34 50 PM" src="https://github.com/user-attachments/assets/d80be263-0456-4d8d-99e0-0f1b69e295c6" /> |  <img width="620" alt="Screenshot 2024-12-27 at 6 35 09 PM" src="https://github.com/user-attachments/assets/75ada23d-add1-4c4b-802b-048cb6de7251" /> |
+
+#### Is plot_model doing what we think it is doing?
+
+- Yes, I used `plot_model()` on the models from **Exercise 2** and **Exercise 3** to obtain the same plots.
+
+```
+# Plot from Exercise 2
+plot_model(mylogit, type= "pred", terms = c("gre","rank")) +
+  labs(y = "PredictedPer") +
+  theme_classic()
+
+# plot from Exercise 3
+plot_model(model, type= "pred", terms = c("Age","Pclass", "Sex")) +
+  labs(y = "Prob(heart disease)") +
+  theme_classic()
+```
+
+| Plotting Predicted Percentages from Exercise 2| Plotting Predicted Percentages from Exercise 3|
+|------------------|--------------------|
+| <img width="513" alt="Screenshot 2024-12-27 at 8 31 34 PM" src="https://github.com/user-attachments/assets/fa353ae1-0c8a-4d85-aaa1-5578247bab88" /> |    <img width="513" alt="Screenshot 2024-12-27 at 8 32 01 PM" src="https://github.com/user-attachments/assets/8f540167-3dcf-43d7-aab1-dda184658d36" /> |
+
+
+Now let's start by fitting a model with all of the predictors.
+
+```
+m3 <- glm(heart_disease~., data = dat,
+          family = "binomial")
+Anova(m3, type = "III")
+summary(m3)
+exp(cbind(coef(m3), confint(m3)))
+```
+
+| Omnibus Test | Model Output |  Odds Ratio and 95% CI   |
+|--------------|--------------|--------------------------|
+| <img width="461" alt="Screenshot 2024-12-27 at 6 59 56 PM" src="https://github.com/user-attachments/assets/672b507a-124d-411d-92cb-31ff6c896422" />| <img width="565" alt="Screenshot 2024-12-27 at 7 01 06 PM" src="https://github.com/user-attachments/assets/6d3407bb-6f61-496d-aa83-a2015574a629" /> |  <img width="449" alt="Screenshot 2024-12-27 at 7 01 34 PM" src="https://github.com/user-attachments/assets/5a37c934-06b3-479e-921b-a0b8abbf0063" /> |
+
+From the 'Odds Ratio and 95% CI' table, we can conclude that
+- 'Age: the odds of having a heart disease are multiple by a factor of 1.04 for each one-unit increase in age, all else being equal'
+- 'Sex: the odds of developing a heart disease for males are 5.4 times the odds for females, all else being equal.'
+- 'Chest pain: the odds of developing a heart diseas for people suffering from chest pain on the type "asymptomatic" are 7.13 times the odds for people suffering from chest pain of the type "typical angina", all else being equal. We refrain from interpreting the other comparisons as they are not significant at the 5% significance level (1 is included in their 95% CI).'
+- 'Intercept: we also refrain from interpreting the intercept as it is not significantly different from 0 at the 5% significance level (1 is included in the 95% CI). '
+
+Just like before, it is good to take the model that we have and make predictions about the probability of contracting heart disease from the factors in our model. Again, we can do this with the `plot_model()` function. Also to note, for this complex model, it seems that `plot_model` is the only way to obtain the plots. Our previous version of creating a new dataset is unable to replicate these plots correctly!
+
+```
+plot_model(m3, type = "pred", terms = c("age", "chest_pain", "sex"), ci.lvl = NA ) +
+  labs(y = "Prob(heart disease)") + 
+  theme_classic()
+
+plot_model(m3, type = "pred", terms = c("max_heartrate", "chest_pain", "sex"), ci.lvl = NA ) +
+  labs(y = "Prob(heart disease)") + 
+  theme_classic()
+
+plot_model(m3, type = "pred", terms = c("max_heartrate", "chest_pain", "sex")) +
+  labs(y = "Prob(heart disease)") + 
+  theme_classic()
+```
+
+| Heart Disease by Age and Chest Pain | Heart Disease by Max Heart Rate and Chest Pain |  Heart Disease by Max Heart Rate and Chest Pain + CI   |
+|--------------|--------------|--------------------------|
+|  <img width="513" alt="Screenshot 2024-12-27 at 8 44 48 PM" src="https://github.com/user-attachments/assets/0002e7b6-393a-4187-a704-be09233f0352" />  |  <img width="513" alt="Screenshot 2024-12-27 at 8 45 07 PM" src="https://github.com/user-attachments/assets/a6d1c4fd-cd75-4628-8899-01987cb39a66" /> |  <img width="513" alt="Screenshot 2024-12-27 at 8 45 26 PM" src="https://github.com/user-attachments/assets/33e1e294-871b-4ceb-bb3c-aefebf08bc90" /> |
+
+- You may be concerned why there are only three levels showing on the plot! Turns out 'atypical angina' is there, just hidden right underneath 'non-anginal pain'. We can confirm this because in the 'Heart Disease by Max Heart Rate and Chest Pain + CI', we can kinda see its confidence interval shade. Additionally, when looking at the odds ratio of the two- they are almost exactly the same!
+
+#### Model Selection
+
+This is not really related to the core concepts of logistic regression, but very useful to know! We have two approaches to picking variables in our final model. One is kinda tedious and time consuming and it involves testing combinations of several predictors, doing model comparison, and deciding on which one not only reduces a good amount of error but is also not too complex to make interpretation from it reasonable. Another approach which this author recommends is to do **stepwise selection**. This involves using code in which R tests several models for you and returns the best model. We will be using this approach. There are three types of stepwise selection, backward, forward, and mixed selection. We will go with mixed stepwise selection.
+
+```
+m5 <- glm(heart_disease ~ (age + sex + chest_pain + max_heartrate)^2, data = dat,
+          family = "binomial")
+m5_final <- step(m5, direction = "both", trace = FALSE )
+Anova(m5_final, type = "III")
+```
+
+A pretty way to represent model comparison is by using the `tabl_model()` function in the 'sjPlot' function. We will not do that here.
+
+```
+tab_model(m3, m4, m5_final,
+  show.ci = FALSE, # remove CI
+  show.aic = TRUE, # display AIC
+  p.style = "numeric_stars" # display p-values and stars
+)
+```
+
+#### Quality of a Model
+
+Okay so we have covered a lot so far. We learned how to run a logistic regression, how to interpret the outputs (betas), how to plot the probability of success in the outcome, and how to pick the best model to interpret. The next steps are to assess how well the best model is. 
+
+This is where we start to start to dip our toes into machine learning. Essentially, we will need to test how well our model can predict the outcome of the data it was trained on. As we remember, the fitted values from the model are log-odds, which we can convert into probabilities. What we can do is take those probabilities and add a threshold at .5, where any probability less than .5 will be turned into 0 and any probability greater than .5 will be turned into 1. 
+
+Here we will do just that- I know there are better ways of doing this with functions available for ML, but we will do it in a more quick and dirty approach. Actually, we should use the `confusionMatrix()` function from the 'caret' package.
+
+
+.... to be continued!!
 
