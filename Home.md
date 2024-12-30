@@ -24,6 +24,9 @@ Below are descriptions of different statistical approaches and the code for them
 - Template 1 to use: [Linear Mixed Effects Models (Behavior Example)](https://github.com/Private-Projects237/Statistics/wiki/Linear-Mixed-Effects-Models-(Behavior-Example))
 - Template 2 to use: [Linear Mixed Effects Models (ERPs Example)](https://github.com/Private-Projects237/Statistics/wiki/Linear-Mixed-Effects-Models-(ERPs-Example)). 
 
+## Generalized Linear Mixed Effects Models
+- Intro into linear mixed effects models [GLMM Intro into Linear Mixed Effects Models](https://github.com/Private-Projects237/Statistics/wiki/GLMM-Intro-into-Linear-Mixed-Effects-Models)
+
 ## PROC GLIMMIX
 - Information related to running generalized linear mixed models (GLMMs) in SAS: [PROC GLIMMIX Overview](https://github.com/Private-Projects237/Statistics/wiki/PROC-GLIMMIX-Overview)
 
