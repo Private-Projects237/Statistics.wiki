@@ -137,4 +137,30 @@ This is a measurement of how much variance is being explain in the group-level. 
 $$ICC = \frac{\sigma_{\alpha}^2}{\sigma_{\alpha}^2 + \sigma_{\epsilon}^2}$$
 
 
+### Expected Values
 
+In OLS, the fitted or predicted values are created from information on the predictors (duh). In other words, the output of the predicted values are conditional on the following:
+
+$$E(Y_{ij}|X_{ij}, W_{j}, \hat{\beta}, \hat{\delta}) = X_{ij}\hat{\beta} + W_{j}\hat{\delta}$$
+
+Essentially the model needs to 'estimate' or come up with fixed values that represent the relationship between the predictor and the outcome while controlling for the effects of the other predictors in the model- that is $`\hat{\beta}`$ and $`\hat{\delta}`$.
+
+In mixed models, we must include essentially the variance component of the groups. This changed the meaning now to the expected value of an individual that belongs to a specific group!
+
+$$E(Y_{ij}|X_{ij}, W_{j}, \hat{\beta}, \hat{\delta}, \alpha_{j}) = X_{ij}\hat{\beta} + W_{j}\hat{\delta} +  \alpha_{j}$$
+
+However, we do not know what $`\alpha_{j}`$ is! But we can estimate it after fitting the model. The prediction of this random effect is know as the BLUP and is defined as:
+
+$$\hat{\alpha_{j}} = E(\alpha_{j}|X_{ij}, W_{j}, \hat{\beta}, \hat{\delta}, \hat{\sigma_{\alpha}^2}, \hat{\sigma_{\epsilon}^2}, Y_{*j})$$
+
+We need to include the variance components into the estimate ($`\hat{\sigma_{\alpha}^2}`$ and $`\hat{\sigma_{\epsilon}^2}`$)! 
+
+### Matrix Algebra
+
+We are now going to contrast the linear approach to that of using matrix algebra. For simplicity, let's use a model that just contains one predictor for the level-1 units.
+
+$$Y_{ij} = X_{ij}\beta + \alpha_{j} + \epsilon_{ij}$$
+
+We can take this and write out the outcome as a distribution:
+
+$$Y \sim N(X\beta, \epsilon)$$
