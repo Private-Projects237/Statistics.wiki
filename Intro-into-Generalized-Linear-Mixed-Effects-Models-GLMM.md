@@ -1,6 +1,6 @@
 # Overview
 
-This page is going to into the meat and bones about generalized linear mixed effects models GLMM. We will first start by continuing the examples in [Chapter 5: Introduction to Generalized Linear Mixed Models](https://bookdown.org/ks6017/GLM_bookdown3/chapter-5-introduction-to-generalized-linear-mixed-models.html). Other examples will also be provided from different sources. 
+This page is going to into the meat and bones about generalized linear mixed effects models GLMM. We will first start by reviewing some information from [Chapter 5: Introduction to Generalized Linear Mixed Models](https://bookdown.org/ks6017/GLM_bookdown3/chapter-5-introduction-to-generalized-linear-mixed-models.html) but we will not be using their examples because they are not that good. Instead, Faraway, J. J. (2016). Extending the linear model with R: generalized linear, mixed effects and nonparametric regression models will be used for the examples. 
 
 ### Background
 
@@ -59,5 +59,17 @@ Where:
 - $`L(\beta, \sigma_{\alpha}^2|Y,X)`$: Is the **likelihood function**, which represents the likelihood of the model parameters $`\beta`$ and $`\sigma_{\alpha}^2`$ given the data Y and X. Essentially, the likelihood function is trying to **estimate** the fixed effects and random effects from the observed data.
 - I dont think the rest matters to much to know right- the key takeaway is understanding the likelihood function.
 
-### Binary Outcome Example
+### Binary Response
+
+Now we will be switching to the Faraway (2016) textbook. This dataset is from the OzDASL package and it is investigating Balance (1-4) from surface (normal, foam) and vision (eyes open, eyes closed, dome on head). Each participant did all experimental condition combinations twice, thus there are 12 measures per subject. We will transform balance into a dichotomous outcome variable for this demonstration.
+
+```
+
+```
+
+
+
+
+
+
 
