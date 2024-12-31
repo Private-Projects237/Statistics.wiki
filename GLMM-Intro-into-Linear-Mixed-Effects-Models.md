@@ -223,7 +223,64 @@ This next part is going to be explained through math done by ChatGPT since the t
 |---------|------------|---------------------------|---------------------------------------|--------------|
 |![Screenshot 2024-12-30 at 8 06 05 PM](https://github.com/user-attachments/assets/fdc47f38-e584-456b-bdb6-09b6549260ba)| ![Screenshot 2024-12-30 at 8 06 32 PM](https://github.com/user-attachments/assets/fc9d0a00-0dd9-49ba-bf47-507d37b61ae4) | ![Screenshot 2024-12-30 at 8 07 37 PM](https://github.com/user-attachments/assets/38231c7a-4053-472e-9590-24854af23dbb) | ![Screenshot 2024-12-30 at 8 09 10 PM](https://github.com/user-attachments/assets/57fc1d4e-aea4-4a38-a92f-2887571723de) |  ![Screenshot 2024-12-30 at 8 10 14 PM](https://github.com/user-attachments/assets/2d20afce-fd8b-432c-b6f2-9003607ed34a) |
 
-Why did we spend so much time just now getting involved in the matrix algebra math? In my opinion, the biggest takeaway is that the identity matrices we are using, in which we have 1's in the diagonal and 0's off the diagonal are telling us that we are assuming that, in the context of the random intercepts, they are NOT correlated with each other and the same with the errors! If by any chance they are, then our fixed effects that follow this math will not be correct! Anyway, now that we understand the important, let's get more technical with what all of this means.
+Why did we spend so much time just now getting involved in the matrix algebra math? In my opinion, the biggest takeaway is that the identity matrices we are using, in which we have 1's in the diagonal and 0's off the diagonal are telling us that we are assuming that, in the context of the random intercepts, they are NOT correlated with each other and the same with the errors! If by any chance they are, then our fixed effects that follow this math will not be correct!
+
+Anyway to do a quick review of all of this:
+- **Fixed effects** ($`X\beta`$): describe the relationship between predictors and outcomes at the population level (shared across all groups)
+- **Random Effects** ($`ZZ'\sigma_{\alpha}^2`$): Account for the variability between groups, such as differences in group intercepts/
+- **Residuals** (\sigma_{\epsilon}^2I_{N}): Capture individual variability within groups, beyond group-level differences.
+
+When it comes to the compound symmetry assumption of the errors, the variance of each individual's outcome consists of both the group-level variance (random intercept) $`\sigma_{\alpha}^2`$ and the individual level variance $`\sigma_{\epsilon}^2`$. Since all individuals within the same group share the same random intercept, the diagonal elements of $`\Sigma`$ will be the sum of these two variances
+
+$$\sigma_{\alpha}^2 + \sigma_{\epsilon}^2$$ 
+
+The off diagonal elements represent the covariance between individuals of different groups. Since there is no correlation between random intercepts of individuals in different groups (they are independent- we are assuming this), the off-diagonal elements are simply $`\sigma_{\alpha}^2`$, the variance of the random intercept. This means that the random intercept of individuals in the same group is correlated with the random intercept of other individuals in the same group, but there is no correlation between groups. 
 
 
+To end strongly on this, the diagonal elements represent the **total variance** for each individual, which is the sum of the **between-group variance** $`\sigma_{\alpha}^2`$ and the **within-group variance** $`\sigma_{\epsilon}^2`$. The off-diagonal elements represent the covariance between individuals from different groups, which is just the variance of the random intercepts $`\sigma_{\alpha}^2`$ because the random intercepts are shard within each group but are independent across groups. 
 
+### Model Fit
+
+We can now fit the model to see how well it was able to uncover the structure of the data we simulated.
+
+```
+fit <- lmerTest::lmer(Y ~ X + (1 | classid), data = df)
+summary(fit)
+```
+
+|Model Output|
+|------------|
+|<img width="626" alt="Screenshot 2024-12-30 at 9 35 30 PM" src="https://github.com/user-attachments/assets/77026945-6316-4ab8-a9db-48393ebdfb91" />|
+
+
+### Interpretation of the results
+
+Fixed effects:
+- The fixed effect estimated for the intercept of -0.3 with a p-value 0.66; the DGP value is 0
+- The fixed effect estimated the slope on X of 2.32 with p-value 0; the DGP value is 2
+- The confidence interval surrounding our estimate of the X effect is (0.89, 3.83), which easily contains the true value
+
+Variance Components:
+- The estimates standard deviation for the random effects is $`\hat{\sigma_{\alpha}}`$ = 1.71; the DGP value is 1.5
+- The estimated standard deviation for the individual-level error is $`\hat{\sigma_{\epsilon}}`$ = 0.26; the DGP value is 0.25
+- There are no standard errors associated with these variance components (and if they were reported, they would not be used in the manner to which you are accustomed).
+- Estimates (really predictions, in this contexts) of each $`\alpha_{j}`$ are labeled "BLUP" and given in the table below, with the DGP generated values as well
+
+```
+alphas <- lme4::ranef(fit)
+tbl <- data.frame(j = 1:J, BLUP = alphas$classid$`(Intercept)`, DGP = alpha)
+knitr::kable(tbl, digits = 2) 
+```
+
+|BLUB and DGP Comparison|
+|-----------------------|
+| <img width="173" alt="Screenshot 2024-12-30 at 9 42 30 PM" src="https://github.com/user-attachments/assets/24fd3617-0e66-4c52-9997-5ca03bdbdfcf" />  |
+
+- The `ranef()` function is awesome, it is what prints out the estimated $\alpha_{j}$ for each group!
+
+
+Residuals:
+- Since we can predict these BLUPS for the $`\hat{\alpha_{j}}`$ after estimating the model, this implies there are two types of residuals.
+    - Group level: the $`\hat{\alpha_{j}}`$
+    - Individual level: $`\hat{\epsilon_{ij}} = Y_{ij} - (X_{ij}\hat{\beta} + \hat{\alpha_{j}})`$. Note that in more complex random effects models, we could have more random effects (often called random slopes depending on the context). 
+    - The BLUPs are predicted values of $`\hat{\alpha_{j}}`$ after fitting the model, and the residuals are estimates of $`\hat{\epsilon_{ij}}`$ after fitting the model and predicting $`\hat{\alpha_{j}}`$.
