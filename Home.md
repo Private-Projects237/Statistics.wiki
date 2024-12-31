@@ -10,6 +10,7 @@ Below are descriptions of different statistical approaches and the code for them
 ## Logistic Regression
 
 - Overview on Logistic Regression: [Logistic Regression Overview](https://github.com/Private-Projects237/Statistics/wiki/Logistic-Regression-Overview)
+- More Logistic Regression from the 'Extending the Linear Model with R' textbook [Extending the Linear Model with R: Chapter 2 Logistic Regression](https://github.com/Private-Projects237/Statistics/wiki/Extending-the-Linear-Model-with-R:-Chapter-2-Logistic-Regression)
 
 ## ANCOVA
 
