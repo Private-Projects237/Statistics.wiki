@@ -163,4 +163,67 @@ $$Y_{ij} = X_{ij}\beta + \alpha_{j} + \epsilon_{ij}$$
 
 We can take this and write out the outcome as a distribution:
 
-$$Y \sim N(X\beta, \epsilon)$$
+$$Y \sim N(X\beta, \Sigma) ~ ~ ~ with ~ ~ ~ \Sigma = \sigma_{\alpha}^2ZZ' + \sigma_{\epsilon}^2I_{N}$$
+
+The X represents a matrix with the original values of the predictors in the model- in this case it would just be one column of the predictor values. The matrix will also contain a column on the left, for a total of two columns, in which this column will only be populated with the value 1, representing the y-intercept. The beta part $`\beta`$ represents a matrix with the coefficient of the fixed effects- together X and $`\beta`$ represent the fixed effect portion of the model. $`\Sigma`$ represents the variance covariance matrix of Y!
+
+The variance covariance portion
+
+$$\Sigma = \sigma_{\alpha}^2ZZ' + \sigma_{\epsilon}^2I_{N}$$
+
+captures the variance due to the **random effects**. The first part are the random effects due to the random intercepts, which is present in matrix Z. So you can think of Z being a matrix of 1's and 0's, where each row only has a value of 1 in a column if they belong to that group! The other part of the equation represents the residual errors, in which they are saved as an N x N identity matrix.
+
+We can then sort of simplify the matrix algebra calculations with the following expression
+
+$$Y = X\beta + Z\alpha + \epsilon$$
+
+Where:
+- $`Y`$: N x 1 vector of observed outcomes (e.g., test scores, with N individuals)
+- $`X`$: N x *p* matrix of fixed effects (with *p* predictors, including the intercept)
+- $`\beta`$: *p* x 1 vector of fixed effect coefficients (e.g., the effect of study hours, gender)
+- $`Z`$: N x *q* matrix of random effects design (with *q* random effects, such as random intercepts, for each individual/group)
+- $`\alpha`$: *q* x 1 vector of random effects (e.g., random intercepts for groups)
+- $`\epsilon`$: N x 1 vector of residual errors (individual-level variation)
+
+We can also go back into more detail about the variance-covariance structure
+
+$$Var(Y) = \Sigma = \sigma_{\alpha}^2ZZ' + \sigma_{\epsilon}^2I_{N}$$
+
+Where: 
+- $`\sigma_{\alpha}^2`$: Variance of the random effects (e.g., variance in group intercepts)
+- $`Z`$: Random effects design matrix (describes group membership)
+- $`I_{N}`$: N x N identity matrix (representing independent residual errors)
+- $`\sigma_{\epsilon}^2`$: Residual variance (individual-level variability) 
+
+This is an example of what the matrix Z, would look like- which represents group/cluster membership. We will print out an example in R for a Z matrix that represents data from three groups each with three subjects.
+
+```
+clust <- factor(rep(1:3, each = 3))
+mat <- model.matrix(~-1 + clust)
+mat
+```
+
+|Example of Z matrix|
+|-------------------|
+|![Screenshot 2024-12-30 at 7 56 28 PM](https://github.com/user-attachments/assets/30d0c252-aeeb-4837-a5db-b0ebd5ea44db)|
+
+However if we go back to our expression, we need not just Z, but ZZ'. Thus, we need to transpose Z and then multiply that to the matrix Z, which will create this square/block matrix.
+
+```
+mat %*% t(mat)
+```
+
+|Example of ZZ' matrix|
+|-------------------|
+![Screenshot 2024-12-30 at 7 58 24 PM](https://github.com/user-attachments/assets/83249375-4812-4f69-aced-e4efc47c1b3b)
+
+This next part is going to be explained through math done by ChatGPT since the textbook glosses over this information!
+
+| Matrix Z| Matrix ZZ' | Variance Covariance Matrix| Simplified Variance Covariance Matrix | Final Matrix |
+|---------|------------|---------------------------|---------------------------------------|--------------|
+|![Screenshot 2024-12-30 at 8 06 05 PM](https://github.com/user-attachments/assets/fdc47f38-e584-456b-bdb6-09b6549260ba)| ![Screenshot 2024-12-30 at 8 06 32 PM](https://github.com/user-attachments/assets/fc9d0a00-0dd9-49ba-bf47-507d37b61ae4) | ![Screenshot 2024-12-30 at 8 07 37 PM](https://github.com/user-attachments/assets/38231c7a-4053-472e-9590-24854af23dbb) | ![Screenshot 2024-12-30 at 8 09 10 PM](https://github.com/user-attachments/assets/57fc1d4e-aea4-4a38-a92f-2887571723de) |  ![Screenshot 2024-12-30 at 8 10 14 PM](https://github.com/user-attachments/assets/2d20afce-fd8b-432c-b6f2-9003607ed34a) |
+
+Why did we spend so much time just now getting involved in the matrix algebra math? In my opinion, the biggest takeaway is that the identity matrices we are using, in which we have 1's in the diagonal and 0's off the diagonal are telling us that we are assuming that, in the context of the random intercepts, they are NOT correlated with each other and the same with the errors! If by any chance they are, then our fixed effects that follow this math will not be correct! Anyway, now that we understand the important, let's get more technical with what all of this means.
+
+
+
