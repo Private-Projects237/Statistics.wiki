@@ -26,6 +26,7 @@ Below are descriptions of different statistical approaches and the code for them
 
 ## Generalized Linear Mixed Effects Models
 - Intro into linear mixed effects models [GLMM Intro into Linear Mixed Effects Models](https://github.com/Private-Projects237/Statistics/wiki/GLMM-Intro-into-Linear-Mixed-Effects-Models)
+- Intro into generalized linear mixed effects models [Intro into Generalized Linear Mixed Effects Models GLMM](https://github.com/Private-Projects237/Statistics/wiki/Intro-into-Generalized-Linear-Mixed-Effects-Models-GLMM)
 
 ## PROC GLIMMIX
 - Information related to running generalized linear mixed models (GLMMs) in SAS: [PROC GLIMMIX Overview](https://github.com/Private-Projects237/Statistics/wiki/PROC-GLIMMIX-Overview)
