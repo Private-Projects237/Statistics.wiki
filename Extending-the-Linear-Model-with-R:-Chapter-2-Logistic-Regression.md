@@ -59,5 +59,45 @@ cbind(LOR = coef(lmod), OR = exp(coef(lmod)), confint(lmod))
   
 We should be very familiar with the output of these models. The model produces beta-estimates as log-odds, which can then be converted into odd ratios by exponentiating them. These coefficients come with z-statistics and their p-values. It is better to just report the confidence intervals of the odd ratios! As long as 1 is not within the range then they are considered significant predictors.
 
+We can also change the interpretation of the beta estimates by multiplying them by a specific value of interest. For example, instead of explaining that the odds of heart disease are increased by 2.3% for each cigarette smoked in a day, we could instead calculate the increased probability in the odds for a packet of cigarettes smoked (20).
 
+```
+exp(beta[3]*20) # 1.5881
+```
+
+This means that smoking a packet of cigarettes a day increases the odds of a heart attack by 59%!
+
+We can also calculate **relative risk** but I do not feel like covering it.
+
+### Plotting Predicted Probabilities
+
+It seems there are just many ways to go about doing this. Sticking with the material that we have learned so far- we covered that the logistic regression uses a logit link function and maximum likelihood to produce beta estimates in the log-odds scale. Well the math for predicting probabilities based on the values of the predictors is done in the log-odds scale. Thus, we can choose what values of x we want to predict y and then plot that. 
+
+One way is to extract the beta estimates and then add values we want to see plotted, followed by taking the exponential of these produced log-odds to see them as probabilities. Additionally, notice that we can also take a quick approach using the `plot_model` function we are familiar with- both approaches produce the same plots!
+
+```
+plot(jitter(y,0.1) ~ jitter(height), wcgs, xlab="Height", ylab="Heart Disease", pch=".")
+curve(ilogit(beta[1] + beta[2]*x + beta[3]*0),add=TRUE)
+curve(ilogit(beta[1] + beta[2]*x + beta[3]*20),add=TRUE,lty=2)
+
+library(sjPlot)
+plot_model(lmod, type= "pred", terms = c("height", "cigs [0,20]"), axis.lim = c(0,1), show.data = T) +
+  labs(y = "Prob(heart disease)") +
+  theme_classic()
+```
+
+|Probability of Heart Disease by Height (no smoker vs smoker)| Same plot with `plot_model()` function|
+|-----|-----|
+| ![Screenshot 2025-01-01 at 4 43 41 PM](https://github.com/user-attachments/assets/e70b4056-c825-40bc-8c1c-3b9f3afed405) | ![Screenshot 2025-01-01 at 4 44 15 PM](https://github.com/user-attachments/assets/5d551d7e-545f-46b7-920f-9daa804d5973) |
+
+- It looks like as height increases the probability of heart disease also increases (be mindful this was not significant in the model). Also notice that smokers (dashed line) have a higher probability of heart disease than non smokers (black line).
+
+We can now create another plot of the predicted probability of heart disease across cigarette use. Again we can do this by using the beta estimates from our model or go the easy route and use `plot_model()`
+
+
+| Probability of Heart Disease by Cigarette Usage (short vs tall)| Same plot with `plot_model()` function|
+|-------|-------| 
+|![Screenshot 2025-01-01 at 4 47 45 PM](https://github.com/user-attachments/assets/8ef54eb1-762c-4b0f-a39a-81a20c86e38d) | ![Screenshot 2025-01-01 at 4 48 43 PM](https://github.com/user-attachments/assets/bce2a68c-9aea-454b-8b37-3c4e62527f3c) |
+
+### Diagnostics
 
