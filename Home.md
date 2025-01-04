@@ -16,6 +16,14 @@ Below are descriptions of different statistical approaches and the code for them
 
 - Overview of analysis of covariance (ANCOVA): [ANCOVA Overview](https://github.com/Private-Projects237/Statistics/wiki/ANCOVA-Overview)
 
+## Gamma Regression
+- Information related to running a Gamma Regression in R: [Gamma Regression in R](https://github.com/Private-Projects237/Statistics/wiki/Gamma-Regression-in-R)
+
+## Effect Coding
+- Information related to effect coding in R: [Effect Coding in R](https://github.com/Private-Projects237/Statistics/wiki/Effect-Coding-in-R)
+
+## Estimated Marginal Means
+- Information related to estimated marginal means in R: [Estimated Marginal Means in R](https://github.com/Private-Projects237/Statistics/wiki/Estimated-Marginal-Means-in-R)
 
 ## Meta-Analysis
 
@@ -29,12 +37,3 @@ Below are descriptions of different statistical approaches and the code for them
 - Intro into linear mixed effects models [GLMM Intro into Linear Mixed Effects Models](https://github.com/Private-Projects237/Statistics/wiki/GLMM-Intro-into-Linear-Mixed-Effects-Models)
 - Intro into generalized linear mixed effects models [Intro into Generalized Linear Mixed Effects Models GLMM](https://github.com/Private-Projects237/Statistics/wiki/Intro-into-Generalized-Linear-Mixed-Effects-Models-GLMM)
 
-## PROC GLIMMIX
-- Information related to running generalized linear mixed models (GLMMs) in SAS: [PROC GLIMMIX Overview](https://github.com/Private-Projects237/Statistics/wiki/PROC-GLIMMIX-Overview)
-
-
-## Gamma Regression
-- Information related to running a Gamma Regression in R: [Gamma Regression in R](https://github.com/Private-Projects237/Statistics/wiki/Gamma-Regression-in-R)
-
-## Effect Coding
-- Information related to effect coding in R: [Effect Coding in R](https://github.com/Private-Projects237/Statistics/wiki/Effect-Coding-in-R)
