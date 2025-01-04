@@ -22,8 +22,8 @@ Below are descriptions of different statistical approaches and the code for them
 ## Effect Coding
 - Information related to effect coding in R: [Effect Coding in R](https://github.com/Private-Projects237/Statistics/wiki/Effect-Coding-in-R)
 
-## Estimated Marginal Means
-- Information related to estimated marginal means in R: [Estimated Marginal Means in R](https://github.com/Private-Projects237/Statistics/wiki/Estimated-Marginal-Means-in-R)
+## Estimated Marginal Means and Estimated Marginal Trends
+- Information related to estimated marginal means for factors and estiamted marginal trends for slopes in R: [Estimated Marginal Means and Estimated Marginal Trends in R](https://github.com/Private-Projects237/Statistics/wiki/Estimated-Marginal-Means-and-Estimated-Marginal-Trends-in-R)
 
 ## Meta-Analysis
 
