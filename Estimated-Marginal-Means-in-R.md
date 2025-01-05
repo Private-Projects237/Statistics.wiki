@@ -161,3 +161,19 @@ emmeans(fit1, specs = trt.vs.ctrlk ~ f1:f2, ref = 2)
 emmeans(fit1, specs = trt.vs.ctrlk ~ f1:f2, ref = 2, reverse = TRUE)
 ```
 
+### Alternative Code for comparison
+
+- So far, we have been using the arguments within the `emmeans()` function to create the multiple comparisons ('specs = pairwise' or 'specs = trt.vs.ctrlk'). This is perfectly fine for simple mean pairwise comparisons. However, we can also do these comparisons outside of `emmeans()` by using either `contrast()` or `pairs()`. Thus, we can create an object using emmeans but leave out the 'specs' portion entirely, only generating the estimated marginal means and not the contrasts.
+
+```
+emm3 = emmeans(fit1, specs = ~ f1:f2, type = "response")
+emm3
+```
+
+Next we can use `contrast()` and specify the method of comparison as "pairwise". We can also pick what type of p-value adjustment we want if any.
+
+```
+contrast(emm3, method = "pairwise", adjust = "none")
+```
+- Why is this important? We use this approach when we want to do custom comparisons! View the next wiki page for more information. 
+
