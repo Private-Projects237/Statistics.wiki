@@ -24,6 +24,7 @@ Below are descriptions of different statistical approaches and the code for them
 
 ## Estimated Marginal Means 
 - Information related to estimated marginal means for factors in R: [Estimated Marginal Means in R](https://github.com/Private-Projects237/Statistics/wiki/Estimated-Marginal-Means-in-R)
+- This next section is on estimated marginal means from custom contrasts in R: [Estimated Marginal Means from Custom Contrasts in R](https://github.com/Private-Projects237/Statistics/wiki/Estimated-Marginal-Means-from-Custom-Contrasts-in-R)
 
 ## Estimated Marginal Trends (Slopes)
 
