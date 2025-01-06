@@ -143,8 +143,6 @@ These `cntr.` functions are creating matrices, in which are then implemented as 
 
 ```
 contr.sum.ref <- function(matrix_size, ref) {
-    matrix_size = 15
-    ref = 2
     matrix <- contr.sum(matrix_size)
     top <- matrix(matrix[1:ref-1,], nrow = ref - 1, ncol = ncol(matrix))
     bottom <- matrix[(ref):(nrow(matrix)-1),]
