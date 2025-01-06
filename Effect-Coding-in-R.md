@@ -138,6 +138,28 @@ These `cntr.` functions are creating matrices, in which are then implemented as 
 
 - small error above, the variable was called 'race.effect' but later changed to 'Race'.
 
+- Below is custom code to set whichever level as the reference for effect coding, which only works if the reference is not close to the end ranges! 
+- `contr.sum.ref`
+
+```
+contr.sum.ref <- function(matrix_size, ref) {
+    matrix_size = 15
+    ref = 2
+    matrix <- contr.sum(matrix_size)
+    top <- matrix(matrix[1:ref-1,], nrow = ref - 1, ncol = ncol(matrix))
+    bottom <- matrix[(ref):(nrow(matrix)-1),]
+    ref_row <- matrix(-1, nrow = 1, ncol = ncol(matrix))
+    row.names(top) <- 1:nrow(top)
+    row.names(bottom) <- (ref+1):nrow(matrix)
+    row.names(ref_row) <- ref
+    new_matrix <- rbind(top, ref_row, bottom)
+    return(new_matrix)
+}
+
+contr.sum.ref(15, ref= 4)
+```
+
+
 ## Interpreting the results of different contrasts
 
 | Dummy coding coefficient | Effect coding coefficients | Weighted effect coding coefficients|
