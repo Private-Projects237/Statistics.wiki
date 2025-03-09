@@ -3,10 +3,6 @@ Welcome to the Statistics wiki!
 Below are descriptions of different statistical approaches and the code for them in R. 
 
 
-## Joint Distribution
-
-- Here we will go over some examples of joint distribution for dependent and independent variables: [Joint distribution Explained](https://github.com/Private-Projects237/Statistics/wiki/Joint-distribution-Explained)
-
 ## Regression
 
 - Overview of Regression: [Regression Overview](https://github.com/Private-Projects237/Statistics/wiki/Regression-Overview)
