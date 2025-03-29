@@ -43,6 +43,10 @@ Below are descriptions of different statistical approaches and the code for them
 - Intro into linear mixed effects models [GLMM Intro into Linear Mixed Effects Models](https://github.com/Private-Projects237/Statistics/wiki/GLMM-Intro-into-Linear-Mixed-Effects-Models)
 - Intro into generalized linear mixed effects models [Intro into Generalized Linear Mixed Effects Models GLMM](https://github.com/Private-Projects237/Statistics/wiki/Intro-into-Generalized-Linear-Mixed-Effects-Models-GLMM)
 
+
+## Item Response Theory (ITR)
+- This is information covering IRT to estimate subject performance on an assessment [Two parameter IRT model (2PL)](https://github.com/Private-Projects237/Statistics/wiki/Two-parameter-IRT-model-(2PL))
+
 ## Path Diagrams
 
 - This is information from a YT video [Path Diagrams for some common types of statistical models](https://github.com/Private-Projects237/Statistics/wiki/Path-Diagrams-for-some-common-types-of-statistical-models)
