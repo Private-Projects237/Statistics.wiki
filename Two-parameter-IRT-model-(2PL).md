@@ -86,7 +86,87 @@ We can see that in **dataset1** mean proportion responses by items are very simi
 
 ## Part 3: Running an Item Response Theory (IRT) Model
 
-  
+Running the model
+```
+# load the ltm package
+library(ltm)
+
+# Run the analysis for the first dataset
+irt_data1 <- dummy_data1[, -c(1,2)]  # Excludes the ID column
+irt_model1 <- ltm(irt_data1 ~ z1, IRT.param = TRUE)
+irt_model1_summary <- summary(irt_model1)
+
+# Run the analysis for the second dataset
+irt_data2 <- dummy_data2[, -c(1,2)]  # Excludes the ID column
+irt_model2 <- ltm(irt_data2 ~ z1, IRT.param = TRUE)
+irt_model2_summary <- summary(irt_model2)
+
+# Prepare the model outputs to be merged (rbinded)
+coeff_1 <- as.data.frame(irt_model1_summary$coefficients)
+coeff_2 <- as.data.frame(irt_model2_summary$coefficients)
+coeff_1$var <- row.names(coeff_1)
+coeff_2$var <- row.names(coeff_2)
+coeff_1$dataset <- "dataset1"
+coeff_2$dataset <- "dataset2"
+```
+
+Plotting the output estimates
+```
+# plot the 'a' and 'b'
+rbind(coeff_1, coeff_2) %>%
+  mutate(estimates = ifelse(grepl("Dffclt",var), "b (difficulty)", "a (discrimination)"),
+         Items = sub(".*\\.", "", var),
+         Items = factor(Items, levels = item_order)) %>%
+  ggplot(aes(x = Items, y = value)) +
+  geom_point() +
+  facet_grid(estimates~dataset, scales = "free_x") +
+  coord_flip() +
+  theme_linedraw() +
+  labs(y = "Estimates")
+```
+
+| Output Estimates of IRT on the datasets | 
+|-----------------------------------------|
+|  <img width="968" alt="Screenshot 2025-03-28 at 9 30 02 PM" src="https://github.com/user-attachments/assets/4c9ece93-35ba-4401-a5fd-107da60dbac9" /> |
+ 
+In the first figure, we plotted two estimates from both datasets using the same model. 
+- **a (discrimination)** represents how well an item can discriminate between good and poor performers- it represents the slope of the logistic curve at $`\theta = b`$. Basically, the higher this value, the better it can differentiate. Low discrimination is less than .8, medium discrimination is between .8 and 1.3, and high discrimination is anything above this. In real tests, $`a`$ fall between 0.5 and 2.5. 
+- **b (difficulty)** represents the ability level ($`\theta`$) where the success probability is 50%. So this captures the difficulty of an item. If people with ability level lower than 1 standard deviation from the mean have a 50% chance of getting that item correct, then it is an easy item. Conversely, if people with ability level higher than 1 standard deviation from the mean have a 50% chance of getting that item correct, then that item would be considered difficulty. $`b`$ typically ranges between -3 and +3 in real tests. 
+- $`b`$ is thought of in a $`\theta`$ scale but they are not z-scores even though they are standardized like z-scores. $`a`$ is more of a scaling factor so it is unitless. 
+When comparing dataset1 to dataset 2, we can clearly see that for **discrimination**, dataset1 has most items as low in discriminating while dataset2 has most items be either high discriminating or moderate. This indicated that dataset2 has many more items that can tell apart good vs bad performers. For **difficulty**, we can see that for dataset1, most items are considered difficult while a few items are considered easy or hard. For dataset2, the range in difficulty is much more spread out, increasing in nice increments. 
 
 
+|Output Standard Errors of IRT on the datasets |
+|----------------------------------------------|
+| <img width="867" alt="Screenshot 2025-03-28 at 9 11 12 PM" src="https://github.com/user-attachments/assets/6daca682-8135-4789-9fc3-be1514798caf" />  |
 
+We can also plot the standard errors of the estimates for **a (discrimination)** and **b (difficulty)**. Again, estimates are only as good as their standard errors, since this indicates how certain we can be in the estimate. If the standard error is too large then we can't be sure exactly what the estimate is in some cases. For dataset 1, we can see that the standard errors for some items are abysmal, with one value going way past 100. For dataset2, the standard errors are much more homogenous and restricted, which is good!
+
+## Part 4: Extracting Ability Performance ($`\theta`$)
+
+We can extract ability (theta) from the model with the `factor.scores()` function. 
+
+```
+# Extract theta values (performance)
+theta_values1 <- factor.scores(irt_model1, method = "EB")$score.dat
+theta_values2 <- factor.scores(irt_model2, method = "EB")$score.dat
+
+# Introduce theta values into the datasets
+dummy_data1_theta <- data.frame(ID = dummy_data1$ID, dataset = "dataset1", Theta = theta_values1$z1)
+dummy_data2_theta <- data.frame(ID = dummy_data2$ID, dataset = "dataset2", Theta = theta_values2$z1)
+
+# Plot the ability estimates
+rbind(dummy_data1_theta, dummy_data2_theta) %>%
+  ggplot(aes(x = dataset, y = Theta)) +
+  geom_violin() +
+  geom_jitter(width = .15) +
+  labs(y = expression(theta~"(theta)")) +
+  theme_classic()
+
+```
+
+| Estimated Ability Between Datasets |
+|------------------------------------|
+| <img width="753" alt="Screenshot 2025-03-28 at 10 24 45 PM" src="https://github.com/user-attachments/assets/a5bc04ce-2ce7-443e-bb44-d410fa753ace" /> |
+
+Here we notice something interesting about the estimated ability scores. We see that for the first dataset, the values are more restricted compared to dataset2 and are truncated. We don't really see the tails, instead the data points just fall off at the 1.5 mark. On the contrary, dataset2 has a much larger range and has tails present. This indicates that the second dataset was able to give the model better variability in performance discrimination- which is a good thing. 
