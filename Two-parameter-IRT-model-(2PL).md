@@ -170,3 +170,19 @@ rbind(dummy_data1_theta, dummy_data2_theta) %>%
 | <img width="753" alt="Screenshot 2025-03-28 at 10 24 45 PM" src="https://github.com/user-attachments/assets/a5bc04ce-2ce7-443e-bb44-d410fa753ace" /> |
 
 Here we notice something interesting about the estimated ability scores. We see that for the first dataset, the values are more restricted compared to dataset2 and are truncated. We don't really see the tails, instead the data points just fall off at the 1.5 mark. On the contrary, dataset2 has a much larger range and has tails present. This indicates that the second dataset was able to give the model better variability in performance discrimination- which is a good thing. 
+
+## Part 5: Checking Model Fit and Assumptions
+
+**Unidimensionality**: This indicates that the test only measures one single trait. In this case we can say our data are only items that correspond to the latent trait 'working memory'. To test unidimensionality, we can use an exploratory or confirmatory factor analysis. When we run this analysis, we except there to be one clear dominant factor. If we see many strong factors then that is problematic. 
+
+```
+library(psych)
+
+# Parallel analysis (good for suggesting # of factors)
+fa.parallel(dummy_data1[, -c(1,2)] , fa = "fa", fm = "ml")
+fa.parallel(dummy_data2[, -c(1,2)] , fa = "fa", fm = "ml")
+```
+
+| Dataset1 Test for Unidimensionality | Dataset2 Test for Unidimensionality |
+|-------------------------------------|-------------------------------------|
+| <img width="500" alt="Screenshot 2025-03-29 at 2 54 19 AM" src="https://github.com/user-attachments/assets/9558b13b-0634-469e-a35c-d66f59f87bc7" />  | <img width="500" alt="Screenshot 2025-03-29 at 2 54 33 AM" src="https://github.com/user-attachments/assets/03c6f6d3-1552-4220-9b84-6ec6133c2009" /> |
