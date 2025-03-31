@@ -186,3 +186,17 @@ fa.parallel(dummy_data2[, -c(1,2)] , fa = "fa", fm = "ml")
 | Dataset1 Test for Unidimensionality | Dataset2 Test for Unidimensionality |
 |-------------------------------------|-------------------------------------|
 | <img width="500" alt="Screenshot 2025-03-29 at 2 54 19 AM" src="https://github.com/user-attachments/assets/9558b13b-0634-469e-a35c-d66f59f87bc7" />  | <img width="500" alt="Screenshot 2025-03-29 at 2 54 33 AM" src="https://github.com/user-attachments/assets/03c6f6d3-1552-4220-9b84-6ec6133c2009" /> |
+
+
+WAIT THIS IS ACTUALLY BETTER!
+
+```
+### Assumptions
+library(psych)
+
+# Testing for unidimensionality (null hypothesis is this was violated)
+unidim1 <- unidimTest(irt_model1)
+unidim2 <- unidimTest(irt_model2)
+print(unidim1)
+print(unidim2)
+```
