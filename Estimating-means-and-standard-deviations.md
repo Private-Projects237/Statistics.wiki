@@ -1,7 +1,7 @@
 # Overview
 Here we will be describing the process for calculating means and standard deviations when they are not specifically mentioned in the manuscript.
 
-# 1. Calculating means and standard deviations from confidence intervals (ex: 95 % CI)
+## 1. Calculating means and standard deviations from confidence intervals (ex: 95 % CI)
 
 **Confidence intervals** represent a range of values that represent with x% confidence what the population mean is. They are calculated by taking the mean of the sample, deciding what confidence level we want which translates to a z-score, multiplying that z-score by the standard error and then adding it and subtracting it from the sample mean. 
 
@@ -21,11 +21,11 @@ SE_{x} = \frac{SD_{x}}{\sqrt{n_{x}}}
 
 ```
 
-**calculating mean from CI**: Lowest CI is the smallest number from the range and Highest CI is the largest value from the 95% CI range.
+**calculating mean from CI**: Lowest CI is the smallest number from the range and Highest CI is the largest value from the 95% CI range. This formula works for any CI the paper reports. 
 
 ```math
 
-Mean \ (95\% \ CI) = \frac{Lowest \ CI + Highest \ CI}{2}
+Mean_{x} \ (95\% \ CI) = \frac{Lowest \ CI + Highest \ CI}{2}
 
 ```
 
@@ -33,7 +33,7 @@ Mean \ (95\% \ CI) = \frac{Lowest \ CI + Highest \ CI}{2}
 
 ```math
 
-Standard \ Error \ (95\% \ CI) = \frac{Highest \ CI - Lowest \ CI}{2 \times 1.96}
+Standard \ Error_{x} \ (95\% \ CI) = \frac{Highest \ CI - Lowest \ CI}{2 \times 1.96}
 
 ```
 
@@ -41,12 +41,61 @@ Standard \ Error \ (95\% \ CI) = \frac{Highest \ CI - Lowest \ CI}{2 \times 1.96
 
 ```math
 
-SD_x  = SE \times \sqrt{n}
+SD_x  = SE_x \times \sqrt{n_{x}}
 
 ```
 
 ## Example:
 
+| Table from Ponce et al., (2024)|
+|--------------------------------|
+| <img width="975" alt="Screenshot 2025-03-30 at 7 17 17 PM" src="https://github.com/user-attachments/assets/d71f3d82-caee-417a-b66b-67834ca28ac0" /> |
 
+
+**Doing the math by hand (learning purposes)**: There are four confidence intervals highlighted above, each confidence interval can be used to calculate the sample mean and standard deviation. We will choose the Stoop test Congruent for Basal as an example (1.67 - 1.87). Since a 95% confidence interval was used, we will use the corresponding z-score 1.96 for calculating the standard error. The sample size in the paper was 43 males. We only care about the **mean** and **standard deviation**, the standard error is just an intermediate step.
+
+```math
+Mean_{x} \ (95\% \ CI) = \frac{1.67 + 1.87}{2} = 1.77
+```
+```math
+Standard \ Error_{x} \ (95\% \ CI) = \frac{1.87 - 1.67}{2 \times 1.96} = 0.051
+```
+```math
+SD_x  = 0.051 \times \sqrt{43} = 0.334
+```
+
+**Doing the math with R (recommended)**: I created a function that spits out the sample mean and standard deviation. It requires **four** inputs, the sample size (n), the lowest CI, the highest CI, and the z-score associated with the confidence level (ex: 1.96). Just copy and paste the function into R and then use the function with the same parameters as the paper.
+
+*Sample Mean and SD from CI function*
+```
+generate_mean_sd_from_CI <- function(n, lowestCI, highestCI, z_score) {
+  
+  # 1. Calculate the sample mean
+  mean = (lowestCI + highestCI)/2
+  
+  # 2. Calculate the standard error
+  SE = (highestCI - lowestCI)/(2*z_score)
+  
+  # 3. Calculate the standard deviation
+  SD = SE * sqrt(n)
+  
+  # Return the ouputs
+  cat("The sample mean is:", mean,"\n")
+  cat("The sample standard deviation is:", round(SE,3), "\n")
+  cat("The sample standard deviation is:", round(SD,3), "\n")
+}
+```
+
+*Using the function on the data from the example*
+```
+generate_mean_sd_from_CI(43, 1.67, 1.87, 1.96)
+generate_mean_sd_from_CI(43, 1.53, 1.73, 1.96)
+generate_mean_sd_from_CI(43, 1.09, 1.33, 1.96)
+generate_mean_sd_from_CI(43, 1.02, 1.24, 1.96)
+```
+
+| Output from using the `generate_mean_sd_from_CI()` function on the example data|
+|-------|
+| <img width="414" alt="Screenshot 2025-03-30 at 7 40 53 PM" src="https://github.com/user-attachments/assets/f7bff841-bb18-4a8f-a155-2b95db86c6af" /> |
 
 
