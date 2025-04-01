@@ -91,7 +91,6 @@ emm_df %>%
                      label = "label",
                      tip.length = 0.01,
                      bracket.size = 0.5) +
-  coord_cartesian(ylim = c(50, 82)) +
   labs(title = "Estimated Marginal Means with Significance",
        y = "Performance",
        x = "Condition") +
