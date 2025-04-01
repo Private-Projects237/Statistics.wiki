@@ -27,6 +27,9 @@ Below are descriptions of different statistical approaches and the code for them
 - Information related to estimated marginal means for factors in R: [Estimated Marginal Means in R](https://github.com/Private-Projects237/Statistics/wiki/Estimated-Marginal-Means-in-R)
 - This next section is on estimated marginal means from custom contrasts in R: [Estimated Marginal Means from Custom Contrasts in R](https://github.com/Private-Projects237/Statistics/wiki/Estimated-Marginal-Means-from-Custom-Contrasts-in-R)
 
+## Plotting Main Effect and Estimated Marginal Means Follow-Up Tests (Asterisk Lines)
+- The code and example to create graphs with the asterisk lines from your own p-values: [Plotting Asterisk Lines in Follow-Up Tests](https://github.com/Private-Projects237/Statistics/wiki/Plotting-Asterisk-Lines-in-Follow%E2%80%90Up-Tests)
+
 ## Estimated Marginal Means of Linear Trends (Slopes)
 
 - Information related to obtaining the slopes of continuous v factor interactions in R [Estimated Marginal Means of Linear Trends in R](https://github.com/Private-Projects237/Statistics/wiki/Estimated-Marginal-Means-of-Linear-Trends-in-R)
