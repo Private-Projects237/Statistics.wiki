@@ -130,3 +130,79 @@ data$performance <- with(data,
                            rnorm(nrow(data), 0, 5)
 )
 ```
+
+| Data Description |
+|------------------|
+| <img width="477" alt="Screenshot 2025-03-31 at 11 50 21 PM" src="https://github.com/user-attachments/assets/f661d007-2f87-448f-942b-7c35d7776354" /> |
+
+*Run a model and follow it with the Omnibus Test*
+
+```
+# Fit mixed model
+model <- lmer(performance ~ stress * sex + (1 | subject), data = data)
+
+# Omnibus Test
+Anova(model, type = "III")
+```
+
+| Omnibus Test (not significant but who cares) |
+|---------------------------------------------|
+|  
+<img width="509" alt="Screenshot 2025-03-31 at 11 52 04 PM" src="https://github.com/user-attachments/assets/1648dc6d-61ee-47ea-9099-8ea5da0c1b73" /> |
+
+
+*Calculate the Estimated Marginal Means for Conditions and their pairwise comparison contrasts*
+
+```
+emm <- emmeans(model, ~ stress | sex)
+emm_df <- as.data.frame(emm)
+
+contrasts <- contrast(emm, method = "pairwise", adjust = "tukey")
+contrasts_df <- as.data.frame(contrasts)
+```
+
+*Take the contrast information to create a dataset with asterisk information*
+```
+pval_df <- data.frame(
+  mod = as.character(contrasts_df[[2]]),
+  group1 = gsub(" ", "",sapply(str_split(contrasts_df$contrast, "-"), function(x) x[1])),
+  group2 = gsub(" ", "",sapply(str_split(contrasts_df$contrast, "-"), function(x) x[2])),
+  y.position = y.position,
+  p.adj = contrasts_df$p.value
+)
+
+# Rename the mod to the name of the actual moderator
+names(pval_df)[1] <- names(emm_df)[2]
+
+# Turn into asterisks if preferred
+pval_df$label <- cut(pval_df$p.adj,
+                     breaks = c(0, 0.001, 0.01, 0.05, 1),
+                     labels = c("***", "**", "*", "ns"))
+```
+
+| Contrast Output | Asterisk Dataframe |
+|-----------------|--------------------|
+| <img width="577" alt="Screenshot 2025-04-01 at 12 10 36 AM" src="https://github.com/user-attachments/assets/a5397020-3584-4643-9f82-c20b465776c7" /> |  <img width="510" alt="Screenshot 2025-04-01 at 12 11 05 AM" src="https://github.com/user-attachments/assets/61cd9ff6-4552-4c7c-a171-b480adfca883" /> |
+
+*Plot the data*
+```
+emm_df %>%
+  ggplot(aes(x = stress, y = emmean, color = sex, group = sex)) +
+  geom_point(position = position_dodge(0.3), size = 3) +
+  geom_errorbar(aes(ymin = emmean - SE, ymax = emmean + SE), 
+                width = 0.2, position = position_dodge(0.3)) +
+  facet_wrap(~ sex) +
+  stat_pvalue_manual(pval_df, 
+                     label = "label", 
+                     tip.length = 0.01,
+                     bracket.size = 0.5,
+                     inherit.aes = FALSE) +
+  coord_cartesian(ylim = c(50, 80)) +
+  theme_classic()
+```
+
+| Plot with Asterisk Information |
+|--------------------------------|
+|  <img width="791" alt="Screenshot 2025-04-01 at 12 13 58 AM" src="https://github.com/user-attachments/assets/f7f504f2-77bd-4f68-a3b6-a0df558a6cf3" /> |
+
+
