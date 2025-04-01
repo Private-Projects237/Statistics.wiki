@@ -81,7 +81,7 @@ generate_mean_sd_from_CI <- function(n, lowestCI, highestCI, z_score) {
   
   # Return the ouputs
   cat("The sample mean is:", mean,"\n")
-  cat("The sample standard deviation is:", round(SE,3), "\n")
+  cat("The sample standard error is:", round(SE,3), "\n")
   cat("The sample standard deviation is:", round(SD,3), "\n")
 }
 ```
@@ -96,6 +96,7 @@ generate_mean_sd_from_CI(43, 1.02, 1.24, 1.96)
 
 | Output from using the `generate_mean_sd_from_CI()` function on the example data|
 |-------|
-| <img width="414" alt="Screenshot 2025-03-30 at 7 40 53 PM" src="https://github.com/user-attachments/assets/f7bff841-bb18-4a8f-a155-2b95db86c6af" /> |
+| <img width="463" alt="Screenshot 2025-04-01 at 2 23 27 PM" src="https://github.com/user-attachments/assets/8733d4e3-0f14-46fc-af18-95e2ddb835c7" /> |
+
 
 
