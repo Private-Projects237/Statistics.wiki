@@ -163,6 +163,8 @@ contrasts_df <- as.data.frame(contrasts)
 
 *Take the contrast information to create a dataset with asterisk information*
 ```
+y.position = c(74, 76, 63, 77, 79, 70)  # adjust above highest mean
+
 pval_df <- data.frame(
   mod = as.character(contrasts_df[[2]]),
   group1 = gsub(" ", "",sapply(str_split(contrasts_df$contrast, "-"), function(x) x[1])),
