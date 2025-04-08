@@ -16,12 +16,13 @@ Below are descriptions of different statistical approaches and the code for them
 - Overview on Logistic Regression: [Logistic Regression Overview](https://github.com/Private-Projects237/Statistics/wiki/Logistic-Regression-Overview)
 - More Logistic Regression from the 'Extending the Linear Model with R' textbook [Extending the Linear Model with R: Chapter 2 Logistic Regression](https://github.com/Private-Projects237/Statistics/wiki/Extending-the-Linear-Model-with-R:-Chapter-2-Logistic-Regression)
 
+## Gamma Regression
+- Information related to running a Gamma Regression in R: [Gamma Regression in R](https://github.com/Private-Projects237/Statistics/wiki/Gamma-Regression-in-R)
+
 ## ANCOVA
 
 - Overview of analysis of covariance (ANCOVA): [ANCOVA Overview](https://github.com/Private-Projects237/Statistics/wiki/ANCOVA-Overview)
 
-## Gamma Regression
-- Information related to running a Gamma Regression in R: [Gamma Regression in R](https://github.com/Private-Projects237/Statistics/wiki/Gamma-Regression-in-R)
 
 ## Effect Coding
 - Information related to effect coding in R: [Effect Coding in R](https://github.com/Private-Projects237/Statistics/wiki/Effect-Coding-in-R)
