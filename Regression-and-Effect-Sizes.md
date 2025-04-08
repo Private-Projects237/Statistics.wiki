@@ -132,7 +132,12 @@ summary(mod2)$r.squared
 summary(mod3)$r.squared
 
 # Use a function to calculate the semi-partial r^2 (more informative)
-calc.relimp(mod2)
-calc.relimp(mod3)
+calc.relimp(mod2)@lmg
+calc.relimp(mod3)@lmg
 ```
+
+
+| Model R^2 | Semi-Partial R^2 | Summing Semi-Partial R^2 |
+|-----------|------------------|--------------------------|
+| <img width="242" alt="Screenshot 2025-04-07 at 11 36 05 PM" src="https://github.com/user-attachments/assets/d08ea434-7e2e-4f35-83ed-d96182e99963" /> |  <img width="258" alt="Screenshot 2025-04-07 at 11 39 10 PM" src="https://github.com/user-attachments/assets/28be43e7-26b6-4711-9ec1-b57d9e58d18f" />  | <img width="258" alt="Screenshot 2025-04-07 at 11 39 53 PM" src="https://github.com/user-attachments/assets/f0da715c-0869-45af-a9a5-27cfe9e48297" /> |
 
