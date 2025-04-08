@@ -16,8 +16,7 @@ Y = 2 + 1.5X_1 + 0.8X_2 + 2.0X_1X_2 + \epsilon
 # Load in packages
 library(ggplot2)
 library(car)
-library(relaimpo)
-library(rsq)
+library(relaimpo) #calc.relimp
 
 # Create dummy data to fit the model we want
 set.seed(123) # For reproducibility
@@ -134,6 +133,10 @@ summary(mod3)$r.squared
 # Use a function to calculate the semi-partial r^2 (more informative)
 calc.relimp(mod2)@lmg
 calc.relimp(mod3)@lmg
+
+# Summing the semi-partial r^2
+sum(calc.relimp(mod2)@lmg)
+sum(calc.relimp(mod3)@lmg)
 ```
 
 
