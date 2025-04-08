@@ -7,6 +7,10 @@ Below are descriptions of different statistical approaches and the code for them
 
 - Overview of Regression: [Regression Overview](https://github.com/Private-Projects237/Statistics/wiki/Regression-Overview)
 
+## Regression and Effect Size 
+
+- An overview that focuses on simple and multiple regression and how to calculate effect sizes [Regression and Effect Sizes](https://github.com/Private-Projects237/Statistics/wiki/Regression-and-Effect-Sizes)
+
 ## Logistic Regression
 
 - Overview on Logistic Regression: [Logistic Regression Overview](https://github.com/Private-Projects237/Statistics/wiki/Logistic-Regression-Overview)
