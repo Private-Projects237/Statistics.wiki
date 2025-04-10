@@ -62,7 +62,7 @@ summary(contrasts)
 
 *Take the contrast information to create a dataset with asterisk information*
 ```
-y.position = c(78, 80, 76) + 1.5 # Indicates the position of the lines/asterisks
+y.position = c(82, 85, 78) # Indicates the position of the lines/asterisks
 
 pval_df <- data.frame(
   group1 = gsub(" ", "",sapply(str_split(contrasts_df$contrast, "-"), function(x) x[1])),
@@ -86,21 +86,22 @@ pval_df$label <- cut(pval_df$p.adj,
 emm_df %>%
   ggplot(aes(x = condition, y = emmean)) +
   geom_point(size = 3) +
-  geom_errorbar(aes(ymin = emmean - SE, ymax = emmean + SE), width = 0.2) +
+  geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL), width = 0.2) +
   stat_pvalue_manual(pval_df,
                      label = "label",
                      tip.length = 0.01,
                      bracket.size = 0.5) +
-  labs(title = "Estimated Marginal Means with Significance",
+  labs(title = "Estimated Marginal Means with Significance and 95% CI",
        y = "Performance",
        x = "Condition") +
   theme_minimal() +
-  coord_cartesian(ylim = c(48, 83))
+  coord_cartesian(ylim = c(45, 88))
 ```
 
 | Plot with Asterisk Information |
 |--------------------------------|
-| <img width="584" alt="Screenshot 2025-03-31 at 11 46 17 PM" src="https://github.com/user-attachments/assets/7bcf2d80-e45c-46ea-aba8-58ab81f1e81a" /> |
+| <img width="573" alt="Screenshot 2025-04-09 at 11 48 20 PM" src="https://github.com/user-attachments/assets/51491c70-a929-4cc8-9405-c017f388276b" />|
+
 
 ## Part 2: Contrasting the Levels of a Factor within Another Factor (Interaction)
 
@@ -136,6 +137,7 @@ data$performance <- with(data,
 
 *Run a model and follow it with the Omnibus Test*
 
+
 ```
 # Fit mixed model
 model <- lmer(performance ~ stress * sex + (1 | subject), data = data)
@@ -146,8 +148,7 @@ Anova(model, type = "III")
 
 | Omnibus Test (not significant but who cares) |
 |---------------------------------------------|
-|  
-<img width="509" alt="Screenshot 2025-03-31 at 11 52 04 PM" src="https://github.com/user-attachments/assets/1648dc6d-61ee-47ea-9099-8ea5da0c1b73" /> |
+|  <img width="509" alt="Screenshot 2025-03-31 at 11 52 04 PM" src="https://github.com/user-attachments/assets/1648dc6d-61ee-47ea-9099-8ea5da0c1b73" /> |
 
 
 *Calculate the Estimated Marginal Means for Conditions and their pairwise comparison contrasts*
@@ -162,7 +163,7 @@ contrasts_df <- as.data.frame(contrasts)
 
 *Take the contrast information to create a dataset with asterisk information*
 ```
-y.position = c(74, 76, 63, 77, 79, 70)  # adjust above highest mean
+y.position = c(74, 76, 63, 78, 80, 70)  # adjust above highest mean
 
 pval_df <- data.frame(
   mod = as.character(contrasts_df[[2]]),
@@ -190,7 +191,7 @@ pval_df$label <- cut(pval_df$p.adj,
 emm_df %>%
   ggplot(aes(x = stress, y = emmean, color = sex, group = sex)) +
   geom_point(position = position_dodge(0.3), size = 3) +
-  geom_errorbar(aes(ymin = emmean - SE, ymax = emmean + SE), 
+  geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL), 
                 width = 0.2, position = position_dodge(0.3)) +
   facet_wrap(~ sex) +
   stat_pvalue_manual(pval_df, 
@@ -198,12 +199,16 @@ emm_df %>%
                      tip.length = 0.01,
                      bracket.size = 0.5,
                      inherit.aes = FALSE) +
+  labs(title = "Estimated Marginal Means with Significance and 95% CI",
+       y = "Performance",
+       x = "Stress Condition") + 
   coord_cartesian(ylim = c(50, 80)) +
   theme_classic()
 ```
 
 | Plot with Asterisk Information |
 |--------------------------------|
-|  <img width="791" alt="Screenshot 2025-04-01 at 12 13 58 AM" src="https://github.com/user-attachments/assets/f7f504f2-77bd-4f68-a3b6-a0df558a6cf3" /> |
+|  <img width="573" alt="Screenshot 2025-04-09 at 11 53 36 PM" src="https://github.com/user-attachments/assets/4bb45182-539c-4955-b447-02ac147f61e3" /> |
+
 
 
