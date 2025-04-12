@@ -89,8 +89,8 @@ for(ii in 1:10) {
   data_descr <- paste0("Group1 mean = ",df$Group1_mean,", Group 2 mean = ",df$Group2_mean," \n" )
   
   # Create a descriptive of the model
-  model_descr <- paste0("t(", df$df ,")= ",df$t.statis, ", p= ",df$p.val,", 95% CI", df$X95.CI,
-                        "d= ", df$Coh_d)
+  model_descr <- paste0("t(", df$df ,")= ",df$t.statis, ", p= ",df$p.val,", 95% CI ", df$`95% CI`,
+                        ", d= ", df$Cohen_d)
   
   # Full descriptions
   full_desc <- paste0(data_descr, model_descr)
@@ -109,19 +109,9 @@ for(ii in 1:10) {
     theme_classic() +
     labs(title = paste0("Plot",ii),
          caption = full_desc) +
+    theme(plot.caption = element_text(hjust = 0.5)) +
     coord_cartesian(ylim = c(group1_mean - 30 , group2_mean + 20))
-  
-  # Plot Residuals
-  dat %>% 
-    ggplot(aes(sample = resid)) + 
-    stat_qq() + 
-    stat_qq_line() 
-
-}         
-
-
-plot_list
-do.call(rbind,description_list)
+}     
 ```
 
 ## Step 2: Review the t-test output
@@ -142,3 +132,160 @@ Custom code was written to produce the outputs of 10 t-test. The first 6 column 
 | ![Screenshot 2025-04-12 at 2 22 37 PM](https://github.com/user-attachments/assets/53692e1a-06cd-44ee-bb0c-952cff6a248d)|
 
 **Making sense of the table:** We see that as the mean of group 2 starts to increase, the t-statistic and Cohen's d also begins to increase. The p-value, on the other hand starts to get smaller. At row 4, we see that we have a significant mean difference (p < .05), when the mean of group 2 is 106 and group 1 is 101. This means when the mean difference is 5 units apart (the units of the outcome), then our statistics tells us they are meaningfully different. This is also when the 95% CI show two numbers in which 0 no longer passes through. The t-statistic is negative because it is comparing the mean of group1 to group2, and this mean is smaller than that of group2. In no way does negative mean smaller, an increasing negative t-statistic actually means there is more evidence that means are statistically significant from each other. When it comes to **how** different the means are from each other, we do not use their difference in their units, but instead rely on a standardized difference. This is where Cohen's d comes into play. Traditionally speaking, a small effect starts at 0.2, a medium effect begins at 0.5 and a large effect at 0.8. What is interesting from this example is that even in the first iteration, while not significant, there is a small effect size for mean differences between groups. This shows exactly how p-values are not everything and sometimes can be overrated. 
+
+
+We can also visualize the plots below- one for each iteration
+
+| Plot 1 | Plot 2 | Plot 3 | Plot 4 | Plot 5 |
+|--------|--------|--------|--------|--------|
+| ![Screenshot 2025-04-12 at 3 23 44 PM](https://github.com/user-attachments/assets/3a2fabef-4f10-4def-918d-35d641718500) | ![Screenshot 2025-04-12 at 3 24 07 PM](https://github.com/user-attachments/assets/eb24e3d8-7504-4f20-a27b-bd166f8baff9) |  ![Screenshot 2025-04-12 at 3 24 21 PM](https://github.com/user-attachments/assets/c3f8727a-4c51-45da-ad70-77fadc2abcd3) |  ![Screenshot 2025-04-12 at 3 24 35 PM](https://github.com/user-attachments/assets/06882946-5fae-4f79-b354-abd9815fd807) | ![Screenshot 2025-04-12 at 3 24 48 PM](https://github.com/user-attachments/assets/1be95f71-e2ea-4c10-9bc0-06c6323d2b31) | 
+
+| Plot 6 | Plot 7 | Plot 8 | Plot 9 | Plot 10 |
+|--------|--------|--------|--------|---------|
+| ![Screenshot 2025-04-12 at 3 26 51 PM](https://github.com/user-attachments/assets/242610e1-14b3-4bf6-8aa0-a3823676a925) |  ![Screenshot 2025-04-12 at 3 27 04 PM](https://github.com/user-attachments/assets/030f89ff-ecf7-4c87-8878-d5ec24cf8084) |  ![Screenshot 2025-04-12 at 3 27 19 PM](https://github.com/user-attachments/assets/15a8b207-ec2d-4a1e-8552-687c92e3fa55) | ![Screenshot 2025-04-12 at 3 27 31 PM](https://github.com/user-attachments/assets/0c437841-234b-4344-8731-df3b3ceab29f) | ![Screenshot 2025-04-12 at 3 27 43 PM](https://github.com/user-attachments/assets/77e0ad6a-7a52-4470-afdc-270ca23d7490) | 
+
+## Step 3: The Effect of Sample Size in the t-test Output
+
+```
+# Load in packages
+library(tidyverse)
+library(ggplot2)
+library(effsize)
+
+# Set seed
+set.seed(123)
+
+# Create list for plots
+plot_list <- list()
+description_list <- list()
+
+# Create dummy datasets
+dummy_data_list <- list()
+
+for(ii in 1:3) {
+  # Set parameters
+  n = c(25,50,100)
+  group1_mean = 100 
+  
+  # Create three dummy datasets
+  dat <- paste0("dataset",ii)
+  x <- rep(c("group1","group2"), each = n[ii])
+  y <- rep(c(rnorm(n=n[ii], mean = group1_mean, sd = 15)),2)
+  n <- n[ii]
+  
+  # Create a dataset
+  dummy_data_list[[ii]] <- data.frame(dat,x, y,n)
+}
+
+
+# Save outputs in lists
+output_list <- list()
+all_output_list <- list()
+
+# For each dataset
+for(iii in 1:length(dummy_data_list)) {
+  
+  # For each dataset, run 30 iterations
+  for(ii in 1:30) {
+    
+    # Run it for three different datasets
+    dat <- dummy_data_list[[iii]]
+    
+    # Increase the mean of group2
+    dat <- dat %>%
+      mutate(y = ifelse(x == "group2", y + ii/3, y))
+    
+    # Calculate descriptives
+    dat <- dat %>%
+      group_by(x) %>%
+      mutate(dat = dat, 
+             group_mean = mean(y),
+             sd_y = sd(y),
+             se = sd_y/sqrt(n),
+             lower.CI = group_mean - 1.96*se,
+             upper.CI = group_mean + 1.96*se)
+    
+    # Check variances first
+    var_test <- var.test(y~x, data = dat)
+    
+    if(var_test$p.value > .05) {
+    # Run a t-test
+    mod <- t.test(y~x, data = dat, var.equal = TRUE)
+    t_test <- "Standard"
+    } else {
+      # Run a welch's t-test
+      mod <- t.test(y~x, data = dat, var.equal = FALSE)
+      t_test <- "Welch's"
+    }
+    
+    # Calculate effect size
+    cohen_d <- cohen.d(y ~ x, data = dat)
+    
+    # Create a dataset that contains all info we will need
+    df <- data.frame(dataset = dat$dat[1],
+                     iterations = ii,
+                     Group1_mean = round(dat$group_mean[dat$x == "group1"][1],2),
+                     Group1_n = dat$n[1],
+                     Group1_sd = round(dat$sd_y[dat$x == "group1"][1],2),
+                     Group2_mean = round(dat$group_mean[dat$x == "group2"][1],2),
+                     Group2_n = dat$n[1],
+                     Group2_sd = round(dat$sd_y[dat$x == "group2"][1],2),
+                     t_test = t_test, 
+                     t.statistic = round(mod$statistic,2),
+                     df = round(mod$parameter,2),
+                     p.val = mod$p.value,
+                    `95%CI` = paste0("[",paste0(round(mod$conf.int,2),collapse =","),"]"),
+                    Cohen_d = round(cohen_d$estimate,2),
+                    Cohen_95CI = paste0("[",paste0(round(cohen_d$conf.int,2),collapse =","),"]")) %>%
+      tibble()
+    
+    # Rename some of the variables
+    df <- rename(df, `95% CI` = `X95.CI`)
+    
+    # Save the output into a list
+    output_list[[ii]] <- df
+
+  }
+  
+  # Save the output from the previous for loop here
+  all_output_list[[iii]] <- do.call(rbind, output_list)
+}         
+
+# Combine the output of all datasets together
+all_ouputs <- do.call(rbind, all_output_list)
+
+# Create a comprehensive graph from this data
+all_ouputs %>% 
+  pivot_longer(cols = c(t.statistic, Cohen_d),
+               names_to = "Statistic",
+               values_to = "Statistic_value") %>%
+  mutate(dataset = case_when(
+    dataset == "dataset1"~ "dataset1 (n=50)",
+    dataset == "dataset2"~ "dataset1 (n=100)",
+    dataset == "dataset3"~ "dataset1 (n=200)",
+  ),
+    dataset = factor(dataset, 
+                     levels = c("dataset1 (n=50)",
+                                         "dataset1 (n=100)",
+                                         "dataset1 (n=200)")),
+    significant = ifelse(p.val < .05, "Yes", "No"),
+    mean_difference = abs(Group1_mean - Group2_mean),
+   Statistic = factor(Statistic, levels = c("t.statistic", "Cohen_d"))) %>%
+  #mutate(Statistic_value = abs(Statistic_value)) %>%
+  ggplot(aes(x = mean_difference, y = Statistic_value, color = significant)) +
+  geom_point(size = .5) +
+  theme_light() +
+  labs(x = "Mean Difference",
+       y = NULL) +
+  facet_grid(Statistic~dataset, scales = "free_y")
+```
+
+| Effect of Sample Size on T-test Output and Effect Size |
+|--------------------------------------------------------|
+| ![Screenshot 2025-04-12 at 4 31 24 PM](https://github.com/user-attachments/assets/5e0df9b7-97c3-4171-82c7-5bcd1f988e45) |
+
+The table above is pretty comprehensive and explains how sample size influences the output of the t-test. There were three datasets that were used for this. The first dataset contains 25 observations for each group, the second contained 50 and the third 100. Just like the example above, we calculated the means of each group and then used a t-test to compare if there were any significant mean differences. Additionally, we calculated the effect size for each mean difference. This was done over 30 iterations, thus the graph shows how increasing the mean of one group (group 2), leads to a larger mean difference, and how that results in different t-statistics and effect sizes with the sample size of the dataset used moderating this effect. 
+
+**t-statistic**: Starting with the t-statistic, we see that for all datasets, as the mean difference increases, the t-statistic becomes more negative, but really this means that it gets father away from 0, which is a good thing. The farther away from 0, the stronger the test was at detecting a significant difference between means. The color represents when the t-test because significant, meaning that the p-value for that test was less than 0.05. When comparing across datasets, it seems that all t-tests became significant when the t-statistic was -2.00 or smaller. Thus, what the sample size of the dataset seems to be doing, is just increasing the slope of the t-statistic in relation to the mean difference. Basically what this means is that when your sample size is larger, your group mean difference does not have to be as big as when your sample size is smaller to find a significant difference. For example, for dataset1 with 50 subjects, the group mean difference needs to be around 8 for the test to reveal a significance difference. In dataset 3 this occurs when the difference is 3.75, which is less than half that of the smaller dataset!
+
+**Cohen's d**: In my opinion this is the most important statistic to calculate, which is the effect size. Here we see that sample size has **no** effect what so ever on the effect size- this means that the slope present across the three graphs are identical, those numbers are the same! This is super important because researchers tend to have a habit of NOT reporting effect sizes when their  
