@@ -2,6 +2,10 @@ Welcome to the Statistics wiki!
 
 Below are descriptions of different statistical approaches and the code for them in R. 
 
+## T-test
+
+- Overview of the t-test: [t-test Overview](https://github.com/Private-Projects237/Statistics/wiki/t%E2%80%90test-Overview)
+
 
 ## Regression
 
