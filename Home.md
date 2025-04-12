@@ -4,7 +4,7 @@ Below are descriptions of different statistical approaches and the code for them
 
 ## T-test
 
-- Overview of the t-test: [t-test Overview](https://github.com/Private-Projects237/Statistics/wiki/t%E2%80%90test-Overview)
+- Overview of the t-test: [Standard t-test Overview](https://github.com/Private-Projects237/Statistics/wiki/Standard-t%E2%80%90test-Overview)
 
 
 ## Regression
