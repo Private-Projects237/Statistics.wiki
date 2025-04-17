@@ -7,6 +7,11 @@ Below are descriptions of different statistical approaches and the code for them
 - Overview of the Standard t-test: [Standard t-test Overview](https://github.com/Private-Projects237/Statistics/wiki/Standard-t%E2%80%90test-Overview)
 
 
+## Converting test statistics to effect sizes
+
+- This will cover how to calculate cohen's D from test statistics. This is very useful for papers that do not directly report means and standard deviations: [Converting test statistics to Cohen's D](https://github.com/Private-Projects237/Statistics/wiki/Converting-test-statistics-to-Cohen's-D)
+
+
 ## Regression
 
 - Overview of Regression: [Regression Overview](https://github.com/Private-Projects237/Statistics/wiki/Regression-Overview)
