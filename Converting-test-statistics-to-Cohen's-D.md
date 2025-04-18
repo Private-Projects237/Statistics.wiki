@@ -162,6 +162,10 @@ results <- lapply(pairs, function(pair) {
                    pair_comparison = sapply(pairs, function(x) paste(as.character(x), collapse = "-")),
                    cohen_d <- do.call(rbind, results)))
 ```
+| Anova Summary Table |
+|---------------------|
+| ![Screenshot 2025-04-17 at 8 23 37 PM](https://github.com/user-attachments/assets/c128a386-6593-4c09-9f43-5a87148cb9b4) |
+
 | Calculated f-statistic and Cohen's d |
 |--------------------------------------|
 | ![Screenshot 2025-04-17 at 4 50 14 PM](https://github.com/user-attachments/assets/29d8fa17-7180-4c1e-8422-e9bc498cddfd) |
@@ -170,9 +174,9 @@ results <- lapply(pairs, function(pair) {
 - We will use the following **two formulas** to do this:
 ```math
 
-\eta^2 = \frac{df_{between} \times F}{df_{between} \times F + df_{1}}
+\eta^2 = \frac{df_{between} \times F}{df_{between} \times F + df_{within}}
 ```
 ```math
-d = \sqrt{\frac{ F \times (n_1 + n_2)}{n_1 \times n_2}}
+d = \sqrt{\frac{2 \times \eta^2}{1 - \eta^2}} \times \sqrt{\frac{N}{n}}
 
 ```
