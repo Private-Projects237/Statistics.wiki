@@ -8,7 +8,7 @@ This wiki page will be discussing how to convert test statistics into Cohen's D.
 set.seed(123)
 
 # Generate dummy data
-n1 <- 50
+n1 <- 100
 n2 <- 100
 mean1 <- 110
 mean2 <- 105
