@@ -1,5 +1,25 @@
 # Overview
+Here we will be taking a look at the math that underlies a one-way ANOVA. Additionally we will create a function that will be able to spit out step by step the calculation for each part. 
 
+## Underlying Math Behind a One-Way ANOVA
+We are essentially taking the variance of the outcome and then identifying what proportion of the outcome is explained by a single factor in the model vs what is left over. To do this we need to calculate **three** types of sums of squares:
+1. Total Sums of Squares
+2. Sums of Squares for FactorA
+3. Residual (Error) Sums of Squares
+
+Then we will need to calculate **two** types of degrees of freedom:
+1. Degrees of Freedom for FactorA
+2. Degrees of Freedom for the Residuals
+
+Then we will use the Sum of Squares and Degrees of Freedom to Calculate Mean Squares
+1. Mean Squares for FactorA
+2. Mean Squares for the Residuals
+
+Lastly we will use the Mean Squares to calculate the F statistic
+1. F for FactorA
+
+### Custom Function
+The function below is pretty big but we will be breaking down its components to explain exactly how it is calculating each component needed for the ANOVA results. We can essentially calculate everything except the p-values. 
 ```
 Comprehensive_one_way_ANOVA <- function(Outcome, FactorA){
   
@@ -69,3 +89,65 @@ Comprehensive_one_way_ANOVA <- function(Outcome, FactorA){
 }
 
 ```
+
+## Practice 1 (one-way ANOVA)
+### Generating data
+```
+# set seed
+set.seed(123)  
+
+# Group setup
+group_sizes <- c(10, 10, 10)  # 10 subjects per group
+group_names <- c("A", "B", "C")
+group_means <- c(10, 12, 14)
+sd <- 2  # standard deviation (same for all groups)
+
+# Create data
+group <- rep(group_names, times = group_sizes)
+score <- c(
+  rnorm(group_sizes[1], mean = group_means[1], sd = sd),
+  rnorm(group_sizes[2], mean = group_means[2], sd = sd),
+  rnorm(group_sizes[3], mean = group_means[3], sd = sd)
+)
+
+# Create data frame
+dat <- data.frame(
+  subject = 1:sum(group_sizes),
+  group = factor(group, levels = group_names),
+  score = score
+)
+```
+
+### Running the `Comprehensive_one_way_ANOVA()` function
+```
+# Run the cumstom function
+Comprehensive_one_way_ANOVA(dat$score, dat$group)
+```
+
+| `Comprehensive_one_way_ANOVA()` Output |
+|----------------------------------------|
+| <img width="682" alt="Screenshot 2025-04-20 at 11 43 21 AM" src="https://github.com/user-attachments/assets/5bb88b7f-b64f-4557-a3c2-8d61f9a08667" /> |
+
+
+The main advantage of the custom function is that it shows you the descriptive statistics needed to produce the ANOVA output. It first start by returning a table of means. These means include the marginal means of FactorA, which are the means for each level within that factor. Additionally we need to know the sample size. These means can easily be obtained by using the `aggregate()` function.
+
+Next, we need to start calculating the **sum of squares**.  
+1. Total sum of squares: This is the easiest one to calculate, take each outcome value and subtract it by the grand mean of the outcome. Afterwards, square each value and then take their sum. 
+2. Factor A sum of squares: Take the marginal means of FactorA and subtract them by the grand mean. Next, square the value and multiply them by their respective sample size for that sub group. Afterwards sum of the values. 
+3. Residual sum of squares: This is the easiest one, it is just the total sum of squares subtracted by the Factor A sum of squares.
+
+Next, we need to calculate the **degrees of freedom**.
+1. FactorA df: Take the number of levels from FactorA and subtract it by 1
+2. Residual df: Take the number of observations and subtract it the number of levels in factor A. 
+
+We can use the sums of squares and the degrees of freedom to calculate **mean squares**.
+1. FactorA Mean Squares: FactorA SS / FactorA df
+2. Residual Mean Squares: Residual SS / Residual df
+
+Lastly, we can use the mean squares to calculate the F statistics
+1. Factor A F Statistic: FactorA MS / Residual MS
+
+
+
+
+
