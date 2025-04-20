@@ -66,6 +66,8 @@ dat3L %>%
 | <img width="547" alt="Screenshot 2025-04-20 at 4 51 40 PM" src="https://github.com/user-attachments/assets/db697266-fae9-41b0-8262-ff9863e7151c" /> |  <img width="547" alt="Screenshot 2025-04-20 at 4 51 56 PM" src="https://github.com/user-attachments/assets/1a06c846-551a-4304-bf06-7364b820b757" />  | <img width="547" alt="Screenshot 2025-04-20 at 4 52 09 PM" src="https://github.com/user-attachments/assets/919d7d61-85e6-4c02-9b9b-a002f6fb89ef" /> |
 
 ## Part 3: Run the Custom One-Way Repeated Measures ANOVA
+Visit here to get the function: [Math Underlying a one‐way repeated measures ANOVA](https://github.com/Private-Projects237/Statistics/wiki/Math-Underlying-a-one%E2%80%90way-repeated-measures-ANOVA)
+
 ```
 Comprehensive_one_way_repeated_ANOVA(dat1L$Subject, dat1L$Value, dat1L$Time)$Anova_Table
 Comprehensive_one_way_repeated_ANOVA(dat2L$Subject, dat2L$Value, dat2L$Condition)$Anova_Table
