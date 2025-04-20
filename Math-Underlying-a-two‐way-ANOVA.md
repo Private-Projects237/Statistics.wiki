@@ -9,11 +9,76 @@ We are essentially taking the variance of the outcome and then identifying what 
 4. Sums of Squares for FactorA x FactorB
 5. Residual (Error) Sums of Squares
 
-### Total Sums of Squares
-```math
-SS_{Total} = \Sigma_{i=1}^a \Sigma_{j=1}^b \Sigma_{k=1}^{n_{ij}}(Y_{ijk}-\bar{Y}...)^2
-```
-### Sums of Squares for FactorA
-```math
 
+### Custom Function
+The function below is pretty big but we will be breaking down its components to explain exactly how it is calculating each component needed for the ANOVA results. We can essentially calculate everything except the p-values. 
+
+```
+Comprehensive_two_way_ANOVA <- function(Outcome,FactorA, FactorB){
+  
+  # Generate a dataset
+  dat <- data.frame(Outcome, FactorA, FactorB)
+  
+  # Calculate all the means needed for the ANOVA
+  grand_mean = mean(Outcome)
+  FactorA_means <- aggregate(Outcome~FactorA, dat, mean)
+  FactorB_means <- aggregate(Outcome~FactorB, dat, mean)
+  cell_means <- aggregate(Outcome~FactorA + FactorB, dat, mean)
+  
+  # Combine the calculated means into one dataset plus sample size
+  df <- cell_means %>%
+    rename(cell_means = Outcome) %>%
+    mutate(grand_mean = grand_mean) %>%
+    left_join(FactorA_means %>% rename(FactorA_mean = Outcome), by = "FactorA") %>%
+    left_join(FactorB_means %>% rename(FactorB_mean = Outcome), by = "FactorB") %>%
+    left_join(
+      dat %>%
+        group_by(FactorA, FactorB) %>%
+        summarise(n = n(), .groups = "drop"),
+      by = c("FactorA", "FactorB")
+    )
+  
+  # Calculate the sums of squares
+  SS_total <- sum((Outcome - grand_mean)^2)
+  SS_factorA <- sum(table(FactorA) * (FactorA_means$Outcome - grand_mean)^2) 
+  SS_factorB <- sum(table(FactorB) * (FactorB_means$Outcome - grand_mean)^2) 
+  SS_interaction <- sum(df$n * (df$cell_means - df$FactorA_mean - df$FactorB_mean + df$grand_mean)^2)
+  SS_residual <- sum(SS_total - SS_factorA - SS_factorB  - SS_interaction)
+  
+  # degrees of freedom
+  df_FactorA <- nrow(FactorA_means) -1
+  df_FactorB <- nrow(FactorB_means) -1
+  df_interaction <- nrow(FactorA_means) * nrow(FactorB_means)
+  df_residual <- nrow(dat) - (df_FactorA + df_FactorB + df_interaction + 1)
+  
+  # Calculate Mean Squares
+  MS_FactorA<- SS_factorA / df_FactorA
+  MS_FactorB <- SS_factorA / df_FactorB
+  MS_interaction <- SS_interaction / df_interaction
+  MS_residual <- SS_residual / df_residual
+  
+  # Calculate F statistics
+  F_FactorA <- MS_FactorA / MS_residual
+  F_FactorB <- MS_FactorB / MS_residual
+  F_iteraction <- MS_interaction / MS_residual
+  
+  # Create an ANOVA table
+  df2 <- data.frame(Source = c("FactorA", "FactorB","A x B Interaction", "Residuals", "Total"),
+                    SS = c(round(SS_factorA,3),
+                           round(SS_factorB,3),
+                           round(SS_interaction,3),
+                           round(SS_interaction,3),
+                           round(SS_total,3)),
+                    Df = c(df_FactorA, df_FactorB, df_interaction, df_residual, NA),
+                    MS = c(MS_FactorA, MS_FactorB, MS_interaction, MS_residual, NA),
+                    F_stat = c(F_FactorA, F_FactorB, F_iteraction, NA, NA))
+  
+  # Return list
+  return_list <- list(
+    All_means = df,
+    Anova_Table = df2
+    )
+  
+  return(return_list)
+}
 ```
