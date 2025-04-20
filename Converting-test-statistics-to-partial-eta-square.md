@@ -1,21 +1,31 @@
 # Overview
 This wiki page will serve as a reference to transform test statistics into partial eta square.
 
-### What is partial eta square?
+### What is partial-eta squared?
 This is an effect size that measures how much of the variance is explained by a main effect or interaction after controlling for the effects of the other predictors in the model. This is the preferred approach to report effect sizes, unlike eta-square. 
 ```math
 
 \eta_p^2 = \frac{SS_{effect}}{SS_{effect} + SS_{error}}
 
 ```
-### How would you calculate partial eta square in R?
-You can do it by hand by using the formula from above. When you run an ANOVA model, use the `summary()` function to produce the sum of squares, degrees of freedom, the mean square values, the F statistic and the corresponding p-value of the main/interaction effects. Use that information to calculate eta-square. If you are scared of making a mistake you could use the `eta_square()` function on the model from the 'effectsize' package. 
+### How would you calculate partial eta-squared in R?
+You can do it by hand by using the formula from above. When you run an ANOVA model, use the `summary()` function to produce the sum of squares, degrees of freedom, the mean square values, the F statistic and the corresponding p-value of the main/interaction effects. Use that information to calculate eta-squared. If you are scared of making a mistake you could use the `eta_square()` function on the model from the 'effectsize' package. 
 
 ### How to calculate partial eta square from the F-statistic and degrees of freedom?
 In many cases you will not have the information from the sum of squares to calculate partial eta square in the traditional way. Luckily, you can calculate this from the F-statistic and degrees of freedom of the corresponding effect. This is what the equation looks like. 
 ```math
 \eta_p^2 = \frac{F \times df_{effect}}{F \times df_{effect} + df_{error}}
 ```
+
+### Calculate Partial Eta-Squared from F-statistic and Degrees of Freedom Custom Function
+- Use this for calculating partial eta-squared from tests statistics reported in papers. This should help with reporting effect sizes when writing a manuscript or doing a meta.
+```
+# Create a custom function
+Partial_eta_s_from_f_and_df <- function(f_stat, df_effect, df_error){
+  (f_stat * df_effect)/(f_stat * df_effect + df_error)
+}
+```
+
 
 ## Example 1 in R
 
