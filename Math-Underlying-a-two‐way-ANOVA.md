@@ -31,7 +31,6 @@ Lastly we will use the Mean Squares to calculate the F statistic
 The function below is pretty big but we will be breaking down its components to explain exactly how it is calculating each component needed for the ANOVA results. We can essentially calculate everything except the p-values. 
 
 ```
-
 Comprehensive_two_way_ANOVA <- function(Outcome,FactorA, FactorB){
   
   # Generate a dataset
