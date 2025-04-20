@@ -27,6 +27,7 @@ Lastly we will use the Mean Squares to calculate the F statistic
 The function below is pretty big but we will be breaking down its components to explain exactly how it is calculating each component needed for the repeated measures ANOVA results. We can essentially calculate everything except the p-values. 
 
 ```
+
 Comprehensive_one_way_repeated_ANOVA <- function(Subject,Outcome, FactorWithin){
   # Create the dataset
   dat <- data.frame(Subject, 
@@ -43,20 +44,20 @@ Comprehensive_one_way_repeated_ANOVA <- function(Subject,Outcome, FactorWithin){
   a <- ncol(Y)                     # Time points
   
   # Calculate the means
-  df$grand_avg <- mean(dat$Outcome)
+  df$grand_mean <- mean(dat$Outcome)
   df$subject_means <- rowMeans(Y)
   within_factor_means <- matrix(colMeans(Y), nrow = nrow(Y), ncol = length(Y), byrow = TRUE)
   colnames(within_factor_means) <- paste0(names(Y),"_mean")
   df <- cbind(df,within_factor_means)
   
   # Calculate total sums of squares
-  SS_total <- sum((Outcome - grand_mean)^2)
+  SS_total <- sum((df$Outcome - df$grand_mean)^2)
   df2 <- paste0("Total Sums of Squares: sum((Outcome - grand_mean)^2) = ", round(SS_total,3))
   
   # Calculate the Between-Subjects Sum of Squares
   df3 <- df %>%
-    select(subject_means, grand_avg) %>%
-    mutate(mean_diff = subject_means - grand_avg,
+    select(subject_means, grand_mean) %>%
+    mutate(mean_diff = subject_means - grand_mean,
            mean_diff_sq = mean_diff^2,
            sum_mean_diff_sq = sum(mean_diff_sq),
            within_factor_lvls = ncol(Y),
@@ -67,8 +68,8 @@ Comprehensive_one_way_repeated_ANOVA <- function(Subject,Outcome, FactorWithin){
   df4 <- paste0("Within Subjects Sum of Squares: SS_within <- SS_total - SS_between = ", round(SS_within,3))
   
   # Calculate Time Effect Sum of Squares
-  df5 <- df[,c(colnames(within_factor_means),"grand_avg")]
-  within_grand_diff <- within_factor_means - df$grand_avg
+  df5 <- df[,c(colnames(within_factor_means),"grand_mean")]
+  within_grand_diff <- within_factor_means - df$grand_mean
   colnames(within_grand_diff) <- paste0(colnames(within_grand_diff),"_diff") 
   within_grand_diff_sq <- within_grand_diff^2
   colnames(within_grand_diff_sq) <- paste0(colnames(within_grand_diff),"_sq") 
