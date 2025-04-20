@@ -77,3 +77,10 @@ Comprehensive_one_way_repeated_ANOVA(dat3L$Subject, dat3L$Value, dat3L$Therapy)$
 | `Comprehensive_one_way_repeated_ANOVA()` Output |
 |-------------------------------------------------|
 |  <img width="697" alt="Screenshot 2025-04-20 at 4 54 13 PM" src="https://github.com/user-attachments/assets/9feece40-82c5-4a3c-a52d-db6f5124186b" /> |
+
+**Dataset1:** This dataset was designed to have a huge effect of time. We can see this by taking the SS for Time (within) and dividing it by the total SS (4500.07/4635.37 = 97.1% of the total variance). The residual (Error; 0.13%) and Between-Subjects SS (2.8%) are both insanely small, which makes sense since these plus the SS of time must add up to 100% of the variance. This this is an example where subjects are **strongly** affected by the repeated measure  factor and also do not vary much amongst each other- subjects tend to perform similarly.
+
+**Dataset2:** This dataset was designed to have a huge effect of the between subject 'factor'. It is in quotation marks since this factor is derived from how similar/different subjects respond from each other in general. In this case we see that between-subjects explains 940.30/982 = 95.7% of the variance. Additionally, and expectedly, time (within; 0.2%) and residual (Error; 4.1%) explain very little of the variance. Thus, we should not expect that the repeated measure factor has essentially any meaningful effect on the outcome, aka this indicates that performance (in terms of group performance) **remained stable over time**. Also having a large between-group SS indicates that there is a lot of **individual differences**.
+
+**Dataset3:** This dataset is essentially a weaker version of dataset1. For the most part, we can see that a high percentage of the variability is being explained by the time (within; 84.5%) factor. The remaining variance is greatly explained by the between subjects factor (15.4%) and very little by the residual (0.07%). This indicates that the factor of time, or the repeated measures factor has a strong effect on the outcome and that there is some variation in performance between the subjects in the sample. 
+
