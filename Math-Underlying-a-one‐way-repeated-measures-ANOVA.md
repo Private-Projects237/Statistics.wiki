@@ -157,9 +157,7 @@ dat <- dat %>%
 # Run the cumstom function
 Comprehensive_one_way_ANOVA(dat$score, dat$group)
 ```
-| `Comprehensive_one_way_ANOVA()` Output Part 1 || `Comprehensive_one_way_ANOVA()` Output Part 2 |
+| `Comprehensive_one_way_ANOVA()` Output Part 1 | `Comprehensive_one_way_ANOVA()` Output Part 2 |
 |-----------------------------------------------|------------|
 | <img width="757" alt="Screenshot 2025-04-20 at 3 39 35 PM" src="https://github.com/user-attachments/assets/6f4d94f2-244f-422f-a31c-b9964ce175bf" /> |<img width="977" alt="Screenshot 2025-04-20 at 3 39 52 PM" src="https://github.com/user-attachments/assets/a89cb0f5-30d7-4c48-b56f-58c6a1cf1ed7" /> |
-
-
 
