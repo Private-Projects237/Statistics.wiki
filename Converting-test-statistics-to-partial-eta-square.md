@@ -194,6 +194,8 @@ df_error3 <- anova_table["Residuals","Df"]
 ![Screenshot 2025-04-19 at 9 43 11 PM](https://github.com/user-attachments/assets/0a5e27d8-a8f8-4cf4-8aee-1bde3f5cd075)
 
 
+## Example 3 in R (three-way ANOVA)
+
 ### Calculate partial eta-square by hand
 
 ```
