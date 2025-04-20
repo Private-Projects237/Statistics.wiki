@@ -27,16 +27,15 @@ Lastly we will use the Mean Squares to calculate the F statistic
 The function below is pretty big but we will be breaking down its components to explain exactly how it is calculating each component needed for the repeated measures ANOVA results. We can essentially calculate everything except the p-values. 
 
 ```
-
-Comprehensive_one_way_repeated_ANOVA <- function(Subject,Outcome, FactorWithin){
+Comprehensive_one_way_repeated_ANOVA <- function(Subject,Outcome, Time){
   # Create the dataset
   dat <- data.frame(Subject, 
                     Outcome,
-                    FactorWithin)
+                    Time)
   
   # Convert the data into wide format
   df <- dat %>%
-    pivot_wider(names_from = FactorWithin, values_from = Outcome)
+    pivot_wider(names_from = Time, values_from = Outcome)
   
   # Extract the matrix of values
   Y <- df[, -1]  # Remove Subject column
@@ -51,7 +50,7 @@ Comprehensive_one_way_repeated_ANOVA <- function(Subject,Outcome, FactorWithin){
   df <- cbind(df,within_factor_means)
   
   # Calculate total sums of squares
-  SS_total <- sum((df$Outcome - df$grand_mean)^2)
+  SS_total <- sum((dat$Outcome - df$grand_mean)^2)
   df2 <- paste0("Total Sums of Squares: sum((Outcome - grand_mean)^2) = ", round(SS_total,3))
   
   # Calculate the Between-Subjects Sum of Squares
@@ -125,32 +124,7 @@ Comprehensive_one_way_repeated_ANOVA <- function(Subject,Outcome, FactorWithin){
   return(return_list)
 
 }
-```
-## Practice 1 (one-way repeated measures ANOVA)
-### Generating data
-```
-# Set seed
-set.seed(123)
 
-# Create number of subjects
-n <- 10
-subjects <- 1:n
-time_points <- c("Time1", "Time2", "Time3")
-
-# Simulate slightly increasing scores
-dat <- data.frame(
-  Subject = rep(subjects, each = length(time_points)),
-  Time = factor(rep(time_points, times = n), levels = time_points),
-  Score = c(
-    rnorm(n, mean = 10, sd = 1),  # Time1
-    rnorm(n, mean = 13, sd = 1),# Time2
-    rnorm(n, mean = 16, sd = 1)  # Time3
-    ) 
-)
-
-# Introduce noise
-dat <- dat %>%
-  mutate(Score = Score + rnorm(n = length(Score), mean = 0, sd = 1))
 ```
 
 ### Running the `Comprehensive_one_way_repeated_ANOVA()` function
