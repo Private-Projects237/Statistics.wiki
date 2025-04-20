@@ -10,7 +10,8 @@ Below are descriptions of different statistical approaches and the code for them
 ## Converting test statistics to effect sizes
 
 - This will cover how to calculate cohen's D from test statistics. This is very useful for papers that do not directly report means and standard deviations: [Converting test statistics to Cohen's D](https://github.com/Private-Projects237/Statistics/wiki/Converting-test-statistics-to-Cohen's-D)
-- This will cover how to calculate partial eta-square from test statistics. This is very useful for papers that do not directly report means and standard deviations: [Converting test statistics to partial eta square](https://github.com/Private-Projects237/Statistics/wiki/Converting-test-statistics-to-partial-eta-square) 
+- This will cover how to calculate partial eta-square from test statistics. This is very useful for papers that do not directly report means and standard deviations: [Converting test statistics to partial eta square from ANOVA](https://github.com/Private-Projects237/Statistics/wiki/Converting-test-statistics-to-partial-eta-square-from-ANOVA) 
+- Here we will also calculate partial eta-square from test statistics- specifically from repeated measures ANOVA: [Converting test statistics to partial eta square from repeated measures ANOVA](https://github.com/Private-Projects237/Statistics/wiki/Converting-test-statistics-to-partial-eta-square-from-repeated-measures-ANOVA) 
 
 
 ## Regression
