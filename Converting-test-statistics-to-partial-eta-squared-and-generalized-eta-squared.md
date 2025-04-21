@@ -160,8 +160,74 @@ With the fully reconstructed sum of squares, we can now calculate the generalize
 - $`\eta_{g_{Group:Time}}^2 = \frac{125.706}{125.706} = 0.003`$
 
 
- 
+## Part 6: Calculating Effect Sizes from Test-Statistics Using Custom Code
+```
+# Create a custom function
+Partial_eta_s_from_f_and_df <- function(f_stat, df_effect, df_error){
+  (f_stat * df_effect)/(f_stat * df_effect + df_error)
+}
+```
+```
+# Create a template for the Anova_Table
+Anova_Table <- data.frame(
+  Source = c("Group", "Time", "Group:Time", "Error"),
+  Type = c("Between", "Within", "Within", "Error"),
+  F_stat = c(3.779, 11.348, 0.366, NA),
+  df = c(1, 1, 1, 114)
+)
 
+# For this function to work you must have the full summary of the ANOVA
+Generalized_eta_s_from_f_and_df <- function(Anova_Table){
+  # Create a dataframe that follows the following template:
+  #Anova_Table <- data.frame(
+    #Source = c("Group", "Time", "Group:Time", "Error"),
+    #Type = c("Between", "Within", "Within", "Error"),
+    #F_stat = c(3.779, 11.348, 0.366, NA),
+    #df = c(1, 1, 1, 114)
+  #)
+  # It is important that you correctly differentiate between "Between" and "Within" factors
+  # You must include every predictor in the model for this to work
+  
+  # Create a value for MS_error
+  MS_error = 1
+  
+  # Calculate the Between, Within, and Error SS
+  Anova_Table <- Anova_Table %>%
+    mutate(SS = ifelse(Type != "Error", F_stat * df,
+                       MS_error * df))
+  
+  # Obtain the sum of the Between
+  Between_sums <- sum(Anova_Table[Anova_Table$Type == "Between", "SS"])
+  
+  # Calculate Total SS
+  Anova_Table <- Anova_Table %>%
+    mutate(TSS = ifelse(Type == "Between", sum(SS),
+                        sum(SS) - Between_sums))
+  
+  # Calculate the generalized eta-squared
+  Anova_Table <- Anova_Table %>%
+    mutate(g_eta_2 = SS/TSS)
+  
+  # Return the table
+  return(Anova_Table)
+  
+}
+```
+
+The partial eta-squared it much an easier function to use. You just need the F-statistic, its corresponding degree of freedom and the degree of freedom from the errors, both of which are easily reported in a manuscript.
+```
+Partial_eta_s_from_f_and_df(3.779, 1, 114)
+Partial_eta_s_from_f_and_df(11.340, 1, 114)
+Partial_eta_s_from_f_and_df(0.366, 1, 114)
+```
+| Output from  `Partial_eta_s_from_f_and_df()`|
+|---------------------------------------------|
+| <img width="394" alt="Screenshot 2025-04-20 at 9 54 55 PM" src="https://github.com/user-attachments/assets/d398ac4e-2880-478e-8789-5e8fd7af1763" /> |
+
+To calculate the generalized eta-squared, it will require a bit more work because the output of every predictor in the model must be present for it to work.
+| Output from  `Generalized_eta_s_from_f_and_df()`|
+|---------------------------------------------|
+| <img width="441" alt="Screenshot 2025-04-20 at 9 58 37 PM" src="https://github.com/user-attachments/assets/b8e8e50e-15e2-49a2-99bf-c34079982d52" /> |
 
 
 
