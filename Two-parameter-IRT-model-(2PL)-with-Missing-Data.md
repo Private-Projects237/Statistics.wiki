@@ -205,9 +205,108 @@ binded_data %>%
 ```
 | Percentage of Missing Data by Datasets |
 |----------------------------------------|
-| ![Screenshot 2025-04-21 at 8 27 57 PM](https://github.com/user-attachments/assets/448dd6d0-f491-4722-a5e8-e065e4aa58a9) |
+| ![Screenshot 2025-04-21 at 8 39 55 PM](https://github.com/user-attachments/assets/32906023-6e30-4364-803a-9f195825cf7d) |
 
 | Number of Missing Data by Item for Each Dataset |
 |-------------------------------------------------|
-| ![Screenshot 2025-04-21 at 8 29 09 PM](https://github.com/user-attachments/assets/770aa2fe-b4ef-4062-b4c2-cf20872b8042) |
-![Screenshot 2025-04-21 at 8 38 42 PM](https://github.com/user-attachments/assets/c7433309-f140-4cbc-800a-3ec6016cbf28)
+| ![Screenshot 2025-04-21 at 8 38 42 PM](https://github.com/user-attachments/assets/c7433309-f140-4cbc-800a-3ec6016cbf28) |
+
+- From the first table, we see that we roughly have the percentage of NA's in the dataset that we wanted, so that is good.
+- In the figure, we see that for the (random) datasets, that the NA's seem to be spread out pretty evenly across the items and that for the (systematic) datasets, that we see more NAs in the later items than we do in the earlier ones. 
+- We this table and figure, we have confirmed our datasets look the way we intended.
+
+## Step 3: Running the IRT model (2PL) on each dataset
+
+*Running IRT for each dataset*
+```
+data_list <- list(dummy_data2 = dummy_data2,
+                  dummy_data2a = dummy_data2a,
+                  dummy_data2b = dummy_data2b,
+                  dummy_data2c = dummy_data2c,
+                  dummy_data2d = dummy_data2d)
+
+# Redundant but that is okay
+Item_lvl <- c("No NAs","10%  (Random)", "10% (Systematic)", "30% (Random)","30% (Systematic)")
+
+# Run IRT
+library(ltm)
+
+IRT_coefficients_list <- list()
+theta_values_list <- list()
+
+for(ii in 1:length(data_list)) {
+  
+  # Extract current dataset
+  current_dataset <- data_list[[ii]]
+  
+  # Remove the first two columns (they are not item responses)
+  current_dataset2 <- current_dataset[, -c(1,2)]
+  
+  # Run the analysis
+  irt_mod <-  ltm(current_dataset2 ~ z1, IRT.param = TRUE)
+  irt_mod_summ <- summary(irt_mod)
+  
+  # Extract the coefficients (the estimates)
+  coeff <- as.data.frame(irt_mod_summ$coefficients)
+  coeff$var <- row.names(coeff)
+  coeff$dataset <- Item_lvl[ii]
+  
+  # Extract theta values and sace it into a dataframe
+  theta <- data.frame(theta = factor.scores(irt_mod, method = "EB")$score.dat$z1,
+                      dataset = Item_lvl[ii])
+  
+  # Save the outputs into a list
+  IRT_coefficients_list[[ii]] <- coeff
+  theta_values_list[[ii]] <- theta
+}
+
+
+# Bind the irt outputs for each dataset together
+binded_irt <- do.call(rbind, IRT_coefficients_list)
+binded_theta <- do.call(rbind, theta_values_list)
+```
+*Plotting the Discrimination and Difficulty Estimates*
+```
+# Let's plot the esimates of the IRT
+item_order <- paste0("Item",25:1)
+
+binded_irt %>%
+  mutate(estimates = ifelse(grepl("Dffclt",var), "b (difficulty)", "a (discrimination)"),
+         Items = sub(".*\\.", "", var),
+         Items = factor(Items, levels = item_order),
+         dataset = factor(dataset, levels = Item_lvl)) %>%
+  ggplot(aes(x = Items, y = value)) +
+  geom_point() +
+  facet_grid(estimates~dataset, scales = "free_y") +
+  theme_linedraw() +
+  coord_flip() +
+  labs(y = "Estimates")
+```
+
+| Discrimination and Difficulty Estimates for each Dataset |
+|----------------------------------------------------------|
+| ![Screenshot 2025-04-21 at 9 09 00 PM](https://github.com/user-attachments/assets/be51abb1-34fe-443c-bb8f-59fcd35706bd) |
+
+The estimates of the 10% missing data look nearly identical to that of the dataset without any NAs. We can start to see some problems with the 30% missing data, but overall it doesn't look too bad. The main concern is item 24 for the 30% (random) dataset.
+
+| Standard Errors of the Estimates for each Dataset |
+|---------------------------------------------------|
+| ![Screenshot 2025-04-21 at 9 18 12 PM](https://github.com/user-attachments/assets/1a99baab-d960-4d4b-ab49-3c6d2eb2e875)|
+
+## Step 4: Extracting Ability Performance ($`\theta`$)
+
+For code efficient we already extracted theta scores in the for loop from the previous section using the `factor.scores()` function. 
+```
+binded_theta %>%
+  mutate(dataset = factor(dataset, levels = Item_lvl)) %>%
+  ggplot(aes(x = dataset, y = theta)) +
+  geom_violin() +
+  geom_jitter(width = .15) +
+  labs(y = expression(theta~"(theta)")) +
+  theme_classic()
+```
+| Estimated Ability Between Datasets |
+|------------------------------------|
+|  ![Screenshot 2025-04-21 at 9 29 34 PM](https://github.com/user-attachments/assets/f2fec208-e035-4070-9b13-d60b8e603ed6) |
+
+When examining the distribution of the theta values between the datasets, they all look good and normally distributed.  
