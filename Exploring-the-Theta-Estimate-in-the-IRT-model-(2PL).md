@@ -102,3 +102,15 @@ arranged_data_list
 |---------------------|
 | <img width="1057" alt="Screenshot 2025-04-22 at 2 18 24 AM" src="https://github.com/user-attachments/assets/1e88b907-7a12-42d8-8898-03feecc3a6c7" /> |
 
+
+*Correlation Matrix*
+```
+## Correlation matrix
+dplyr::select(arranged_data, num_correct:theta) %>%
+  cor() %>%
+  round(3)
+```
+
+| Correlation Matrix Between Num of Correct Items, z-scores, and theta values |
+|-----------------------------------------------------------------------------|
+|  <img width="331" alt="Screenshot 2025-04-22 at 2 57 04 AM" src="https://github.com/user-attachments/assets/6a63c10a-41ac-46fe-95e6-cc2df536bd7d" /> |
