@@ -310,3 +310,9 @@ binded_theta %>%
 |  ![Screenshot 2025-04-21 at 9 29 34 PM](https://github.com/user-attachments/assets/f2fec208-e035-4070-9b13-d60b8e603ed6) |
 
 When examining the distribution of the theta values between the datasets, they all look good and normally distributed.  
+
+
+## Conclusion
+
+The investigation into the **discrimination**, **difficulty**, their **standard errors**, and **theta values** showcase that irt models (2PL) can handle 10% missing data at random and 10% missing data systematically very well. This was shown to be true in our dataset of 150 observations. Thus, any datasets that we analyze in the future with this sample size or larger should be pretty robust to some minor missing data. 
+
