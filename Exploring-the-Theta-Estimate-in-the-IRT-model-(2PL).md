@@ -78,6 +78,11 @@ for(ii in 1:length(unique_num_correct)) {
 
 arranged_data_list
 ```
+| Item Difficulty |
+|---------------------|
+| <img width="1057" alt="Screenshot 2025-04-22 at 2 21 05 AM" src="https://github.com/user-attachments/assets/30cd2dbe-5bd5-4d27-8596-d095ff688a0b" />|
+
+
 | 0 correct responses |
 |---------------------|
 | <img width="1057" alt="Screenshot 2025-04-22 at 2 15 58 AM" src="https://github.com/user-attachments/assets/27a406c0-3cf7-4041-8c73-5f599f586a3c" /> |
