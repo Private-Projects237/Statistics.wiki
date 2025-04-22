@@ -77,6 +77,7 @@ Below are descriptions of different statistical approaches and the code for them
 
 ## Item Response Theory (ITR)
 - This is information covering IRT to estimate subject performance on an assessment [Two parameter IRT model (2PL)](https://github.com/Private-Projects237/Statistics/wiki/Two-parameter-IRT-model-(2PL))
+- This is information covering IRT to estimate subject performance on an assessment across datasets with different types of missing data [Two parameter IRT model (2PL) with Missing Data](https://github.com/Private-Projects237/Statistics/wiki/Two-parameter-IRT-model-(2PL)-with-Missing-Data)
 
 ## Path Diagrams
 
