@@ -252,7 +252,8 @@ for(ii in 1:length(data_list)) {
   coeff$dataset <- Item_lvl[ii]
   
   # Extract theta values and sace it into a dataframe
-  theta <- data.frame(theta = factor.scores(irt_mod, method = "EB")$score.dat$z1,
+  theta_scores = factor.scores(irt_mod, resp.patterns = current_dataset2, method = "EAP")
+  theta <- data.frame(theta = theta <- round(theta_scores$score.dat$z1,3),
                       dataset = Item_lvl[ii])
   
   # Save the outputs into a list
@@ -311,6 +312,9 @@ binded_theta %>%
 
 When examining the distribution of the theta values between the datasets, they all look good and normally distributed.  
 
+| Theta Correlations Across Datasets |
+|------------------------------------|
+| <img width="776" alt="Screenshot 2025-04-22 at 2 36 59 AM" src="https://github.com/user-attachments/assets/e12bd846-7e7b-4579-b5b5-aa67cbf52624" /> |
 
 ## Conclusion
 
