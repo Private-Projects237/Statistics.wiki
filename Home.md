@@ -84,3 +84,5 @@ Below are descriptions of different statistical approaches and the code for them
 
 - This is information from a YT video [Path Diagrams for some common types of statistical models](https://github.com/Private-Projects237/Statistics/wiki/Path-Diagrams-for-some-common-types-of-statistical-models)
 
+## SEM
+- This page will contain an overview of the HolzingerSwineford1939 dataset [Higher order factor model HolzingerSwineford1939](https://github.com/Private-Projects237/Statistics/wiki/Higher-order-factor-model-HolzingerSwineford1939)
