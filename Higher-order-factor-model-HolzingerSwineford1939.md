@@ -171,10 +171,53 @@ Here we have fully standardized hierarchical model. It was created from 9 observ
 
 ## 3. Calculate the Variances and Covariances Using the Estimated Parameters
 
-*Calculating Variances*
+*Calculating Variances (Indicators)*
 - var($`y_1`$) = cov($`1 \times F1 + e_1, 1 \times F1 + e_1`$) = 
-    - $`var(F1) + m`$ = 
+    - $`var(F1) + var(e_1)`$ = 
     - $`(j^2 + g) + m`$
-- var($`y_2`$) = cov($`a \times F1 + e_1, a \times F1 + e_1`$) = 
-    - $`a^2var(F1) + n`$ = 
+- var($`y_2`$) = cov($`a \times F1 + e_2, a \times F1 + e_2`$) = 
+    - $`a^2var(F1) + var(e_2)`$ = 
     - $`a^2 \times (j^2 + g) + n`$
+- var($`y_3`$) = cov($`b \times F1 + e_3, b \times F1 + e_3`$) = 
+    - $`b^2var(F1) + var(e_3)`$ = 
+    - $`b^2 \times (j^2 + g) + o`$
+- var($`y_4`$) = cov($`1 \times F2 + e_4, 1 \times F2 + e_4`$) = 
+    - $`var(F2) + var(e_4)`$ = 
+    - $` (k^2 + h) + p`$
+- var($`y_5`$) = cov($`c \times F2 + e_5, c \times F2 + e_5`$) = 
+    - $`c^2var(F2) + var(e_5)`$ = 
+    - $`c^2 \times (k^2 + h) + q`$
+- var($`y_6`$) = cov($`d \times F2 + e_6, d \times F2 + e_6`$) = 
+    - $`d^2var(F2) + var(e_6)`$ = 
+    - $`d^2 \times (k^2 + h) + r`$
+- var($`y_7`$) = cov($`1 \times F3 + e_7, 1 \times F3 + e_7`$) = 
+    - $`var(F3) + var(e_7)`$ = 
+    - $` (l^2 + i) + s`$
+- var($`y_8`$) = cov($`e \times F3 + e_8, e \times F3 + e_8`$) = 
+    - $`e^2var(F3) + var(e_7)`$ = 
+    - $`e^2 \times (l^2 + i) + t`$
+- var($`y_9`$) = cov($`f \times F3 + e_9, f \times F3 + e_9`$) = 
+    - $`f^2var(F3) + var(e_9)`$ = 
+    - $`f^2 \times (l^2 + i) + u`$
+
+*Calculating Variances (First Order Factors)*
+- var($`F1`$) = cov($`j \times H + \xi_1, j \times H + \xi_1`$)
+    - $`j^2 \times var(H) + var(\xi_1)`$
+    - $`j^2 \times 1 + g`$
+- var($`F2`$) = cov($`k \times H + \xi_2, k \times H + \xi_2`$)
+    - $`k^2 \times var(H) + var(\xi_2)`$
+    - $`k^2 \times 1 + h`$
+- var($`F3`$) = cov($`l \times H + \xi_3, l \times H + \xi_3`$)
+    - $`l^2 \times var(H) + var(\xi_3)`$
+    - $`l^2 \times 1 + i`$
+
+*Calculating Variances (Higher Order Factor)*
+- var($`H`$) = 1
+
+*Calculating Covariances (Indicators)*
+
+
+
+
+
+
