@@ -136,4 +136,45 @@ p <- semPaths(fit, whatLabels = "name",
 |---------------------------------------------------------|------------------------------------------------------|
 | ![Screenshot 2025-04-24 at 9 34 08 PM](https://github.com/user-attachments/assets/9fc15510-ec57-4c20-a9b7-0cfbfd8285ff) | ![Screenshot 2025-04-24 at 9 47 03 PM](https://github.com/user-attachments/assets/bedd426d-daa9-42bd-ad06-24c692cc8723) |
 
-## 2. Equations and Matrices
+**What this model is telling us**
+Here we have fully standardized hierarchical model. It was created from 9 observable (manifest) variables. There are essentially a few parts to this model. 
+
+1. **Measurement part:** We start with the first order factors (F1, F2, F3), they are standardized to have a variance of 1. Their factor loadings fully explain the amount of variance in the indicator that is fully explainable. For example, if we want to investigate how much variance of an indicator is explained by the full hierarchical model, we take the factor loadings and square them, multiply them by the variance of their respective first order factor (1) and then subtract them from 1 (ex: 1-.77^2 = .40).
+
+2. **Structural part**: We next move to the structural model part. Here we have a second order factor (H) and its beta coefficients explain variance from the first order factors. As mentioned, the variance of the first order factors is 1, the variance we see attributed to F1, F2, and F3 in the path diagram is its residual variance, or the proportion of variance that is not explained by higher order factor. Using the same math from the measurement model, we can explore how much of the variance of the first order factor is explained by the higher order factor (ex: 1-.87^2 = .24).
+
+3. **Specific vs General effects**: While at first glance it seems that the higher order factor has no effect on the indicators, this is actually not the case at all. The explained variance of the indicator we calculated for the measurement model can be divided into the variance that is explained by the general factor (H) and the residual variance of the first order factor (specific factor). Thus we now use slightly different math. We start by identifying how much variance is explained by the higher order factor, so we need to multiply the square of the factor loadings with the square of the beta coefficient times the variance of the higher order factor (ex: .77^2 * .87^2 = 0.45). We now see how much of the indicator variance is explained by the specific factor by using the same math as part 1 but this time with the residual variance of the first order factor (ex: .77^2 * .24 = 0.14). We can then add these two variances together and subtract them from 1 (ex: 1 - (.45 + .14) = 0.41)
+
+4. **Residual variance**: We have touched on this in the past three parts but whatever is not explained by the model is the residual variance. Thus for the indicators the values to their left indicate the percentage of variance not explained by the model. We can use this to evaluate how well the model is explaining different indicators, for example we see that for y2, 82% of the variance is not explained by this model, showing that it is a bad fit for this observable variable. 
+
+5. **Labels**: When looking at the labels version of the path diagram, we need to remind ourselves that this is for the **unstandardized model**. The math still work out the same though. Factor loadings are a,b,c,d,e,f, the residual variances for the first order factors are g,h,i, and the beta coefficients are i,k,l. The variances of the first order factors are var(F1), var(F2), and var(F3). However, we can more correctly write them like this var(F1) = $`j^2 + g`$, var(F2) = $`k^2 + h`$, var(F3) = $`l^2 + i`$. These residual variances that we see are just that, variances which are represented by one value. This is very different from a vector of error terms which we will use to write equations such as $`e_1`$ or $`\xi_1`$.
+
+## 2. Measurement and Structural Model Equations
+
+**Measurement Model**
+
+- $`y_1 = 1 \times F1 + e_1`$; $`var(e_1) = m`$
+- $`y_2 = a \times F1 + e_2`$; $`var(e_2) = n`$
+- $`y_3 = b \times F1 + e_3`$; $`var(e_3) = o`$
+- $`y_4 = 1 \times F2 + e_4`$; $`var(e_4) = p`$
+- $`y_5 = c \times F2 + e_5`$; $`var(e_5) = q`$
+- $`y_6 = d \times F2 + e_6`$; $`var(e_6) = r`$
+- $`y_7 = 1 \times F3 + e_7`$; $`var(e_7) = s`$
+- $`y_8 = e \times F3 + e_8`$; $`var(e_8) = t`$
+- $`y_9 = f \times F3 + e_9`$; $`var(e_9) = u`$
+
+**Structural Model**
+- $`F1 = j \times H + \xi_1`$; $`var(\xi_1) = g`$
+- $`F2 = k \times H + \xi_2`$; $`var(\xi_2) = h`$
+- $`F3 = l \times H + \xi_3`$; $`var(\xi_3) = i`$
+- var$`(H) = 1`$
+
+## 3. Calculate the Variances and Covariances Using the Estimated Parameters
+
+*Calculating Variances*
+- var($`y_1`$) = cov($`1 \times F1 + e_1, 1 \times F1 + e_1`$) = 
+    - $`var(F1) + m`$ = 
+    - $`(j^2 + g) + m`$
+- var($`y_2`$) = cov($`a \times F1 + e_1, a \times F1 + e_1`$) = 
+    - $`a^2var(F1) + n`$ = 
+    - $`a^2 \times (j^2 + g) + n`$
