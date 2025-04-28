@@ -79,6 +79,7 @@ Below are descriptions of different statistical approaches and the code for them
 - This is information covering IRT to estimate subject performance on an assessment [Two parameter IRT model (2PL)](https://github.com/Private-Projects237/Statistics/wiki/Two-parameter-IRT-model-(2PL))
 - This is information covering IRT to estimate subject performance on an assessment across datasets with different types of missing data [Two parameter IRT model (2PL) with Missing Data](https://github.com/Private-Projects237/Statistics/wiki/Two-parameter-IRT-model-(2PL)-with-Missing-Data)
 - This will be exploring the **theta** values and comparing them to z-scores in a well generated dataset: [Exploring the Theta Estimate in the IRT model (2PL)](https://github.com/Private-Projects237/Statistics/wiki/Exploring-the-Theta-Estimate-in-the-IRT-model-(2PL))
+- This will be exploring the IRT Graded Response Model (GRT), which is great at handling datasets that have more than two values if there is an ordinal structure to it: [Graded Response Model (GRT)](https://github.com/Private-Projects237/Statistics/wiki/Graded-Response-Model-(GRT))
 
 ## Path Diagrams
 
