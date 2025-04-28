@@ -137,3 +137,53 @@ bad_grm <- grm(bad_data, constrained = FALSE, Hessian = TRUE, control = list(ite
 ```
 
 ## Step 4: Visualizing the Outputs Through WriteMaps
+"Wright Maps' are one way to visualize the estimates of your model. From looking at the following tutorials on Wright Maps ([R-bloggers](https://www.r-bloggers.com/2020/04/wrightmap-tutorial-1/), [writmap.org](https://wrightmap.org/tutorial03.html)), there are two main input arguments, which are the theta values and the difficulty estimates (aka thresholds). Thus we can use our model in conjunction with the `coef()` and `factor.scores()` function to obtain these values for the Write Map. 
+```
+# Good dataset
+good_params <- coef(good_grm, simplify = TRUE)
+good_thresh_est <- good_params[, c("Extrmt1", "Extrmt2")]
+good_discrimination_est <- good_params[, "Dscrmn"]
+good_theta <- factor.scores(good_grm, resp.patterns = good_data, method = "EAP")
+
+# Bad dataset
+bad_params <- coef(bad_grm, simplify = TRUE)
+bad_thres_est <- bad_params[, c("Extrmt1", "Extrmt2")]
+bad_discrimination_est <- bad_params[, "Dscrmn"]
+bad_theta <- factor.scores(bad_grm, resp.patterns = bad_data, method = "EAP")
+
+library(WrightMap)
+
+# Change var name to make the plot prettier
+colnames(good_thresh_est) <- c(1,2)
+colnames(bad_thres_est) <- c(1,2)
+
+# Create Wright map for good_grm
+wrightMap(
+  thetas = good_theta$score.dat$z1,  # Person abilities
+  thresholds = good_thresh_est,  # Item thresholds (Extrmt1, Extrmt2)
+  main.title = "Wright Map for Good Dataset",
+  show.thr.lab = TRUE,  # Show threshold labels
+  thr.sym.pch = 1:2,  # Different symbols for Extrmt1, Extrmt2
+  thr.sym.cex = 1.2  # Symbol size
+)
+
+# Create Wright map for bad_grm
+wrightMap(
+  thetas = bad_theta$score.dat$z1,  # Person abilities
+  thresholds = bad_thres_est,  # Item thresholds (Extrmt1, Extrmt2)
+  main.title = "Wright Map for Bad Dataset",
+  show.thr.lab = TRUE,  # Show threshold labels
+  thr.sym.pch = 1:2,  # Different symbols for Extrmt1, Extrmt2
+  thr.sym.cex = 1.2  # Symbol size
+)
+```
+| Wright Map (Good Dataset) | Wright Map (Bad Dataset) |
+|--------------------------|---------------------------|
+|  ![Screenshot 2025-04-28 at 1 49 44 PM](https://github.com/user-attachments/assets/4f9cc762-b6dc-438d-9fec-88ee7ce0ce28) |  ![Screenshot 2025-04-28 at 1 50 14 PM](https://github.com/user-attachments/assets/162977e1-fc18-499b-a924-bbec275df6be) |
+
+The Wright Maps show you information about the distribution of theta values and the **threshold** parameters for each item. The thresholds are in the units of theta (aka the latent construct) and they represent where in theta a subject has a 50% probability of choosing either a response or the response that comes next sequentially. The signs can represent how easy or difficult it is, with negative or lower numbers representing easier items. This is consistent with our dataset since we see in the previous section people score higher for later items than earlier ones. So in typical assessment where we expect items to get more difficulty as the test continues, we would expect the opposite pattern for both the data and the Wright Maps. 
+
+**Wright Map (Good Dataset)**: Starting with the distribution of theta values (left side of the plot), it looks a bit skewed and a bit off. Typically we want to see a nice normally distribution of theta values, however here we have a bit of a weird plateau in the middle and the tails also look off. This can indicate that there might be some problems with the dataset or the model. Switching to the right side of the plot, this represents the thresholds where someone has a 50% chance of picking one response or its next neighbor. First we can clearly see that category 2 (50% probability of choosing 1 or 2) is consistently higher than category 1 (50% probability of choosing 0 or 1), which is good because it shows that the different levels within items are able to capture variability and that values do represent different and unique information. As mentioned, since the values represent theta, they can be interpreted to indicate difficulty, with lower thresholds representing higher performance and therefore easier items. Here we see that this threshold is decreasing consistently for category 1 and category 2, and that there is no overlap between the two at all. A good spread is also capture collectively, which seems to range between -2.5 and 1.75.   
+
+**Write Map (Bad Dataset)**: Here we see some distinctions between the output and that of the Good Dataset. Interestingly, the distribution of the theta values look pretty good, so that is something that this dataset beats the good dataset in. However, we can clearly see issues with the thresholds for category 1 and 2 across the items. We see that there the distinction between thresholds is not as clear, where there is much more variability and in some cases the difference is pretty minimal (ex: item 28). It seems that the inconsistencies in the estimates is coming from category 2, we see that these values tend to increase and decrease across different items but this is more consistent for category 1. The spread of scores is not covered as well, with a range of -1 to 1.5, also unsure if this is a problem but there are items where their thresholds for category 1 are positive and thresholds in items where their threholds for category 2 are below 0, which could indicate problems. 
+
