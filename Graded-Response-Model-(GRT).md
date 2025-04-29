@@ -128,17 +128,13 @@ sapply(bad_data, function(x) table(x)) %>%
 
 **Bad Data Plot**: The biggest and most notable issue with this dataset is that response 1 does not seem to be used to the same extent as the other two responses (0,1). This is problematic for a variety of reasons, mainly because we want some variation in proportion of different responses across items and it does not make sense for the two more extremes (0, 2) to be more frequent than a response in the middle ground (1) for all items like this. Lastly, the proportions between responses for 0 and 2 across items is also very similar, making it difficult to determine which items can better capture more difficulty than less.
 
-## Step 3: Running the Model
+## Step 3: Running the Model and Extracting Estimates
 We will now run the same model on the two datasets (`good_data` vs `bad_data`). The `grm()` function produces the outputs from a GRM model. Additionally the arguments `constrained = FALSE` allows for each item to have their own discriminations (we assume they vary across items), `Hessian = TRUE` produces a Hessian matrix which is needed to calculate standard errors, and `control = list(iter.max = 200)` changes the default iteration number from 100 to 200. 
 
 ```
 good_grm <- grm(good_data, constrained = FALSE, Hessian = TRUE, control = list(iter.max = 200)) # Set Hessian to TRUE to have vcov() work
 bad_grm <- grm(bad_data, constrained = FALSE, Hessian = TRUE, control = list(iter.max = 200))
-```
 
-## Step 4: Visualizing the Outputs Through WriteMaps
-"Wright Maps' are one way to visualize the estimates of your model. From looking at the following tutorials on Wright Maps ([R-bloggers](https://www.r-bloggers.com/2020/04/wrightmap-tutorial-1/), [writmap.org](https://wrightmap.org/tutorial03.html)), there are two main input arguments, which are the theta values and the difficulty estimates (aka thresholds). Thus we can use our model in conjunction with the `coef()` and `factor.scores()` function to obtain these values for the Write Map. 
-```
 # Good dataset
 good_params <- coef(good_grm, simplify = TRUE)
 good_thresh_est <- good_params[, c("Extrmt1", "Extrmt2")]
@@ -150,7 +146,11 @@ bad_params <- coef(bad_grm, simplify = TRUE)
 bad_thres_est <- bad_params[, c("Extrmt1", "Extrmt2")]
 bad_discrimination_est <- bad_params[, "Dscrmn"]
 bad_theta <- factor.scores(bad_grm, resp.patterns = bad_data, method = "EAP")
+```
 
+## Step 4: Visualizing the Outputs Through WriteMaps
+"Wright Maps' are one way to visualize the estimates of your model. From looking at the following tutorials on Wright Maps ([R-bloggers](https://www.r-bloggers.com/2020/04/wrightmap-tutorial-1/), [writmap.org](https://wrightmap.org/tutorial03.html)), there are two main input arguments, which are the theta values and the difficulty estimates (aka thresholds). Thus we can use our model in conjunction with the `coef()` and `factor.scores()` function we used in the previous section to obtain these values for the Write Map. 
+```
 library(WrightMap)
 
 # Change var name to make the plot prettier
@@ -187,3 +187,112 @@ The Wright Maps show you information about the distribution of theta values and 
 
 **Write Map (Bad Dataset)**: Here we see some distinctions between the output and that of the Good Dataset. Interestingly, the distribution of the theta values look pretty good, so that is something that this dataset beats the good dataset in. However, we can clearly see issues with the thresholds for category 1 and 2 across the items. We see that there the distinction between thresholds is not as clear, where there is much more variability and in some cases the difference is pretty minimal (ex: item 28). It seems that the inconsistencies in the estimates is coming from category 2, we see that these values tend to increase and decrease across different items but this is more consistent for category 1. The spread of scores is not covered as well, with a range of -1 to 1.5, also unsure if this is a problem but there are items where their thresholds for category 1 are positive and thresholds in items where their threholds for category 2 are below 0, which could indicate problems. 
 
+## Step 5: Visualizing the Outputs Through WriteMaps (Custom)
+Here we will be presenting the same data but through custom made plots. These plots will include the discrimination estimates and also make the plots look prettier. 
+```
+library(ggplot2)
+library(ggh4x) # Ensure ggh4x is installed for force_panelsizes
+library(patchwork)
+
+# Change var name to make the plot prettier
+colnames(good_thresh_est) <- c(1,2)
+colnames(bad_thres_est) <- c(1,2)
+
+items_ordrd <- 1:30
+
+# Good Dataset Plots
+plot1_good <- data.frame(good_params) %>%
+  mutate(Items = row.names(.),
+         Items = gsub("Item", "", Items),
+         Items = factor(Items, levels = items_ordrd)) %>%
+  pivot_longer(-Items, names_to = "All_Estimates", values_to = "Values") %>%
+  mutate(estimate_type = ifelse(grepl("Extrm", All_Estimates), "Threshold", "Discrimination")) %>%
+  ggplot(aes(x = Items, y = Values, shape = All_Estimates)) +
+  geom_point(size = 2.5) +
+  facet_grid(estimate_type ~ ., scales = "free_y") +
+  theme_linedraw() +
+  theme(
+    strip.background = element_rect(fill = "lightgrey"),
+    strip.text = element_text(size = 12, color = "black"), # Set font color to black
+    panel.spacing = unit(0.1, "lines"),
+    panel.grid = element_line(color = "grey90"),
+    panel.grid.major = element_line(color = "grey90"),
+    panel.grid.minor = element_line(color = "grey95"),
+    aspect.ratio = NULL,
+    legend.position = "none"
+  ) +
+  ggh4x::force_panelsizes(rows = unit(c(1, 2), "null"))
+
+
+plot2_good <- data.frame(theta = good_theta$score.dat$z1) %>%
+  ggplot(aes(x = theta)) +
+  geom_histogram(bins = 10, fill = "white", color = "black") +
+  theme_classic() +
+  coord_flip() +
+  scale_y_reverse()
+
+
+plot2_good + plot1_good + plot_layout(widths = c(1, 2))
+
+# Bad Dataset Plots
+plot1_bad <- data.frame(bad_params) %>%
+  mutate(Items = row.names(.),
+         Items = gsub("Item", "", Items),
+         Items = factor(Items, levels = items_ordrd)) %>%
+  pivot_longer(-Items, names_to = "All_Estimates", values_to = "Values") %>%
+  mutate(estimate_type = ifelse(grepl("Extrm", All_Estimates), "Threshold", "Discrimination")) %>%
+  ggplot(aes(x = Items, y = Values, shape = All_Estimates)) +
+  geom_point(size = 2.5) +
+  facet_grid(estimate_type ~ ., scales = "free_y") +
+  theme_linedraw() +
+  theme(
+    strip.background = element_rect(fill = "lightgrey"),
+    strip.text = element_text(size = 12, color = "black"), # Set font color to black
+    panel.spacing = unit(0.1, "lines"),
+    panel.grid = element_line(color = "grey90"),
+    panel.grid.major = element_line(color = "grey90"),
+    panel.grid.minor = element_line(color = "grey95"),
+    aspect.ratio = NULL,
+    legend.position = "none"
+  ) +
+  ggh4x::force_panelsizes(rows = unit(c(1, 2), "null"))
+
+
+plot2_bad <- data.frame(theta = bad_theta$score.dat$z1) %>%
+  ggplot(aes(x = theta)) +
+  geom_histogram(bins = 10, fill = "white", color = "black") +
+  theme_classic() +
+  coord_flip() +
+  scale_y_reverse()
+
+
+plot2_bad + plot1_bad + plot_layout(widths = c(1, 2))
+```
+| Custom Wright Map (Good Dataset) | Custom Wright Map (Bad Dataset) |
+|----------------------------------|---------------------------------|
+| ![Screenshot 2025-04-28 at 7 55 41 PM](https://github.com/user-attachments/assets/3e2774cb-567c-4347-94b5-16980528651a) | ![Screenshot 2025-04-28 at 7 56 37 PM](https://github.com/user-attachments/assets/c8d3de8f-e97e-4e38-90e7-095b4c405fc2) |
+
+
+## Step 6: Introducing the Theta Values into the Dataset
+```
+# 4. Provide theta values for each subject
+good_data$SumScores <- rowSums(good_data)
+good_data$zscores <- c(scale(good_data$SumScores))
+good_data$theta <- good_theta$score.dat$z1
+
+bad_data$SumScores <- rowSums(bad_data)
+bad_data$zscores <- c(scale(bad_data$SumScores))
+bad_data$theta <- bad_theta$score.dat$z1
+
+# 5. Identify how well they correlate
+library(kableExtra)
+cbind(round(cor(good_data[,c("SumScores","zscores","theta")]),3),
+round(cor(bad_data[,c("SumScores","zscores","theta")]),3)) %>%
+  kbl() %>%
+  kable_classic(full_width = F) %>%
+  add_header_above(c(" " = 1, "Good Dataset" = 3, "Bad Dataset" = 3))
+```
+
+| Introduced Theta and their Correlations to # Correct and Z-scores |
+|-------------------------------------------------------------------|
+| ![Screenshot 2025-04-28 at 8 33 16 PM](https://github.com/user-attachments/assets/e5b2f4f7-0cc7-41c2-a23b-abe5cd4cb490) |
