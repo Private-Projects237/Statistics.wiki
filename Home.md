@@ -89,4 +89,5 @@ Below are descriptions of different statistical approaches and the code for them
 - This page will contain an overview of the HolzingerSwineford1939 dataset [Higher order factor model HolzingerSwineford1939](https://github.com/Private-Projects237/Statistics/wiki/Higher-order-factor-model-HolzingerSwineford1939)
 
 ## Categorical Confirmatory Factory Analysis (CFA)
-- This page will use a basic confirmatory factory analysis example. This will function as a good introductory into the concept: [Getting Started with Categorical Confirmation Factor Analysis](https://github.com/Private-Projects237/Statistics/wiki/Getting-Started-with-Categorical-Confirmation-Factor-Analysis)
+- This page will use a basic categorical confirmatory factory analysis example. This will function as a good introductory into the concept: [Getting Started with Categorical Confirmation Factor Analysis](https://github.com/Private-Projects237/Statistics/wiki/Getting-Started-with-Categorical-Confirmation-Factor-Analysis)
+- Here we will show an example of a hierarchical categorical confirmatory factory analysis. This will function as a good introductory into the concept: [Hierarchical Categorical Confirmation Factor Analysis](https://github.com/Private-Projects237/Statistics/wiki/Hierarchical-Categorical-Confirmation-Factor-Analysis)
