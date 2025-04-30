@@ -127,3 +127,37 @@ Anyway, even though the output is pretty extensive, we really only care about th
 
 This is the more meaningful part of the output- the `|`,`~1` and `~*~` is redundant. By looking at our standardized factor loadings we see that each item has a pretty good relationship with their respective factor. We see that the variance of the factor is now set to 1, which is what we want. The residual variances of the items give us an even better idea of how each item is being explained by the factor, we can basically think of them as 1 - r^2. Lastly the standardized covariances between the factors represent their correlations. Notice how they are kinda similar to what we programed for 'Sigma' back in step 1. 
 
+## Step 5: Visualizing the Path Diagram
+```
+# Plot it
+library(semPlot)
+semPaths(fit,
+         what = "std",                     # Standardized estimates
+         whatLabels = "std",               # Show estimated values
+         layout = "tree",                  # Hierarchical layout
+         edge.label.cex = 1,             # Edge label size
+         node.label.cex = 1,             # Node label size
+         sizeMan = 7,                      # Size of item rectangles
+         sizeMan2 = 4,
+         sizeLat = 10,                     # Size of factor ovals
+         edge.color = "black",             # Black edges for clarity
+         nodeLabels = c("Item 1", "Item 2", "Item 3", "Item 4", "Item 5",
+                        "Item 6", "Item 7", "Item 8", "Item 9", "Item 10",
+                        "Item 11", "Item 12", "Item 13", "Item 14", "Item 15",
+                        "Factor 1", "Factor 2", "Factor 3"), # Custom labels
+         residuals = TRUE,                 # Show residual variances
+         exoCov = TRUE,                    # Show factor correlations
+         intercepts = FALSE,               # Exclude intercepts
+         title = FALSE,                    # Custom title added later
+         curve = 3.75,                      # Curved arrows for correlations
+         rotation = 2,                     # Vertical orientation for items
+         normalize = FALSE,            # mitigates overlap between indicators
+         weighted = FALSE,             # gets rid of dumb thickness in the lines
+         mar = c(3,15,3,10), # D L U R
+)  
+```
+
+| The Path Diagram of the categorical CFA (Standardized) |
+|--------------------------------------------------------|
+|  <img width="831" alt="Screenshot 2025-04-30 at 4 39 36 AM" src="https://github.com/user-attachments/assets/617282be-6a4a-4871-b990-6391669b1189" /> |
+
