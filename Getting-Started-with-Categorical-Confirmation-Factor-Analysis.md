@@ -161,3 +161,70 @@ semPaths(fit,
 |--------------------------------------------------------|
 |  <img width="831" alt="Screenshot 2025-04-30 at 4 39 36 AM" src="https://github.com/user-attachments/assets/617282be-6a4a-4871-b990-6391669b1189" /> |
 
+## Step 6: Comparing Categorical CFA to IRT GRM
+
+```
+
+# Run a Graded Response Model
+F1_irt <- grm(select(items,item1:item5), constrained = FALSE, Hessian = TRUE, control = list(iter.max = 200))
+F2_irt <- grm(select(items,item6:item10), constrained = FALSE, Hessian = TRUE, control = list(iter.max = 200))
+F3_irt <- grm(select(items,item11:item15), constrained = FALSE, Hessian = TRUE, control = list(iter.max = 200))
+
+# Extract the thresholds
+thresh_discr_F1 <- coef(F1_irt, simplify = TRUE)
+thresh_F1 <- thresh_discr_F1[, c("Extrmt1", "Extrmt2")]
+thresh_discr_F2 <- coef(F2_irt, simplify = TRUE)
+thresh_F2 <- thresh_discr_F2[, c("Extrmt1", "Extrmt2")]
+thresh_discr_F3 <- coef(F3_irt, simplify = TRUE)
+thresh_F3 <- thresh_discr_F3[, c("Extrmt1", "Extrmt2")]
+
+irt_thresh <- data.frame(rbind(thresh_F1, thresh_F2, thresh_F3))
+irt_thresh$item <- row.names(irt_thresh)
+irt_thresh$model <- "irt_GRM"
+
+# Obtain threshold estimates from CFA
+cfa_thresh <- parameterEstimates(fit) %>%
+  filter(op %in% "|") %>%
+  select(lhs, rhs, est) %>%
+  pivot_wider(names_from = rhs, values_from = est) %>%
+  rename(item = lhs, Extrmt1 = t1, Extrmt2 = t2)
+cfa_thresh$model <- "cat_CFA"
+
+# Now let's combine the two to plot
+rbind(irt_thresh, cfa_thresh) %>%
+  mutate(item = rep(1:15, 2),
+         item = factor(item)) %>%
+  pivot_longer(cols = c(Extrmt1, Extrmt2), names_to = "threshold_type", values_to = "value") %>%
+  ggplot(aes(x = item, y = value, shape = threshold_type, color = model)) +
+  geom_point(size = 2.5) +
+  #facet_grid(threshold_type ~ ., scales = "free_y") +
+  theme_linedraw()
+
+
+# Comparing theta values
+theta_scores_CFA <- data.frame(lavPredict(fit, type = "lv", method = "EBM"))
+theta_scores_CFA$model <- "cat_CFA"
+
+# irt theta values
+theta_scores_GRM <- data.frame(
+F1 = factor.scores(F1_irt, resp.patterns = select(items, item1:item5), method = "EAP")$score.dat$z1,
+F2 = factor.scores(F2_irt, resp.patterns = select(items, item6:item10), method = "EAP")$score.dat$z1,
+F3 = factor.scores(F2_irt, resp.patterns = select(items, item11:item15), method = "EAP")$score.dat$z1
+)
+theta_scores_GRM$model <- "irt_GRM" 
+
+# Bind them together to plot
+rbind(theta_scores_CFA, theta_scores_GRM) %>%
+  pivot_longer(-model,
+               names_to = "Factor",
+               values_to = "Theta_values") %>%
+  ggplot(aes(x = Theta_values)) +
+  geom_histogram() +
+  facet_grid(model~Factor) +
+  theme_linedraw()
+
+```
+
+| Estimated Threshold Comparisons Between CFA and IRT Models | Comparing Theta Values Between Models |
+|------------------------------------------------------------|---------------------------------------|
+| ![Screenshot 2025-04-30 at 5 02 49 AM](https://github.com/user-attachments/assets/62bf6743-c1bf-49a9-ba9a-f0b7a88da6a4) | ![Screenshot 2025-04-30 at 5 17 19 AM](https://github.com/user-attachments/assets/eb96c8c3-b820-4ca3-a8a1-c4bf6f61a02a) | 
