@@ -58,6 +58,10 @@ Below are descriptions of different statistical approaches and the code for them
 
 - Information related to obtaining the slopes of continuous v factor interactions in R [Estimated Marginal Means of Linear Trends in R](https://github.com/Private-Projects237/Statistics/wiki/Estimated-Marginal-Means-of-Linear-Trends-in-R)
 
+
+## Mediation Analysis
+- This will be an introduction into mediation analysis using examples inspired by the stress, testosterone, and cognition meta [Introduction into Mediation Analysis](https://github.com/Private-Projects237/Statistics/wiki/Introduction-into-Mediation-Analysis)
+
 ## Meta-Analysis
 
 - Here we will be describing meta-analysis in accordance to 'Doing Meta-Analysis in R: A Hands on Guide' [Meta Analysis in R](https://github.com/Private-Projects237/Statistics/wiki/Meta-Analysis-in-R)
