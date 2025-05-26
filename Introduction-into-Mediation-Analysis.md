@@ -23,14 +23,14 @@ To fully understand what is going on in this analysis, we must also look how the
 
 There are essentially three equations that we care about + the product of the indirect effect. 
 
-**Pathway c**
+**Pathway c** (unadjusted slope)
 
 ```math
 
 Cognition = \beta_{0} + \beta_{c} \times Stress + \epsilon
 
 ```
-**Pathway a**
+**Pathway a** (unadjusted slope_
 
 ```math
 
@@ -38,7 +38,7 @@ Testosterone = \beta_{0} + \beta_{a} \times Stress + \epsilon
 
 ```
 
-**Pathway b and c'**
+**Pathway b and c'** (adjusted slopes)
 ```math
 
 Cognition = \beta_{0} + \beta_{c'} \times Stress + \beta_{b} \times Testosterone + \epsilon
