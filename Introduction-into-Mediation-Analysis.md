@@ -30,7 +30,7 @@ There are essentially three equations that we care about + the product of the in
 Cognition = \beta_{0} + \beta_{c} \times Stress + \epsilon
 
 ```
-**Pathway a** (unadjusted slope_
+**Pathway a** (unadjusted slope)
 
 ```math
 
@@ -67,7 +67,71 @@ data_full <- data.frame(stress = stress1, testosterone = testosterone1, cognitio
 |--------------|
 | <img width="351" alt="Screenshot 2025-05-25 at 7 50 18 PM" src="https://github.com/user-attachments/assets/09c3c561-7d63-4f28-8ec4-d65bd7b6a2e7" /> |
 
-- We see that there are three variables: stress, testosterone, and cognition. Stress is a categorical variable, specifically it is dichotomous meaning that it contains only two possible values (no_stress and stress). Additionally we see that there are 50 observations for no_stress and 50 observations for stress- therefore our dataset has 100 observations! Next we see that testosterone and cognition are continuous variables, we can see their means for both along with the min and max values.
+- We see that there are three variables: **stress**, **testosterone**, and **cognition**. Stress is a categorical variable, specifically it is dichotomous meaning that it contains only two possible values (no_stress and stress). Additionally we see that there are 50 observations for no_stress and 50 observations for stress- therefore our dataset has 100 observations! Next we see that testosterone and cognition are continuous variables, we can see their means along with their min and max values.
 
+
+```
+# Let's look at the full effect (pathway c), which is Y regressed on X
+data_full %>%
+  ggplot(aes(x = stress, y = cognition)) +
+  geom_violin() +
+  geom_jitter(width = .2) +
+  theme_classic() +
+  labs(title = "Effect of the Predictor (Stress) on the Outcome (Cognition)\npathway = c (full effect)") + 
+  theme(plot.title = element_text(hjust = 0.5, size = 16), 
+        axis.title = element_text(size = 14),              
+        axis.text = element_text(size = 12))      
+
+# We have pathway a, which is M regressed on X
+data_full %>%
+  ggplot(aes(x = stress, y = testosterone)) +
+  geom_violin() +
+  geom_jitter(width = .2) +
+  theme_classic() +
+  labs(title = "Effect of the Predictor (Stress) on the Moderator (Testosterone)\npathway = a") +
+  theme(plot.title = element_text(hjust = 0.5, size = 16), 
+        axis.title = element_text(size = 14),              
+        axis.text = element_text(size = 12))      
+
+# We have pathway b, which is Y regressed on M 
+data_full %>%
+  ggplot(aes(x = testosterone, y = cognition)) +
+  geom_jitter(width = .2) +
+  theme_classic() +
+  labs(title = "Effect of the Mediator (Testosterone) on the Outcome (Cognition)\npathway = b (disclaimer this is inaccurate because it shows unadjusted relationship)") +
+  theme(plot.title = element_text(hjust = 0.5, size = 16), 
+        axis.title = element_text(size = 14),              
+        axis.text = element_text(size = 12))  
+```
+
+| Pathway c | Pathway a | Pathway b (sorta) |
+|-----------|-----------|-------------------|
+| <img width="830" alt="Screenshot 2025-05-25 at 9 10 29 PM" src="https://github.com/user-attachments/assets/2545c5b1-b6cb-4c19-b9cf-19832e49819e" /> | <img width="830" alt="Screenshot 2025-05-25 at 9 11 07 PM" src="https://github.com/user-attachments/assets/88f9382e-72c2-4d25-b1fe-7465e0b79fa4" /> | <img width="849" alt="Screenshot 2025-05-25 at 9 19 38 PM" src="https://github.com/user-attachments/assets/f613c8fa-9ddf-4349-85a9-adf443706fd3" /> |
+
+- **Pathway c**: Here we see the relationship between stress and cognition. According to the graph, we can see that the introduction of a stressor results in lower cognitive performance. 
+- **Pathway a**: Here we see the relationship between stress and testosterone. According to the graph, we can see that introducing a stressor results in lower testosterone.
+- **Pathway b (kinda)**: Here we are seeing the **full relationship** between testosterone and cognition. We see that there is a positive relationship between the two, indicating that higher testosterone is associated with higher cognitive performance. However, pathway b in reality is an adjusted relationship, so to fully see it we would need to run the model first!
+
+### Generating The Estimates (Three Regression Approach)
+As mentioned in the *Understanding Mediation Through Equations* section, the slopes that we are interested in calculating can be obtained from three regressions, two of them simple regressions and one multiple regression. These regressions will produce all four pathways that we need (a,b,c,c') and we can multiply a and b to obtain the **indirect effect**, which tells us if there is mediation or not. Below we will **run three models** to demonstrate this:
+
+```
+path_c_mod <- lm(cognition ~ stress, data = data_full) # Path c 
+path_a_mod <- lm(testosterone ~ stress, data = data_full)  # Path a
+path_b_cprime_mod <- lm(cognition ~ testosterone + stress, data = data_full)  # Paths b and c'
+```
+| path_c_mod summary | path_a_mod summary | path_b_cprime_mod summary |
+|--------------------|--------------------|---------------------------|
+| <img width="465" alt="Screenshot 2025-05-25 at 10 19 12 PM" src="https://github.com/user-attachments/assets/72931e94-04d7-4767-830b-daa9a194fae9" /> | <img width="465" alt="Screenshot 2025-05-25 at 10 19 28 PM" src="https://github.com/user-attachments/assets/c576d4b1-584e-4ea9-8806-0d0c0e506b95" /> | <img width="490" alt="Screenshot 2025-05-25 at 10 19 46 PM" src="https://github.com/user-attachments/assets/7b09f713-d828-4b3d-a414-da85423a6d4f" /> |
+
+- **Model 1**: Here we see the slope (unadjusted) that predicts cognition from stress. The estimate for `(Intercept)` means that the mean of cognition for the no stress group is 118.903. The estimate for `stressstress` represents the effect, or the difference in group means between 'no stress' and 'stress levels'. Thus, we can interpret this as introducing stress is expected to reduce cognitive performance by a score of 7.976 (pathway c = - 7.976). 
+- **Model 2**: Here we see the slope (unadjusted) that predicts testosterone from stress. The estimate for `(Intercept)` means that the mean of testosterone for the no stress group is 501.720. The estimate for `stressstress` represents the effect, or the difference in group means between 'no stress' and 'stress levels'. Thus, we can interpret this as introducing stress is expected to reduce testosterone by 94.400 (pathway a = - 94.400).
+- **Model 3**: Here we have two slopes (adjusted), one that predicts cognition from stress while controlling for the effects of testosterone, and the other predicting cognition from testosterone while controlling for the effects of stress. The estimate for `(Intercept)` represents the expected mean cognitive performance for someone in the no stress group that has no testosterone. The estimate for `stressstress` represents the effect, or the difference in group means between 'no stress' and 'stress levels'. The estimate for `testosterone` represents the expected change in cognition for a one unit increase in testosterone. Therefore, we see that the **direct effect** of stress on cognition is 0.87216 (pathway c'), which is **not significant** and that the effect of testosterone after controlling for stress predicts an improved in cognitive performance by 0.09374 (pathway b) for a one unit increase in testosterone (significant).  
+
+### Is there Mediation?
+From the three models above, we can compare the **direct** and **indirect effects** to see if there is mediation. The direct effect is available in the 3rd model, which is a non-significant 0.87216. The indirect effect can be calculated from the 2nd and 3rd model ($` a \times b = -94.400 \times 0.09374 = -8.8491`$). We don't know if this indirect effect is significant, but since pathway a and pathway b both are, then we can be pretty confident that it is. Therefore, yes there is mediation in this model, specifically there is **full mediation** since the indirect effect is basically explaining away all of the variance in cognition, while the direct effect is explaining none (not significant slope).
+
+### A Better Approach?
+  
 
 
