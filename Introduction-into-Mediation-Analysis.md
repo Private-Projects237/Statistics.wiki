@@ -17,4 +17,24 @@ What is the point of all of this? Essentially, we want to compare the effect of 
 |------------------------------------------------------------|
 | ![Screenshot 2025-05-25 at 6 48 10 PM](https://github.com/user-attachments/assets/05d6a606-79cf-4cde-9eb4-87c9a1e4503f) |
 
+## Part 1: Full Mediation
+We will start by first creating a dataset in R that will represent a full mediation. Let's start by writing out the code that creates this dataset.
+```
+n <- 100
+stress1 <- factor(rep(c("no_stress", "stress"), each = n/2))
+stress_dummy1 <- as.numeric(stress1) - 1  # Dummy: no_stress=0, stress=1
+testosterone1 <- 500 - 100 * stress_dummy1 + rnorm(n, sd = 50)  # Strong path a: stress reduces testosterone by 100 ng/dL
+cognition1 <- 70 + 0.1 * testosterone1 + rnorm(n, sd = 5)  # Strong path b, no c'
+data_full <- data.frame(stress = stress1, testosterone = testosterone1, cognition = cognition1)
+```
+| Data Summary |
+|--------------|
+| <img width="351" alt="Screenshot 2025-05-25 at 7 50 18 PM" src="https://github.com/user-attachments/assets/09c3c561-7d63-4f28-8ec4-d65bd7b6a2e7" /> |
+
+- We see that there are three variables: stress, testosterone, and cognition. Stress is a categorical variable, specifically it is dichotomous meaning that it contains only two possible values (no_stress and stress). Additionally we see that there are 50 observations for no_stress and 50 observations for stress- therefore our dataset has 100 observations! Next we see that testosterone and cognition are continuous variables, we can see their means for both along with the min and max values.
+
+```
+
+```
+
 
