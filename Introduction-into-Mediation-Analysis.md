@@ -128,10 +128,33 @@ path_b_cprime_mod <- lm(cognition ~ testosterone + stress, data = data_full)  # 
 - **Model 2**: Here we see the slope (unadjusted) that predicts testosterone from stress. The estimate for `(Intercept)` means that the mean of testosterone for the no stress group is 501.720. The estimate for `stressstress` represents the effect, or the difference in group means between 'no stress' and 'stress levels'. Thus, we can interpret this as introducing stress is expected to reduce testosterone by 94.400 (pathway a = - 94.400).
 - **Model 3**: Here we have two slopes (adjusted), one that predicts cognition from stress while controlling for the effects of testosterone, and the other predicting cognition from testosterone while controlling for the effects of stress. The estimate for `(Intercept)` represents the expected mean cognitive performance for someone in the no stress group that has no testosterone. The estimate for `stressstress` represents the effect, or the difference in group means between 'no stress' and 'stress levels'. The estimate for `testosterone` represents the expected change in cognition for a one unit increase in testosterone. Therefore, we see that the **direct effect** of stress on cognition is 0.87216 (pathway c'), which is **not significant** and that the effect of testosterone after controlling for stress predicts an improved in cognitive performance by 0.09374 (pathway b) for a one unit increase in testosterone (significant).  
 
+**Takeaway**:
+- **Pathway a x b**: -8.8491
+- **Pathway c'**: 0.8722
+- **Pathway c**: -7.976
+- **Pathway a**: -94.400
+- **Pathway b**: 0.0937
+
+
 ### Is there Mediation?
 From the three models above, we can compare the **direct** and **indirect effects** to see if there is mediation. The direct effect is available in the 3rd model, which is a non-significant 0.87216. The indirect effect can be calculated from the 2nd and 3rd model ($` a \times b = -94.400 \times 0.09374 = -8.8491`$). We don't know if this indirect effect is significant, but since pathway a and pathway b both are, then we can be pretty confident that it is. Therefore, yes there is mediation in this model, specifically there is **full mediation** since the indirect effect is basically explaining away all of the variance in cognition, while the direct effect is explaining none (not significant slope).
 
-### A Better Approach?
-  
+### A Better Approach? (Bootstrapping with replacement)
+Essentially what we have done so far is solid, but there are a couple of limitations. As mentioned, the three regression approach while getting at the heart of mediation is not able to inform us whether the indirect effect is overall significant or not. We can use additional functions (**Sobel test**) to help us determine this but that leads to another problem, and that's that most of the time the distribution of this interaction is **not normally distributed**. This causes issues because statistics relies on having data being normally distributed to use equations that estimate standard errors and confidence intervals correctly, which then informs us how reliable our estimates are and whether they are **truly significant**. So another approach instead is to use **bootstrapping with replacement**.
+
+**Bootstrapping with replacement**: The concept is pretty straightforward- we take the our original dataset, the one with 100 observations and then we basically pick observations one by one at random until we have a new dataset that also contains 100 observations. The 'with replacement' part means that when we pick an observation at random, that the same observation becomes available again to be picked in the next observation selection. Therefore, this new dataset (**bootstrap sample**) can have duplicate observations form the original dataset and lack observations that were present in the original dataset. This process is repeated 1,000 times, creating 1000 bootstrap samples. Then for each sample, we run a mediation analysis, which will produce 1,000 slopes for pathway a,b, and c'. But more importantly, we care about multiplying all the a's with the b's to produce 1,000  $`a \times b`$ estimates. Since now we have 1,000 of them, essentially we can create a histogram that will represent an **empirical distribution**. We can use this information to literally calculate reliable and robust confidence intervals by noting the $`a \times b`$ estimate that makes up the 2.5% and 9.5% percentile of the distribution (this is known as the **percentile method**). With this confidence interval, we can know whether the indirect effect is significant because of the confidence interval, if the confidence interval contains the value 0 then it is **not significant**. However, if 0 is not within the confidence interval then the indirect effect is **significant**.
+ 
+We can run this in r using the `mediate()` function from the mediate package. To run we need to input the name of the model that calculates pathway a followed by the name of the model that calculates b + c'.
+
+```
+med_analysis1 <- mediate(path_a_mod, path_b_cprime_mod, treat = "stress", mediator = "testosterone", boot = TRUE, sims = 1000)
+print(summary(med_analysis1))
+```
+
+| Takeaway from Three Regression Approach | Mediation Output from Bootstrapping w Replacement |
+|-----------------------------------------|---------------------------------------------------|
+| <img width="265" alt="Screenshot 2025-05-26 at 10 32 40 AM" src="https://github.com/user-attachments/assets/86714fac-cd8e-488c-a9ed-a2b160503adc" /> |  <img width="528" alt="Screenshot 2025-05-26 at 10 31 16 AM" src="https://github.com/user-attachments/assets/ce3f7bfd-23de-45b3-b024-49e6952b2528" /> |
+
+
 
 
