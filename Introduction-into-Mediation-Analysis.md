@@ -53,7 +53,7 @@ Cognition = \beta_{0} + \beta_{c'} \times Stress + \beta_{b} \times Testosterone
 ```
 
 
-## Part 1: Full Mediation
+# Part 1: Full Mediation
 We will start by first creating a dataset in R that will represent a full mediation. Let's start by writing out the code that creates this dataset.
 ```
 n <- 100
@@ -183,4 +183,5 @@ Why is our mediation proportion larger than 1? The explanation boils down to two
 
 Essentially, the take home message from this mediation proportion value is that we can ignore but basically it is telling us that the mediation effect in this model is extremely strong, which is good because this dataset was devised to showcase that! 
 
-
+# Part 2: Partial Mediation
+The full mediation section was very detailed on purpose. Starting with these next sections there will not be as much detail to reduce on redundancy- but in this case we will be copying the same code as above but in a dataset that was created to produce a partial mediation output from the model. 
