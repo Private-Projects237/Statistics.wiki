@@ -129,11 +129,11 @@ path_b_cprime_mod <- lm(cognition ~ testosterone + stress, data = data_full)  # 
 - **Model 3**: Here we have two slopes (adjusted), one that predicts cognition from stress while controlling for the effects of testosterone, and the other predicting cognition from testosterone while controlling for the effects of stress. The estimate for `(Intercept)` represents the expected mean cognitive performance for someone in the no stress group that has no testosterone. The estimate for `stressstress` represents the effect, or the difference in group means between 'no stress' and 'stress levels'. The estimate for `testosterone` represents the expected change in cognition for a one unit increase in testosterone. Therefore, we see that the **direct effect** of stress on cognition is 0.87216 (pathway c'), which is **not significant** and that the effect of testosterone after controlling for stress predicts an improved in cognitive performance by 0.09374 (pathway b) for a one unit increase in testosterone (significant).  
 
 **Takeaway**:
-- **Pathway a x b**: -8.8491
-- **Pathway c'**: 0.8722
-- **Pathway c**: -7.976
-- **Pathway a**: -94.400
-- **Pathway b**: 0.0937
+- **Pathway a x b**: -8.8491 (p = unknown)
+- **Pathway c'**: 0.8722 (p = not significant)
+- **Pathway c**: -7.976 (p = significant)
+- **Pathway a**: -94.400 (p = significant)
+- **Pathway b**: 0.0937 (p = significant)
 
 
 ### Is there Mediation?
@@ -153,8 +153,34 @@ print(summary(med_analysis1))
 
 | Takeaway from Three Regression Approach | Mediation Output from Bootstrapping w Replacement |
 |-----------------------------------------|---------------------------------------------------|
-| <img width="265" alt="Screenshot 2025-05-26 at 10 32 40 AM" src="https://github.com/user-attachments/assets/86714fac-cd8e-488c-a9ed-a2b160503adc" /> |  <img width="528" alt="Screenshot 2025-05-26 at 10 31 16 AM" src="https://github.com/user-attachments/assets/ce3f7bfd-23de-45b3-b024-49e6952b2528" /> |
+| <img width="338" alt="Screenshot 2025-05-26 at 10 40 23 AM" src="https://github.com/user-attachments/assets/d0c6629d-bd8f-45ef-b5cd-08ec3bb276ec" /> |  <img width="528" alt="Screenshot 2025-05-26 at 10 31 16 AM" src="https://github.com/user-attachments/assets/ce3f7bfd-23de-45b3-b024-49e6952b2528" /> |
 
+- **ACME**: Average Causal Mediation Effect (a x b; indirect effect)
+- **ADE**: Average Direct Effect (c')
+- **Total Effect**: c = c' + a x b
+- **Prop. Mediated**: Proportion of total effect mediated
 
+Now there is something interesting to address in the output of the bootstrapped mediation output, and that is the Prop. Mediated Estimate. This value is calculated by the following formula:
+
+```math
+
+Prop. Mediated = \frac{ACME}{Total \ Effect} = \frac{a \times b}{c' + a \times b}
+
+```
+So in our case, it would look like this
+
+```math
+
+Prop. Mediated = \frac{-8.849}{-7.976} = 1.109
+
+```
+
+Now this should raise an alarm because when we report a proportion, the value should be between 0-1, where 0 indicates 0% of something being explained and 1 indicates 100% of something being explained. Thus in our results, we have 111% of something being explained, which is not possible, so what exactly is going on? 
+
+Well first let's establish exactly what this proportion is, which is essentially a value indicating the percentage of the variance from cognition explained by stress that is shared with the mediator. Thus if the value is 1, which means 100%, then that means 100% of the variance of cognition that can be explained by stress, is also fully explained through the mediator! Thus the mediation explained everything and this is a true mediator/this is **full mediation**.
+
+Why is our mediation proportion larger than 1? The explanation boils down to two things, the first is that we have **opposite signs of direct and indirect effects** and the other is due to the **suppression effect**. Starting with the former, this is just a consequence of algebra when working with already calculated estimates. For our data, our model produced an indirect effect estimate that was negative (-8.849) and a direct effect estimate that was positive (0.872). These estimates were calculated because they best represent the data- the consequence is that when we add them to produce the total effect (-8.849 + 0.872 = -7.977), this sum when divided from the direct effect will produce a value greater than 1. So now then, since the algebra is correct the question is why are the estimates being produced weirdly like this that the algebra gives us a mediation proportion greater than 1, and that is due to the suppression effect. What is happening with our data is that our mediator is just very very strong AND it happens to be negatively related with our outcome, so by estimating the mediator as -8.849, to keep the original math the same as the relationship between stress and cognition to be -7.977, this full effect has to be basically weakened to 0, but then even that is not enough, and it has to be forced to be a positive non-significant value. 
+
+Essentially, the take home message from this mediation proportion value is that we can ignore but basically it is telling us that the mediation effect in this model is extremely strong, which is good because this dataset was devised to showcase that! 
 
 
