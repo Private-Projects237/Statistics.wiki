@@ -75,6 +75,10 @@ Below are descriptions of different statistical approaches and the code for them
 - Intro into linear mixed effects models [GLMM Intro into Linear Mixed Effects Models](https://github.com/Private-Projects237/Statistics/wiki/GLMM-Intro-into-Linear-Mixed-Effects-Models)
 - Intro into generalized linear mixed effects models [Intro into Generalized Linear Mixed Effects Models GLMM](https://github.com/Private-Projects237/Statistics/wiki/Intro-into-Generalized-Linear-Mixed-Effects-Models-GLMM)
 
+## Power Analyses
+- Introduction to doing a power analysis on linear mixed-effects models: [Introduction into Power Analysis for Linear Mixed-Effects Models](https://github.com/Private-Projects237/Statistics/wiki/Introduction-into-Power-Analysis-for-Linear-Mixed%E2%80%90Effects-Models)
+
+
 ## Confirmatory Factor Analysis (CFA)
 - Introduction into Confirmatory Factor Analysis using Lavaan: [Confirmatory Factor Analysis with Lavaan](https://github.com/Private-Projects237/Statistics/wiki/Confirmatory-Factor-Analysis-with-Lavaan)
 
