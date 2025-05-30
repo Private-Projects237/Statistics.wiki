@@ -178,6 +178,65 @@ t_to_eta2(5.703, 190.6984)
 |------------------------------------------|
 | <img width="343" alt="Screenshot 2025-05-29 at 8 18 16 PM" src="https://github.com/user-attachments/assets/5b9a1986-ba04-45ae-aa7f-5da4e265d7b7" /> |
 
-###
+## Calculating Power for the Fixed Effects
+It is always good to know whether we have enough power in our data to be able to detect an effect. Power analysis for linear mixed-effects models are also tricky, and it is typically done through data simulation. This is how it works, we basically use the `powerSim()` function in R from the `simr` package, and we can provide it the model that we used for it to calculate the power of a single fixed effect. We use the argument "t" to tell the function that we want to simulate t-tests. This make sense since this is what our model computed (a dichotomous variable produces a t-test same with a continuous variable). 
+
+```
+# Power Analysis for the fixed effects
+# Power for ddDD
+power_dd <- powerSim(m1, test = fixed("ddDD", "t"), nsim = 1000)
+print(power_dd)
+
+# Power for age
+power_age <- powerSim(m1, test = fixed("age", "t"), nsim = 1000)
+print(power_age)
+```
+
+| Power Analysis for DD | Power Analysis for Age |
+|-----------------------|------------------------|
+| <img width="513" alt="Screenshot 2025-05-29 at 8 39 04 PM" src="https://github.com/user-attachments/assets/9c897ef2-0cc2-44eb-a0a6-0dfa94aec2bf" /> |  <img width="513" alt="Screenshot 2025-05-29 at 8 39 21 PM" src="https://github.com/user-attachments/assets/516f68c4-de84-4052-b39a-3386d01622d4" /> |
+
+What these outputs indicate is that we have more than enough power in our model to detect an effect when looking to find our unstandardized beta coefficients as significant. Really what these functions are doing is generating 1000 models, this is what we specified by having 'nsim = 1000', and from those 1000 models, how many times was the effect of dd or age respectively produce a significant result. The proportion of models that did produce a significant result is power! In our case sufficient power is when this proportion reaches .80, which in our case it has! Thus our model is sufficiently powered to detect our two fixed effects.
+
+## Calculating Sample Size Needed to Detect .80 Power
+In the real world we will likely come across data that due to the small sample size or maybe small effect size will be underpowered. We would expect this for example when analyzing data preliminary while data collection is on going. Therefore, it is important to note how this aspect works. First, we need to address that the data we simulated is extremely over powered due to the large sample size. Therefore, we will start by subsetting the data, rerunning the model, and hopefully finding that our predictors are under powered.
+
+We start by selecting 15 households at random, thus this will decrease our sample size from 200 down to 30. 
+```
+small_fam_id <- sample(dat$fam_id, 15, replace = F)
+small_dat <- filter(dat, fam_id %in% small_fam_id)
+nrow(small_dat)
+```
+
+Next we re-run the mixed effects model
+```
+# Run the second model
+m2 <- lmer(score ~ dd + age + (1 | fam_id), data = small_dat)
+summary(m2)
+```
+| Model Output |
+|--------------|
+| <img width="645" alt="Screenshot 2025-05-29 at 10 14 39 PM" src="https://github.com/user-attachments/assets/86343bbf-e7ed-4b04-a1c9-c2fe759f83a3" /> |
+
+We see that this had a pretty big effect on our estimates, changing their values much more drastically and making both of our predictors **not significant**. The reason why our estimates changed is a direct result of **sampling error**, based on how we picked a small subset of the data, and that the subset of the data ensured that both children from each family ID were present.
+
+Anyway, ignoring that since it does not matter, we can now inspect the power for each of the predictors in the model like we have before.
+```
+# Estimate the power of each predictor
+power_dd_small <- powerSim(m2, test = fixed("ddDD", "t"), nsim = 100)
+print(power_dd_small)
+
+power_age_small <- powerSim(m2, test = fixed("age", "t"), nsim = 100)
+print(power_age_small)
+```
+
+| Power Analysis for DD | Power Analysis for Age |
+|-----------------------|------------------------|
+| <img width="544" alt="Screenshot 2025-05-29 at 10 16 03 PM" src="https://github.com/user-attachments/assets/184ebd3e-5d69-42ce-819a-7ec1d242b613" />|  <img width="539" alt="Screenshot 2025-05-29 at 10 16 23 PM" src="https://github.com/user-attachments/assets/5c08b364-a240-47a2-986d-92c7a0e608c2" /> |
+
+We see now that both of our predictors are extremely underpowered. Therefore, this gives us a good opportunity to simulate data to calculate what sample size is needed to have sufficient power. We will do this by using the function `powerCurve()`, which runs power simulations over a range of samples. Now this does **not** apply to the number of observations, but instead to the number of clusters in our data. Therefore, right now our sample of 30 children is really more like a sample of 15 households, and we can see how power for our predictors changes by simulation models that have a much larger household number, while keeping the same structure of our model (fixed and random effects).
+```
+```
+
 
 
