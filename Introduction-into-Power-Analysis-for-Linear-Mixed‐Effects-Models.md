@@ -50,7 +50,7 @@ u_{0j} \sim N(0, \tau^2)
 ```math
 r_{ij} \sim N(0, \sigma^2)
 ```
-Notice that we are not placing any coefficients in front of the **random effect** portion of the model- that's because it would not make sense to do so. These are just variables that capture differences between the influence of cluster *j* from the grand mean 50 and the error for child *i*, which is the deviation of the observed value from the predicted value. Instead, we describe the characteristics of these variables by how much variation there is, with the variance of the cluster effect being $`tau^2 = 3^2`$ and the variance of the residual being $`\sigma^2 = 5^2`$ (except when we create this we will be using the standard deviation). Therefore, the strength of the random effects is determined by the variances we choose for them. 
+Notice that we are not placing any coefficients in front of the **random effect** portion of the model- that's because it would not make sense to do so. These are just variables that capture differences between the influence of cluster *j* from the grand mean 50 and the error for child *i*, which is the deviation of the observed value from the predicted value. Instead, we describe the characteristics of these variables by how much variation there is, with the variance of the cluster effect being $`tau^2 = 5^2`$ and the variance of the residual being $`\sigma^2 = 5^2`$ (except when we create this we will be using the standard deviation). Therefore, the strength of the random effects is determined by the variances we choose for them. 
 
 
 ### Generating the Data in R 
@@ -60,9 +60,11 @@ Below we will be generating data that should produce the estimates of this model
 ```
 # Load in packages
 library(lme4)
+library(lmerTest)
 library(simr)
 library(dplyr)
 
+# Set seed 
 set.seed(123)
 
 # Parameters
@@ -85,7 +87,7 @@ beta_dd <- -2   # The effect of dd = 1, aka having DD
 beta_age <- 0.5  # The effect of age (expected increase in the outcome by a one unit increase in age)
 
 # Random intercepts for family (distribution)
-sd_fam <- 3 # family‐level SD- how influential it is
+sd_fam <- 5 # family‐level SD- how influential it is
 u_fam <- rnorm(n = n_families, mean = 0, sd = sd_fam)
 rand_int <- u_fam[fam_id] # Make sure each child within a family has the same family effect (aka effect of j)
 
@@ -132,17 +134,34 @@ ggplot(dat, aes(x = fam_id, y = score)) +
 
 | Effect of DD Status (Fixed Effect) | Effect of Age (Fixed Effect) | Effect of HouseHold (Ordered; Random Effect) |
 |------------------------------------|------------------------------|----------------------------------------------|
-| <img width="630" alt="Screenshot 2025-05-29 at 6 58 09 PM" src="https://github.com/user-attachments/assets/dca5b103-3e7e-4d72-88c2-6317cae559c1" /> |  <img width="630" alt="Screenshot 2025-05-29 at 6 58 39 PM" src="https://github.com/user-attachments/assets/11206c94-5b9b-4a58-adf1-f3b37105f343" /> | <img width="603" alt="Screenshot 2025-05-29 at 7 07 05 PM" src="https://github.com/user-attachments/assets/e4da216b-c595-4c26-964b-018687632d7c" />|
+| <img width="630" alt="Screenshot 2025-05-29 at 6 58 09 PM" src="https://github.com/user-attachments/assets/dca5b103-3e7e-4d72-88c2-6317cae559c1" /> |  <img width="630" alt="Screenshot 2025-05-29 at 6 58 39 PM" src="https://github.com/user-attachments/assets/11206c94-5b9b-4a58-adf1-f3b37105f343" /> | <img width="777" alt="Screenshot 2025-05-29 at 11 21 13 PM" src="https://github.com/user-attachments/assets/9311036b-0b53-4317-a4dd-4087fbb421c8" />|
+
 
 
 - **Plot 1**: Here we can see the clear effect of DD status. We specified the model so that being DD would produce a mean difference of -2 compared to noDD. When comparing the box plots between groups, we see that the mean of DD looks lower than that of noDD as expected.
 - **Plot 2**: Here we see the relationship between age (continuous) and score (continuous). Putting a line of best fit on the scatter plot shows that there is a positive relationship between the two, which matches with the coefficient that we specified for the effect of age on the outcome.
-- **Plot 3**: This plot here is showing us that when looking at average performance by households, that there are major differences! Notice one household has an average performance of ~46 while another an average performance of ~64. 
+- **Plot 3**: This plot here is showing us that when looking at average performance by households, that there are major differences! Notice one household has an average performance of ~40 while another an average performance of ~70. 
 
 **Note**: All three plots above are showing us the **unadjusted** relationships between a predictor and the outcome. Visualizing these plots after running the model will be different because now the relationship between a predictor and the outcome will be controlled for by the effects of the other predictors and random effects in the model.
 
 ### Running the model
 Now that we fully understand what is going on in our data, we can run our model to see if the estimates from the output match out expectations.
+
+First we will run an empty model, where only the random effects are present. This model informs us of the **intraclass correlation coefficient (ICC)**, which informs essentially is a proportion telling us how much variance is explained by the cluster level. To calculate this by hand we take the variance of group level and divide it by the sum of the variance of the group level with the variance of the individual level.
+
+```
+# run an empty model
+m0 <- lmer(score ~ (1 | fam_id), data = dat)
+performance::icc(m0)
+summary(m0)
+```
+| Empty Model Ouput |
+|-------------------|
+| <img width="641" alt="Screenshot 2025-05-29 at 11 25 17 PM" src="https://github.com/user-attachments/assets/c78c234a-6bf9-4be4-b0da-6f4f2fe708fb" /> |
+
+Here we see the output of the empty model. We can tell that it is empty because there are no predictors in the model, therefore the only fixed effect present is the y-intercept. We can take the variance of the group level (13.92) and the individual level (38.38) and use that to calculate the ICC = 13.92 / (38.38 + 13.92) = 0.266. Notice this value matches that of the `icc()` function. 
+
+Next we can run the full model with our predictors of interest. 
 
 ```
 m1 <- lmer(score ~ dd + age + (1 | fam_id), data = dat)
@@ -151,15 +170,16 @@ summary(m1)
 
 | Model Output |
 |--------------|
-| <img width="640" alt="Screenshot 2025-05-29 at 7 15 12 PM" src="https://github.com/user-attachments/assets/6988d809-927f-4670-b9f7-b43ac6050d3a" /> |
+| <img width="641" alt="Screenshot 2025-05-29 at 11 27 56 PM" src="https://github.com/user-attachments/assets/4c163b79-4b75-4dc1-a228-c6c8627d2dfb" /> |
+
 
 | Model Parameter | Variable Type | What we specified | What was Estimated by the Model |
 |-----------------|---------------|-------------------|---------------------------------|
-| $`\gamma_{00}`$ | fixed effect | 50 | 49.3158 |
-| $`\beta_1x_{1ij}`$ | fixed effect | -2 | -2.8111 |
-| $`\beta^*_2x_{2ij}`$ | fixed effect | 0.5 | 0.5882 |
-| $`u_{0j}`$ | random effect | sd = 3 | 2.405  |
-| $`r_{ij}`$ | random effect | sd = 5 | 5.124 |
+| $`\gamma_{00}`$ | fixed effect | 50 | 48.7378  |
+| $`\beta_1x_{1ij}`$ | fixed effect | -2 | -2.7953 |
+| $`\beta^*_2x_{2ij}`$ | fixed effect | 0.5 | 0.6202 |
+| $`u_{0j}`$ | random effect | sd = 5 | 4.495  |
+| $`r_{ij}`$ | random effect | sd = 5 | 5.115 |
 
 Overall its not a perfect replication of what we specified, and it is not supposed to be! The values we got visually seem very close to what we specified, showing that our model works and that we created our data as intended!
 
@@ -170,13 +190,14 @@ An easy function we can use is the `t_to_eta2()` function, where it takes the in
 
 ```
 # Calculate effect size (limitation)
-t_to_eta2(-3.869, 97.4056)
-t_to_eta2(5.703, 190.6984)
+t_to_eta2(-3.853, 97.5455)
+t_to_eta2(5.462, 164.9347)
 ```
 
 | Partial Eta Squared of our Fixed Effects |
 |------------------------------------------|
-| <img width="343" alt="Screenshot 2025-05-29 at 8 18 16 PM" src="https://github.com/user-attachments/assets/5b9a1986-ba04-45ae-aa7f-5da4e265d7b7" /> |
+| <img width="348" alt="Screenshot 2025-05-29 at 11 29 55 PM" src="https://github.com/user-attachments/assets/5956cfa3-0d75-417e-bba8-23392fb7f4be" />|
+
 
 ## Calculating Power for the Fixed Effects
 It is always good to know whether we have enough power in our data to be able to detect an effect. Power analysis for linear mixed-effects models are also tricky, and it is typically done through data simulation. This is how it works, we basically use the `powerSim()` function in R from the `simr` package, and we can provide it the model that we used for it to calculate the power of a single fixed effect. We use the argument "t" to tell the function that we want to simulate t-tests. This make sense since this is what our model computed (a dichotomous variable produces a t-test same with a continuous variable). 
@@ -201,12 +222,15 @@ What these outputs indicate is that we have more than enough power in our model 
 ## Calculating Sample Size Needed to Detect .80 Power
 In the real world we will likely come across data that due to the small sample size or maybe small effect size will be underpowered. We would expect this for example when analyzing data preliminary while data collection is on going. Therefore, it is important to note how this aspect works. First, we need to address that the data we simulated is extremely over powered due to the large sample size. Therefore, we will start by subsetting the data, rerunning the model, and hopefully finding that our predictors are under powered.
 
-We start by selecting 15 households at random, thus this will decrease our sample size from 200 down to 30. 
+We start by selecting 20 households at random, thus this will decrease our sample size from 200 down to 40. 
 ```
-small_fam_id <- sample(dat$fam_id, 15, replace = F)
+# Subset the data to decrease our N (N = 40)
+new_cluster_n = 20
+small_fam_id <- sample(unique(dat$fam_id), new_cluster_n, replace = F)
 small_dat <- filter(dat, fam_id %in% small_fam_id)
 nrow(small_dat)
 ```
+[START HERE]
 
 Next we re-run the mixed effects model
 ```
@@ -234,7 +258,10 @@ print(power_age_small)
 |-----------------------|------------------------|
 | <img width="544" alt="Screenshot 2025-05-29 at 10 16 03 PM" src="https://github.com/user-attachments/assets/184ebd3e-5d69-42ce-819a-7ec1d242b613" />|  <img width="539" alt="Screenshot 2025-05-29 at 10 16 23 PM" src="https://github.com/user-attachments/assets/5c08b364-a240-47a2-986d-92c7a0e608c2" /> |
 
-We see now that both of our predictors are extremely underpowered. Therefore, this gives us a good opportunity to simulate data to calculate what sample size is needed to have sufficient power. We will do this by using the function `powerCurve()`, which runs power simulations over a range of samples. Now this does **not** apply to the number of observations, but instead to the number of clusters in our data. Therefore, right now our sample of 30 children is really more like a sample of 15 households, and we can see how power for our predictors changes by simulation models that have a much larger household number, while keeping the same structure of our model (fixed and random effects).
+We see now that both of our predictors are extremely underpowered. Therefore, this gives us a good opportunity to simulate data to calculate what sample size is needed to have sufficient power. We will do this by using the functions `extend()` and `powerCurve()`. These functions are kinda interesting. `extend()` basically increases the sample size for a model! So it does not generate a new dataset with more observations, but I think it modifies the model in a way that it simulates what the model would have looked life if generated from a larger sample, and we can specify what the sample size is. After this new object is created, we can use `powerCurve()` and what this function does is take this new model generated from a larger sample size, and then it runs the model on different sample sizes that we can specify using the 'breaks' argument. So a good idea would be to go up by a **cluster sample size** of 10, again this size is related to the cluster sample size not the observations in the data, and we run a model all the way to the max sample size provided for `extend()`.
+
+Below we generated the model with `extend()` to have a cluster sample size of 200 and then use `powerCurve` to calculate the power that we would have with the corresponding simulated cluster sample size. 
+
 ```
 ```
 
