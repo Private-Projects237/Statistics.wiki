@@ -4,6 +4,7 @@ The goal of this wikipage is to explain how to do power analysis for linear mixe
 ## A Quick Review in Linear Mixed-Effects Models Notation
 A quick review, linear mixed-effects models are used when we have data that is nested within some cluster that is **random**. This means that we have observations that are not fully independent of each other, aka there is some correlation present from this cluster that needs to be controlled for. Failing to do so will result in over inflated standard errors for the fixed effects (type 1 errors). We call this cluster **random** to differentiate it from a **fixed effect**. In the latter, we are interested in seeing the predictive power of a factor on the outcome. In the former, we are using this variable more to partition the variance of the outcome into a part related to the cluster influence and a part related to the individual. Therefore, being able to separate the variance from the outcome that is attributed to the individual vs context/environmental factors is important because then we can see what factors are predictive of either!
 
+
 An empty linear mixed-effects model takes on the following formula:
 ```math
 Y_{ij} = \gamma_{00} + u_{0j} + r_{ij}
@@ -230,7 +231,6 @@ small_fam_id <- sample(unique(dat$fam_id), new_cluster_n, replace = F)
 small_dat <- filter(dat, fam_id %in% small_fam_id)
 nrow(small_dat)
 ```
-[START HERE]
 
 Next we re-run the mixed effects model
 ```
@@ -240,30 +240,73 @@ summary(m2)
 ```
 | Model Output |
 |--------------|
-| <img width="645" alt="Screenshot 2025-05-29 at 10 14 39 PM" src="https://github.com/user-attachments/assets/86343bbf-e7ed-4b04-a1c9-c2fe759f83a3" /> |
+| <img width="629" alt="Screenshot 2025-05-30 at 2 09 12 AM" src="https://github.com/user-attachments/assets/5cc0c103-9302-421e-be4c-b6d6e1cb96d6" /> |
 
-We see that this had a pretty big effect on our estimates, changing their values much more drastically and making both of our predictors **not significant**. The reason why our estimates changed is a direct result of **sampling error**, based on how we picked a small subset of the data, and that the subset of the data ensured that both children from each family ID were present.
+We see that this had a pretty big effect on our estimates, changing their values much more drastically and making one of our predictors **not significant**. The reason why our estimates changed is a direct result of **sampling error**, based on how we picked a small subset of the data, and that the subset of the data ensured that both children from each family ID were present.
 
-Anyway, ignoring that since it does not matter, we can now inspect the power for each of the predictors in the model like we have before.
+Anyway, ignoring that since it does not matter, we can inspect the effect size to see how that changed using the information from the output of the model
+```
+# Calculate effect size (limitation)
+t_to_eta2(-2.729, 19.3276)
+t_to_eta2(1.602, 27.5501)
+```
+
+| Effect Size |
+|-------------|
+| <img width="361" alt="Screenshot 2025-05-30 at 2 12 16 AM" src="https://github.com/user-attachments/assets/2a64daae-095c-4cb9-9603-64b0246ecfaf" /> |
+
+Interestingly, we see that the effect size for DD effect increased drastically, this is because the slope nearly doubled as a response from random sampling error (chance). And on the other side, the effect of age drastically got reduced, also due to sampling error. Therefore, when we do power analyses, we might see decent power for DD effect but poor power for age.
+
+
 ```
 # Estimate the power of each predictor
-power_dd_small <- powerSim(m2, test = fixed("ddDD", "t"), nsim = 100)
+power_dd_small <- powerSim(m2, test = fixed("ddDD", "t"), nsim = 1000)
 print(power_dd_small)
 
-power_age_small <- powerSim(m2, test = fixed("age", "t"), nsim = 100)
+power_age_small <- powerSim(m2, test = fixed("age", "t"), nsim = 1000)
 print(power_age_small)
 ```
 
 | Power Analysis for DD | Power Analysis for Age |
 |-----------------------|------------------------|
-| <img width="544" alt="Screenshot 2025-05-29 at 10 16 03 PM" src="https://github.com/user-attachments/assets/184ebd3e-5d69-42ce-819a-7ec1d242b613" />|  <img width="539" alt="Screenshot 2025-05-29 at 10 16 23 PM" src="https://github.com/user-attachments/assets/5c08b364-a240-47a2-986d-92c7a0e608c2" /> |
+| <img width="512" alt="Screenshot 2025-05-30 at 2 15 22 AM" src="https://github.com/user-attachments/assets/58023c6e-464e-41b2-b488-81a9f2927ef4" /> |  <img width="512" alt="Screenshot 2025-05-30 at 2 15 42 AM" src="https://github.com/user-attachments/assets/f9a6cc0a-8e39-4904-8d84-e0754cd3d982" /> |
 
-We see now that both of our predictors are extremely underpowered. Therefore, this gives us a good opportunity to simulate data to calculate what sample size is needed to have sufficient power. We will do this by using the functions `extend()` and `powerCurve()`. These functions are kinda interesting. `extend()` basically increases the sample size for a model! So it does not generate a new dataset with more observations, but I think it modifies the model in a way that it simulates what the model would have looked life if generated from a larger sample, and we can specify what the sample size is. After this new object is created, we can use `powerCurve()` and what this function does is take this new model generated from a larger sample size, and then it runs the model on different sample sizes that we can specify using the 'breaks' argument. So a good idea would be to go up by a **cluster sample size** of 10, again this size is related to the cluster sample size not the observations in the data, and we run a model all the way to the max sample size provided for `extend()`.
+
+We see now that both of our predictors are underpowered but DD group is getting closed to .80. Therefore, this gives us a good opportunity to simulate data to calculate what sample size is needed to have sufficient power. We will do this by using the functions `extend()` and `powerCurve()`. These functions are kinda interesting. `extend()` basically increases the sample size for a model! So it does not generate a new dataset with more observations, but I think it modifies the model in a way that it simulates what the model would have looked life if generated from a larger sample, and we can specify what sample size we want. After this new object (model) is created, we can use `powerCurve()` to generate multiple models of varying sample sizes and will report how much power they have to detect a specified predictor.
+
+**Important**: When we mention sample size, this is directly for the sample size of the level two cluster. Thus, the models present power values of simulated models with specified **cluster sample sizes**. The `powerCurve()` function has an argument named 'breaks'. We can use this argument to specify the number of models we want to test the power for and how we want the **cluster sample size** to increase by for each model (ex: we chose 10). We can then cap this at a model with the largest cluster sample size that we specified in the `extend()` function (ex: we chose 200). 
 
 Below we generated the model with `extend()` to have a cluster sample size of 200 and then use `powerCurve` to calculate the power that we would have with the corresponding simulated cluster sample size. 
 
 ```
+# Extend the model to 200 clusters (adjust as needed)
+cluster_n = 200
+model_n_increase_by = 10
+m2_extended <- extend(m2, along = "fam_id", n = cluster_n) # Simulate a model from a larger dataset
+
+# Now run powerCurve
+power_curve_dd <- powerCurve(
+  m2_extended, 
+  test = fixed("ddDD", "t"), 
+  along = "fam_id", 
+  breaks = seq(10, cluster_n, by = model_n_increase_by), 
+  nsim = 100
+)
+print(power_curve_dd)
+
+power_curve_age <- powerCurve(
+  m2_extended, 
+  test = fixed("age", "t"), 
+  along = "fam_id", 
+  breaks = seq(10, cluster_n, by = model_n_increase_by), 
+  nsim = 100
+)
+print(power_curve_age)
 ```
 
+| `powerCurve()` for DD status | `powerCurve()` for Age |
+|----------------------------|----------------------|
+| <img width="512" alt="Screenshot 2025-05-30 at 2 24 03 AM" src="https://github.com/user-attachments/assets/2481105b-d641-4486-9a6c-41e9d9692706" /> | <img width="512" alt="Screenshot 2025-05-30 at 2 24 42 AM" src="https://github.com/user-attachments/assets/cba70c50-664f-4bce-a3e7-820f77b0284b" /> |
 
+**Conclusion**: Even though we specified the sample size for the cluster, the output of `powerCurve()` is the overall sample size needed to have enough power for each fixed effects. It seems that for DD status, probably with 10 more children a power of 0.80 will be met. For age, however, considering that it had a very small effect size, it will require closer to 100-120 children to have a power of 0.80.
 
