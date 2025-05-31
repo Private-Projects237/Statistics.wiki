@@ -142,4 +142,29 @@ powerSim(model3)
 | ![Screenshot 2025-05-31 at 3 19 38 AM](https://github.com/user-attachments/assets/863b8644-baa9-4f54-ace5-e64b7a42ccc5) |
 
 - Above we see that by simulating data for 15 study cites instead of 3, that it produce a power for the fixed effect that is pretty high (91.80%) and much higher than 80%.
+- Below using the `getData()` function we can confirm that the sample size was increased as we would expect.
 
+```
+glimpse(getData(model1))
+glimpse(getData(model2))
+```
+
+| Modified Sample Size Saved Within the glmerMod Model |
+|------------------------------------------------------|
+| ![Screenshot 2025-05-31 at 3 22 26 AM](https://github.com/user-attachments/assets/970cfce1-01ab-442d-885d-5fdd91b9a9c1) |
+
+```
+# Identifying the minimum sample size required (generate an over powered model, then use powerCurve on it!)
+psc3 <- powerCurve(model3, along="g")
+print(psc3)
+
+# Plotting the power curve (represents the same information as the table)
+plot(psc3)
+```
+
+| Printing `powerCurve` for model3 | Plotting `powerCurve` for model3 |
+|----------------------------------|----------------------------------|
+| ![Screenshot 2025-05-31 at 3 25 29 AM](https://github.com/user-attachments/assets/3ef418f3-f34d-4fb8-ade1-9bfe948947f2) | ![Screenshot 2025-05-31 at 3 26 14 AM](https://github.com/user-attachments/assets/2a1e7b03-f1ad-49b6-b082-2daa9771fe19) |
+
+## Increasing the Sample Size by Adding Repeated Measures
+Will finish this on a later date- it is not important to know right now. 
