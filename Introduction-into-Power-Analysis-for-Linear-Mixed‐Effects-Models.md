@@ -126,11 +126,16 @@ ggplot(dat, aes(x = age, y = score)) +
   theme_classic() +
   labs(title = "The relationship between age and score")
 
-ggplot(dat, aes(x = fam_id, y = score)) +
-  geom_point(size = .75) +
-  coord_flip() +
-  theme_classic() +
-  labs(title = "The influence of household on score")
+dat %>%
+  group_by(fam_id) %>%
+  summarize(mean_score = mean(score)) %>%
+  mutate(fam_id = forcats::fct_reorder(fam_id, mean_score)) %>%
+  ggplot(aes(x = mean_score, y = fam_id)) +
+  geom_point(size = 1) +
+  labs(x = "Household Mean Score",
+       y = "Household (ordered)",
+       title = "Household Means of Child Scores") +
+  theme_classic()
 ```
 
 | Effect of DD Status (Fixed Effect) | Effect of Age (Fixed Effect) | Effect of HouseHold (Ordered; Random Effect) |
