@@ -112,13 +112,11 @@ dat %>%
 |----------------------------------------------------------------|-------------------------------------------------------------|
 | ![Screenshot 2025-05-31 at 6 44 13 PM](https://github.com/user-attachments/assets/01e1c415-dbf1-40c4-a9d4-7b719c7f48a4) | ![Screenshot 2025-05-31 at 6 44 39 PM](https://github.com/user-attachments/assets/8095f8ca-3809-4c0d-a6a1-dc61a2ba639f) |
 
-## Running the Multivariate Model
+## A Priori Variance and Covariance Structures
+In order for our multivariate model to run, we have to specify the variance and covariance of our **residual covariance (R)**, **child-level random-effect covariance (G1)**, and our **household-level random-effect covariance**. We can save all of this information into one object we will call `prior_bi`
 
 ```
-# 1. Convert to base data.frame
-dat <- as.data.frame(dat)
-
-# 2. Re‐define your prior exactly as before
+# 1. Re‐define your prior exactly as before
 prior_bi <- list(
   R = list(V  = diag(2), nu = 2),
   G = list(
@@ -126,6 +124,17 @@ prior_bi <- list(
     G2 = list(V = diag(2), nu = 2)
   )
 )
+```
+| Inside of `priori_b`|
+|---------------------|
+| ![Screenshot 2025-05-31 at 6 57 28 PM](https://github.com/user-attachments/assets/188011c0-2d5a-4c60-8e61-fca4c39284b0) |
+
+
+## Running the Multivariate Model
+
+```
+# 2. Convert to base data.frame
+dat <- as.data.frame(dat)
 
 # 3. Fit MCMCglmm with the entire fixed formula on one line
 m_mcmc <- MCMCglmm(
