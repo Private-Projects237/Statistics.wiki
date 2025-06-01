@@ -5,6 +5,13 @@ This following wikipage will be closely following the examples to run a power an
 We will be using the data that comes with the `simr` package. It is called 'simdata'. It is comprised of 4 variables (y,x,g,z) and has 30 observations. The outcome of interest is `z`, which represents the number of birds counted for a particularly study year (`x`) at one of three study sites (`g`). Since the outcome is count data, we will be using a Generalized Linear Mixed Model (GLMM) with a Poisson distribution. To run the model, we will be using the `glmer()` function from the 'lme4' package and will also load the 'lmerTest' package to view the significant testing for the fixed effects.
 
 ```
+# load in packages
+library(tidyverse)
+library(ggplot2)
+library(lme4)
+library(lmerTest)
+library(simr)
+
 ggplot(simdata,aes(x=x,y=z)) +
   geom_point(size = 1) +
   geom_smooth(method = "lm", se = F, color = "black") +
@@ -15,16 +22,16 @@ ggplot(simdata,aes(x=x,y=z)) +
        title = "Number of bird observations over 10 years at three study sites")
 ```
 
-| Visualizing our data |
-|----------------------|
-| ![Screenshot 2025-05-31 at 2 24 35 AM](https://github.com/user-attachments/assets/3d857c72-d869-4724-aab9-59a155d411eb) |
+| Visualizing our data Plot| `glimpse()` on the data |
+|--------------------------|-------------------------|
+| ![Screenshot 2025-05-31 at 2 24 35 AM](https://github.com/user-attachments/assets/3d857c72-d869-4724-aab9-59a155d411eb) | <img width="521" alt="Screenshot 2025-06-01 at 4 46 13 PM" src="https://github.com/user-attachments/assets/95f961f7-8ce1-40cd-bf67-fb3340292fb2" /> |
 
 - Here we can see the relationship between the number of birds observed across 10 years at the three study sites. We can see that the relationship is negative for all three sites, but it also looks like there might be an interaction since the slope is much steeper at cite c. Additionally, for each study site, one observation of the number of birds is reported- there is no missing data. Therefore, there are a total of 10 observations per site, for a total of 30 observations. 
 
 ## Running the model
 ```
 # Run a Poisson mixed effects model (g is group, they have their own intercept)
-model1 <- glmer(z~x + (1|g), family="poisson",data = dat)
+model1 <- glmer(z~x + (1|g), family="poisson",data = simdata)
 
 # View model output
 summary(model1)
