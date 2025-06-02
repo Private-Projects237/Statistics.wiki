@@ -208,7 +208,7 @@ prior_bi <- list(
 
 
 ## Running the Multivariate Model
-The model below will produce an output with a lot of information. It will produce the output for the **G-structure** (there are as many as the number of random intercept specifications in the model), **R-structure**, and the **fixed effects**. We first need to fundamentally understand what the point of models are, and that their utility (specifically in mixed-models) is to outline how the variance of the outcome is being partitioned (random effects + level-1 residuals), confirm whether predictors in the model are meaningfully explaining the variance of the outcomes (fixed effects), and return how much variance is not being explained. 
+The model below will produce an output with a lot of information. It will produce the output for the **G-structure** (there are as many as the number of random intercept specifications in the model), **R-structure**, and the **fixed effects**. Basically, the G-structures tell you about the variance of the variables that were set as random in the model. So in our case, we will set children and households as random effects and give them random intercepts. The variance of the outcome attributed to the variance of the intercepts (individual and cluster level) will be provided for each outcome, along with the covariance of the intercepts. Additionally, the R-structure will produce the variance that was not explained by the model for both outcomes. 
    
 Let's begin with some descriptive first:
 ```
@@ -223,7 +223,10 @@ Below is the variance of both of our outcomes- this will become important in the
 
 
 Below we specify the model and there is a lot to cover to make sense of what we are doing. 
-- `fixed  = cbind(digitLetterSpan, trianglesScore) ~ trait + trait:KBB_DD_Status - 1`: This line is where we specify our outcome and our fixed effect. By placing both of our outcome variables in `cbind()`, we are basically telling the function we will be modeling both outcomes simultaneously. 
+- `fixed  = cbind(digitLetterSpan, trianglesScore) ~ trait + trait:KBB_DD_Status - 1`: This line is where we specify our outcome and our fixed effect. By placing both of our outcome variables in `cbind()`, we are basically telling the function that we will be modeling both outcomes simultaneously. 
+- `random = ~ us(trait):childID + us(trait):houseID,`: This line is where we specify what variables in the model we want to function as random effects. This code will give childID and houseID random intercepts.
+- `rcov = ~ us(trait):units,`: This line of code will model the R-structure
+- `family = c("gaussian", "gaussian"),`: Here we specify the distribution of the outcome. The `MCMCglmm` function is awesome because it has glmm in the name, indicating that it can model outcomes that are not normally distributed.
 
 ```
 # 2. Convert to base data.frame
@@ -244,40 +247,204 @@ m_mcmc <- MCMCglmm(
 
 summary(m_mcmc)
 ```
+## Interpreting the Output
 
 | Summary Output |
 |----------------|
-| <img width="677" alt="Screenshot 2025-06-01 at 4 57 11 PM" src="https://github.com/user-attachments/assets/92b5c9d9-2279-47fc-b284-b5b8491ac9a3" /> |
+| ![Screenshot 2025-06-01 at 10 52 40 PM](https://github.com/user-attachments/assets/eb8e4f68-6c2f-4951-bccf-033967bc878c) |
 
 The summary output is extensive, but we are going to break down and interpret each part. 
 
 **Child Level Random Effects ((G- Structure 1)**
-- 12.765 = represents the variance of the child level intercepts for digit letter span
-- 8.821 = represents the variance of the child level intercepts for triangles
-- 6.767 = represents the covariance of the child level intercepts between digit letter span and triangles
+- 13.884 = represents the variance of the child level intercepts for digit letter span
+- 7.563 = represents the variance of the child level intercepts for triangles
+- 4.864 = represents the covariance of the child level intercepts between digit letter span and triangles
+- Note: The variance of 13.884 for digit letter span is pretty large, this indicates that there are a lot of children in the sample whose performance in this task varies widely- especially when compared to triangles (7.563). HOWEVER, the variance of digit letter span overall is much larger than triangles, so this is likely not a fair comparison unless the variables were first standardized. 
 
 **Household Level Random Effects (G- Structure 2)**
-- 1.230 = represents the variance of the household intercepts for digit letter span
-- 1.025 = represents the variance of the household intercepts for triangles
-- 0.477 = represents the covariance between digit letter span and triangles household intercepts
+- 2.250 = represents the variance of the household intercepts for digit letter span
+- 1.885= represents the variance of the household intercepts for triangles
+- 1.086 = represents the covariance between digit letter span and triangles household intercepts
 
 **Residual Variance (R- Structure)**
-- 25.07 = represents the variance of the outcome digit letter span that was unable to be explained by the fixed effects and random effects in the model
-- 17.25 = represents the variance of the outcome triangles that was failed to be explained by the fixed effects and the random effects in the model
-- 17.39 = represents that there is a correlation between the errors
-- Note: The higher residual variance for digit letter span (25.07) than triangles (17.25) could indicate that there was more noise in that data or that it requires additional predictors that are missing in the model.
+- 24.44 = represents the variance of the outcome digit letter span that was unable to be explained by the fixed effects and random effects in the model
+- 14.84 = represents the variance of the outcome triangles that was failed to be explained by the fixed effects and the random effects in the model
+- 15.31 = represents that there is a correlation between the errors
+- Note: The higher residual variance for digit letter span (24.44) than triangles (14.84) could indicate that there was more noise in that data or that it requires additional predictors that are missing in the model. But again, since the variance is different between tasks this is probably not a fair comparison. 
  
 **Fixed effects**
-- 9.7222 = represents the y-intercept (the mean) of digit letter span for when the predictor KBB_DD_status = 0, therefore this is the expected mean performance of children in the sample without DD. 
-- 7.5514 = represents the y-intercept (the mean) of triangles for when the predictor KBB_DD_status = 0, therefore this is the expected mean performance of children in the sample without DD>
-- 3.1990 = represents the effect of DD status (aka KBB_DD_status = 1) on digit letter span. This estimate is also significant, indicating that there is an effect of DD on this outcome (ironically in the opposite way we would have predicted).
-- 2.5210 = represents the effect of DD status (aka KBB_DD_status = 1) on triangles. This estimate is also significant, indicating that there is an effect of DD on this outcome (ironically also in the opposite way we would have predicted).
+- 9.7898 = represents the y-intercept (the mean) of digit letter span for when the predictor KBB_DD_status = 0, therefore this is the expected mean performance of children in the sample without DD. 
+- 7.4453 = represents the y-intercept (the mean) of triangles for when the predictor KBB_DD_status = 0, therefore this is the expected mean performance of children in the sample without DD>
+- -2.1016 = represents the effect of DD status (aka KBB_DD_status = 1) on digit letter span. This estimate is not significant, therefore we can just assume it to be 0. 
+- -1.4016 = represents the effect of DD status (aka KBB_DD_status = 1) on triangles. This estimate is not significant, therefore we can just assume it to be 0. 
 
 **Partitioning the variance of the outcome**
 - Letter Digit Span: The original variance of this outcome as shown above is 40.03365
-    - This variance was split into the influence of child (12.765), household (1.230), and residual (25.07). Thus if we add these together we get 12.765 + 1.230 + 25.07 = 39.065. This tells us that variance wise the fixed effect alone is explaining almost nothing. 
-- Triangles: The original variance of this outcome as shown above is 27.096
-    - This variance was split into the influence of child (8.821), household (1.025), and residual (17.25). Thus if we add these together we get 8.821 + 1.025 + 17.25 = 27.096. This tells us that variance wise the fixed effect alone is explaining literally nothing lol.
+    - This variance was split into the influence of child (12.765), household (1.230), and residual (25.07). Thus if we add these together we get 13.884 + 2.250 + 24.44 = 40.574. This tells us that variance wise the fixed effect after controlling for the random effects is explaining literally nothing. 
+- Triangles: The original variance of this outcome as shown above is 24.12887
+    - This variance was split into the influence of child (8.821), household (1.025), and residual (17.25). Thus if we add these together we get 7.563 + 1.885 + 14.84 = 24.288. Just like above, this is telling us that the fixed effect after controlling for the random effects is explaining nothing.
+
+## Limitations
+Unfortunately, while the model output is **rich** with information, it fails to provide us with any type of power for the fixed effects. Additionally, functions from 'simr' does not work with this type of model. Therefore, the next best approach is to try to emulate this using `lmer()`.
+
+# Part 3: Multivariate Mixed Models Through `lmer()`
+Okay so this approach by far is inferior to the approach we covered in part 2. However, the major pro of using lmer is that it is much easier to set up, runs faster, and we can use this information to 1) calculate power for the fixed effects and 2) determine the sample size needed to have 80% power to detect an effect.
+
+First we start by taking our dataset that was in wide format and converting it to long. 
+```
+# Convert data to long format
+dat_long <- dat %>%
+  pivot_longer(cols = c(digitLetterSpan, trianglesScore),
+               names_to = "Task",
+               values_to = "Score") %>%
+  as.data.frame()
+```
+## Running the Multivariate Model
+Below we will be specifying a multivariate model using the `lmer()` approach. We start by predicting the outcome `Score`, which is a variable that contains scores from both digit letter span and triangles, from Task, which tells the model if that score is from one task or the other, and KBB_DD_Status which is our predictor of interest. Additionally, we have an interaction between the two predictors- this step is required for the model to run as multivariate. Next, we specify our random effects which are child and houseID. We must specify childID as a random effect since the long dataset contains two observations for each child, introducing dependencies in the outcome. Lastly, we are modeling using the "bobyqa" optimizer rather than default because it handle complicated models better, improving the chances of converging without issues. 
+
+```
+# Run the lme4 model
+m_lmer <- lmer(Score ~ Task * KBB_DD_Status + (1|childID) + (1|houseID), data = dat_long,
+               control = lmerControl(optimizer = "bobyqa"))
+
+# model output
+summary(m_lmer)
+```
+## Interpreting the Output
+To quickly note, the model below is expressing factors that are dummy coded- this is important because it contextualizes how to interpret the estimates. KBB_DD_Status was dummy coded to show the effect of having DD (DD = 1) and Task was automatically dummy coded by R to show the effect of triangles on digit letter span, basically their mean difference (triangles = 1). 
+
+| Summary Output |
+|----------------|
+| ![Screenshot 2025-06-01 at 11 15 32 PM](https://github.com/user-attachments/assets/97e9169c-29be-4cb5-a4e9-6a0148a35cf8) | 
+
+**Random Effects**:
+- 18.403 = represents the variance of the random intercepts for children on a composite performance of digit letter span and triangles
+- 2.589 = represents the variance of the random intercepts for households on a composite performance of digit letter span and triangles
+- 10.606 = represents the variance of the level-1 residuals, what was not explained in the model after accounting for the fixed effects and the random effects.
+
+**Fixed Effects**:
+- 9.7353 = represents the y-intercept which is the expected performance of digit letter span for someone who does not have DD
+- -2.3029 = represents the mean difference between triangles and digit letter span, with on average children performing 2.30 worse on triangles than digit letter span. However, since these scores were not standardized the mean difference is not very meaningful
+- -1.9824 = represents our main interest, which is the effect of being in the DD group. This is saying that on average children with DD are expected to perform 1.9824 points worse on both tasks compared to nonDD children. However, this estimate is not significant so we will say there is no group difference.
+- 0.6398 = is tricky because most people ignore the interaction estimate and look to see if the p-value associated with it is significant. However, what this estimate is telling us is the difference in performance between digit letter span and triangles for DD children only. This tells us that DD children perform 0.6398 points better on triangles than digit letter span- however it is not significant so we will interpret it as 0. 
+
+## Comparing the fixed effects between the bayesian and `lmer()` multivariate models
+At first glance, the fixed effects look completely different between models. But in actuality, they are very similar! Which is a good thing since it shows we are modeling the outcomes correctly. The 'MCMCglmm' provided the following estimates for the fixed effects:
+- 9.7898 = mean performance for digit letter span
+- 7.4453 = mean performance for triangles
+- -2.1016 = non significant effect of being DD on digit and letter span
+- -1.4016 = non significant effect of being DD on triangles
+
+For `lmer()` we can reproduce the same estimates:
+- 9.7353 = mean performance for digit letter span for someone that has no DD
+- 9.7353 - 2.3029 (plus triangle effect) = 7.4324 = mean performance for triangles for someone that has no DD
+- -1.9824 = the effect of being DD for digit and letter span
+- -1.9824 + 0.6398 (plus triangle effect) = -1.3426 = the effect of being DD for triangles
+
+Therefore, we can see with a little bit of algebra and a good understanding of dummy coding + interpreting the y-intercept, we are able to achieve very similar fixed effect estimates across models. 
+
+## Limitations
+The main limitations to using `lmer()` is that we do not get a rich output like we would for `MCMCglmm()`. For example, we are unable to see how the random effects are able to differentially affect both outcomes and then from those intercepts, see how they correlate. Same for the residual errors, we are unable to know how much variance is left unexplained for the outcomes separately nor how the residuals correlate. 
+
+## Pros
+We can estimate effect sizes and power from this approach, which are about to do now.
+
+## Multivariate Effect Size 
+We will use the same function as we have for the univariate models to calculate an effect size of the KBB_DD_Status fixed effect.
+
+```
+# Check what the 'effect size' of the data is
+t_to_eta2(-1.878, 154.1932)
+```
+
+Unfortunately, the effect size is still very small, just the same as it was for the univariate models. 
+
+| Multivariate Model Fixed Effect Partial Eta Square |
+|----------------------------------------------------|
+|![Screenshot 2025-06-01 at 11 41 11 PM](https://github.com/user-attachments/assets/cbb40e7a-6e84-409b-80f0-b3680e038f07)|
+
+## Power Analysis
+Just like before, we are going to run a power analysis using the `powerSim()` function. We will specify we want to calculate the current power of 'KBB_DD_Status' and for the test to be done using t-tests. Additionally, 1000 simulations will be used as default. 
+
+```
+# Identify the power of our fixed effect
+powerSim(m_lmer, test = fixed("KBB_DD_Status", "t"))
+
+```
+
+Here is where we clearly see the benefits of using multivariate models! Notice that the power for our fixed effect in this case is 47.20%, which is underpowered but it is much higher than the univariate model for digit letter span (41.30%) and triangles (28.60%). 
+
+| KBB_DD_Status Power for Digit Letter Span and Triangles |
+|---------------------------------------------------------|
+| ![Screenshot 2025-06-01 at 11 45 38 PM](https://github.com/user-attachments/assets/8dff29b1-3512-4ec3-b57b-9316b271eb8a) |
+
+# Part 4: How many subjects are needed to have 80% Power? Univariate vs Multivariate
+This part is where things begin to suck. First lets discuss what the purpose of the `extend()` function is. It's job is to generate a new dataset, a larger dataset, where the integrity of the original dataset is maintained in this more powerful form. What does that mean? This means that estimates of the fixed effects remain similar, that the variance of the random effects remain similar, and that observations keep their same nested structure. In terms of predictors, that the proportion of cases with level of this predictor or that predictor remain similar, that the average number of observations nested within the cluster remains similar (unless this was the aspect that wanted to be manipulated to increase power).
+
+Here we will start by investigating the original data and model structure for the univariate models and compare it to their larger data counterpart. We start by using the `extend()` function to generate a new model created from a larger simulated dataset. We are interested in that data, so we will use the `getData()` function to extract it. Afterwards, we will run the same model we did for the original one on this larger dataset and compare the estimates between models. 
 
 
 
+```
+# Simulate a dataset with a larger cluster sample size
+extend_uni1_mod <- extend(uni_mod1, along = "houseID", n = 300)
+extend_uni2_mod <- extend(uni_mod2, along = "houseID", n = 300)
+
+# See what it is doing to the data
+uni1_sim_dat <- getData(extend_uni1_mod)
+uni2_sim_dat <- getData(extend_uni2_mod)
+
+# Run the model on this extended dataset (univariate only)
+uni_mod1_extended <- lmer(digitLetterSpan ~ KBB_DD_Status + (1|houseID), data = uni1_sim_dat)
+uni_mod2_extended <- lmer(trianglesScore ~ KBB_DD_Status + (1|houseID), data = uni2_sim_dat)
+
+# Obtain their summaries
+summary(uni_mod1)
+summary(uni_mod1_extended)
+summary(uni_mod2)
+summary(uni_mod2_extended)
+```
+**Takeaway**:
+- **random effects**: The variance and standard deviation of the random effects is similar between models
+- **fixed effects**: The fixed effects estimates are similar between models
+- **correlation of fixed effects**: Is also maintained between models
+- **number of clusters and observations**: Notice that the ratio of observations to clusters is the same (300/50 *118 = 708)
+- Not shown in the model but the proportion of KBB cases in the original data and in the simulated data is identical!
+
+| Original digitLetterSpan Mixed Model Output | Simulated Data digitLetterSpan Mixed Model Output |
+|---------------------------------------------|---------------------------------------------------|
+| ![Screenshot 2025-06-02 at 3 49 44 AM](https://github.com/user-attachments/assets/f1f2070c-3f1f-4137-b10b-abf4fdd33e04) | ![Screenshot 2025-06-02 at 3 50 05 AM](https://github.com/user-attachments/assets/421f6809-45f8-4b9b-b425-965c0fc757f0) |
+
+Same is seen for the second univariate model and its larget simulated data counterpart. 
+
+| Original triangles Mixed Model Output | Simulated Data triangles Mixed Model Output |
+|---------------------------------------|---------------------------------------------|
+| ![Screenshot 2025-06-02 at 3 57 42 AM](https://github.com/user-attachments/assets/3b222bd2-9354-416c-893a-6b192210e917) | ![Screenshot 2025-06-02 at 3 58 02 AM](https://github.com/user-attachments/assets/0d8f925b-89ab-4227-a30b-9ca49d87b13b)|
+
+## `extend()` fails with the multivariate model
+There is a huge issue where if the same code is used on the multivariate model, the simulated data fails to keep the same structural integrity as the original. We can see this clearly in the model outputs below.
+
+```
+# Simulate a dataset with a larger cluster sample size
+extend_mul_mod <- extend(m_lmer, along = "houseID", n = 300)
+
+# See what it is doing to the data
+mul_sim_dat <- getData(extend_mul_mod)
+
+# Run the model on this extended dataset (univariate only)
+mul_mod_extended <-  lmer(Score ~ Task * KBB_DD_Status + (1|childID) + (1|houseID), data = mul_sim_dat,
+                          control = lmerControl(optimizer = "bobyqa"))
+
+# Obtain their summaries
+summary(m_lmer)
+summary(mul_mod_extended)
+```
+**Takeaway**
+- Something very interesting and annoying is being displayed below and that is the obvious mismatch in the variance of the random effects between the models. The original variance of the household random intercepts changes from 1.609 to 0, which basically means it gets dropped from the new model. This means that the variance of the outcome is not being partitioned correctly, which then causes issues with how the fixed effects are generated and tested. Also notice that the correlation of the fixed effects are also all over the place, indicating that the nature of the predictors themselves have changed.
+
+| Original Multivariate Model | Simulated Multivariate Model |
+|-----------------------------|------------------------------|
+| ![Screenshot 2025-06-02 at 4 03 22 AM](https://github.com/user-attachments/assets/4eabeb4f-b03c-4682-a2c7-0c28604b2952) | ![Screenshot 2025-06-02 at 4 03 45 AM](https://github.com/user-attachments/assets/08e6ff11-0846-4cdb-a1d9-4a4184b202a6) |
+
+## Solution: For the Multivariate model we need to manually generate our own larger dataset
+ 
