@@ -145,8 +145,8 @@ We can start by discussing the univariate model approach. This simply means that
 
 ```
 ## Part 1: Running the models separately 
-uni_mod1 <- lmer(digitLetterSpan ~ KBB_DD_Status + (1|houseID), data = dat)
-uni_mod2 <- lmer(trianglesScore ~ KBB_DD_Status + (1|houseID), data = dat)
+uni_mod1 <- lmer(digitLetterSpan ~ KBB_DD_Status + (1|houseID_num), data = dat)
+uni_mod2 <- lmer(trianglesScore ~ KBB_DD_Status + (1|houseID_num), data = dat)
 
 # Obtain their summaries
 summary(uni_mod1)
@@ -387,16 +387,16 @@ Here we will start by investigating the original data and model structure for th
 
 ```
 # Simulate a dataset with a larger cluster sample size
-extend_uni1_mod <- extend(uni_mod1, along = "houseID", n = 300)
-extend_uni2_mod <- extend(uni_mod2, along = "houseID", n = 300)
+extend_uni1_mod <- extend(uni_mod1, along = "houseID_num", n = 300)
+extend_uni2_mod <- extend(uni_mod2, along = "houseID_num", n = 300)
 
 # See what it is doing to the data
 uni1_sim_dat <- getData(extend_uni1_mod)
 uni2_sim_dat <- getData(extend_uni2_mod)
 
 # Run the model on this extended dataset (univariate only)
-uni_mod1_extended <- lmer(digitLetterSpan ~ KBB_DD_Status + (1|houseID), data = uni1_sim_dat)
-uni_mod2_extended <- lmer(trianglesScore ~ KBB_DD_Status + (1|houseID), data = uni2_sim_dat)
+uni_mod1_extended <- lmer(digitLetterSpan ~ KBB_DD_Status + (1|houseID_num), data = uni1_sim_dat)
+uni_mod2_extended <- lmer(trianglesScore ~ KBB_DD_Status + (1|houseID_num), data = uni2_sim_dat)
 
 # Obtain their summaries
 summary(uni_mod1)
@@ -440,11 +440,32 @@ summary(m_lmer)
 summary(mul_mod_extended)
 ```
 **Takeaway**
-- Something very interesting and annoying is being displayed below and that is the obvious mismatch in the variance of the random effects between the models. The original variance of the household random intercepts changes from 1.609 to 0, which basically means it gets dropped from the new model. This means that the variance of the outcome is not being partitioned correctly, which then causes issues with how the fixed effects are generated and tested. Also notice that the correlation of the fixed effects are also all over the place, indicating that the nature of the predictors themselves have changed.
+- Something very interesting and **annoying** is being displayed below and that is the obvious mismatch in the variance of the random effects between the models. The original variance of the household random intercepts changes from 1.609 to 0, which basically means it gets dropped from the new model. This means that the variance of the outcome is not being partitioned correctly, which then causes issues with how the fixed effects are generated and tested. Also notice that the correlation of the fixed effects are also all over the place, indicating that the nature of the predictors themselves have changed.
+- Additionally there is another major problem and that is that `extend()` did not keep the same hierarchical structure when it increased the number of clusters in the data. We see that while the number of households and the number of observations are correct, the number of children within the household is **incorrect**, it should be 708 not 118. This is actually the biggest crux and needs to be resolved or else we will never get the correct power values for the fixed effects, even if we forced the random and fixed effects estimates to be identical to the original multivariate model 
 
 | Original Multivariate Model | Simulated Multivariate Model |
 |-----------------------------|------------------------------|
 | ![Screenshot 2025-06-02 at 4 03 22 AM](https://github.com/user-attachments/assets/4eabeb4f-b03c-4682-a2c7-0c28604b2952) | ![Screenshot 2025-06-02 at 4 03 45 AM](https://github.com/user-attachments/assets/08e6ff11-0846-4cdb-a1d9-4a4184b202a6) |
 
-## Solution: For the Multivariate model we need to manually generate our own larger dataset
- 
+## Tedious Semi-Accurate Solution: For the Multivariate model, we need to manually generate our own larger dataset
+As we saw above the `extend()` function is not improving our sample size correctly by not increasing the number of children in the sample, instead increasing each child's number of observations, which is wrong. To the best of my knowledge, there really is no quick and easy fix or function that we can use to address this. Instead, we will literally have to generate a dataset manually that follows the same hierarchical structure. We need to try and make it as accurate as we can, and then we can use functions to override the estimates of the model to make it more accurate, nonetheless- this is not the best approach, far from it, but it is the best that we can do now with the tools at our disposal. 
+
+We need to first go back and understand the data structure of our original data so then we can take that information to program a new one. These are important aspects of our data to be aware of
+- There are 50 clusters, 118 children and each child has two observations (236).
+- We see that there are 1-4 children in a household, and the proportions of these children are:
+
+| Num of Children in Household | Prop of Households |
+|------------------------------|--------------------|
+| 1 | 0.26  | 
+| 2 | 0.26  |
+| 3 | 0.34  |
+| 4 | 0.14  |
+
+- We also know that ~ 38% of children have a DD status
+- That the standard deviation of the random intercepts of household is 1.609
+- That the standard deviation of the random intercepts of children is 4.290
+- That the standard deviation of the error is 3.257
+- That the fixed 
+
+
+
