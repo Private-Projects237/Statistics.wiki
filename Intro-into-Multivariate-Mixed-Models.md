@@ -651,6 +651,15 @@ powerSim(corrected_model, test = fixed("KBB_DD_Status", "t"))
 ## Comparing Power Univariate vs Multivariate Approach
 Now that we have finished with verifying the data structure of the simulated data for the multivariate model, we can now compare these power values for the fixed effect at different cluster sample sizes to the univariate approach.
 
+```
+# Generate a powercurve
+uni1_pc <- powerCurve(extend_uni1_mod,  test = fixed("KBB_DD_Status", "t"), along = "houseID_num", breaks = c(50, 100, 150, 200, 250, 300), nsim = 1000)
+uni2_pc <- powerCurve(extend_uni2_mod,  test = fixed("KBB_DD_Status", "t"), along = "houseID_num", breaks = c(50, 100, 150, 200, 250, 300), nsim = 1000)
+
+# Plot the power curves
+plot(uni1_pc)
+plot(uni2_pc)
+```
 
 **Conclusion**: It seems that the multivariate model approach in this example is performing as well as the univariate approach for digitletterspan, however, this is still good because it means that it makes Triangles analyzable with a smaller sample size- thus providing a benefit. 
 
