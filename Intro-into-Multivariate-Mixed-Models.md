@@ -648,7 +648,15 @@ powerSim(corrected_model, test = fixed("KBB_DD_Status", "t"))
 |----------------------------------------------------|----------------------------------|
 | ![Screenshot 2025-06-02 at 10 18 34 PM](https://github.com/user-attachments/assets/42807830-227b-4497-a061-3c5b65a2b26b) | ![Screenshot 2025-06-02 at 10 18 55 PM](https://github.com/user-attachments/assets/b664e368-4ae8-4d07-88d9-bb72171d9181) |
 
+## Comparing Power Univariate vs Multivariate Approach
+Now that we have finished with verifying the data structure of the simulated data for the multivariate model, we can now compare these power values for the fixed effect at different cluster sample sizes to the univariate approach.
 
+
+**Conclusion**: It seems that the multivariate model approach in this example is performing as well as the univariate approach for digitletterspan, however, this is still good because it means that it makes Triangles analyzable with a smaller sample size- thus providing a benefit. 
+
+| DigitLetterSpan Outcome Model | Triangles Outcome Model |
+|-------------------------------|-------------------------|
+| <img width="616" alt="Screenshot 2025-06-02 at 11 00 36 PM" src="https://github.com/user-attachments/assets/1c2f7060-9f54-4955-8a4e-977a9b01035a" /> |  <img width="644" alt="Screenshot 2025-06-02 at 11 01 13 PM" src="https://github.com/user-attachments/assets/2f963e1c-41b2-4d5a-8ad4-e5bdcc0e3f5f" /> |
 
 
 
