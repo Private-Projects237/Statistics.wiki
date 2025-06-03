@@ -452,7 +452,15 @@ As we saw above the `extend()` function is not improving our sample size correct
 
 We need to first go back and understand the data structure of our original data so then we can take that information to program a new one. These are important aspects of our data to be aware of
 - There are 50 clusters, 118 children and each child has two observations (236).
-- We see that there are 1-4 children in a household, and the proportions of these children are:
+- ~ 38% of children in the data have a DD status
+- We see that there are 1-4 children in a household, and the proportions of these children are in the table below
+- That the standard deviation of the random intercepts of household is 1.609
+- That the standard deviation of the random intercepts of children is 4.290
+- That the standard deviation of the error is 3.257
+- That the fixed effect for the y-intercept is 9.7353 (SE= 0.6773)
+- That the fixed effect for triangles is -2.3029 (SE= 0.5354)
+- That the fixed effect for DD status is 1.9824 (SE = 1.0555)
+- That the fixed effect for Triangle and DD Status interaction is 0.6398 (SE= 0.8768)
 
 | Num of Children in Household | Prop of Households |
 |------------------------------|--------------------|
@@ -461,11 +469,187 @@ We need to first go back and understand the data structure of our original data 
 | 3 | 0.34  |
 | 4 | 0.14  |
 
-- We also know that ~ 38% of children have a DD status
-- That the standard deviation of the random intercepts of household is 1.609
-- That the standard deviation of the random intercepts of children is 4.290
-- That the standard deviation of the error is 3.257
-- That the fixed 
+With this knowledge we can start to create a dataset that closely contains this same structure as the original dataset. Additionally we will soft code several aspect to make it compatible with changes to the cluster sample size. We first start by setting up our parameters. This will include our desires cluster sample size (300), the number of children we expect per household (2.36), the number of children we expect total in our data (300 $`\times`$ 2.36 = 708) the total number of observations for each child (2) and the total number of observations in the data (2 $`\times`$ 708 = 1,416). 
+
+```
+# Step 1: Define parameters
+n_households <- 300
+orig_children_per_house <- 118 / 50  # 2.36 children per household
+n_children <- round(n_households * orig_children_per_house)  # 472
+n_rows <- n_children * 2  # 236 observations
+```
+Now here gets tricky because we need the average proportion of children across households to match that our initial data, which is that proportion table right above. So what we do is take our cluster size and then multiply it by the proportions corresponding to the number of children in a household, which after rounding will produce frequencies our counts that add up to the cluster size- if not the code underneath it forces it to. 
+
+```
+# Step 2: Define proportions for household structure
+children_per_house_prop <- c(0.26, 0.26, 0.34, 0.14)  # 1, 2, 3, 4 children
+n_per_category <- round(n_households * children_per_house_prop)
+if (sum(n_per_category) != n_households) {
+  n_per_category[4] <- n_per_category[4] + (n_households - sum(n_per_category))
+}
+```
+
+Below we start to create our dataset, we start with a simple dataset of two variables and 300 observations. This represents all unique house ID numbers and the number of children that will be nested within that household. In the new dataset, we are basically repeating unique house ID, each one by an element corresponding value, which are the values within 'children_category'm, therefore this extends the data and gives each household ID the correct number of rows which will later represent children data. Additionally, a child_ID is created from this as a result and there are two identical child_IDs in the data since each child will have two observations, which are scores on digitletterspan and triangles. 
+
+```
+# Step 3: Create dataset
+households_new <- data.frame(
+  houseID_num = 1:n_households,
+  children_category = rep(1:4, times = n_per_category)
+)
+new_data <- data.frame(
+  houseID_num = rep(households_new$houseID_num, times = households_new$children_category * 2),
+  childID = paste0("C", rep(1:n_children, each = 2)),
+  Task = factor(rep(c("digitLetterSpan", "trianglesScore"), times = n_children))
+)
+```
+
+This is the first part of the data creation part where we might run into errors, and it is how we assign DD status to each child. We know that the prevalence of DD is ~38%, but we did not get into the specifics of where these children, such as, if there are households where all children have DD vs not, or only children from large families have DD or do not or some other odd combination. Instead for simplicity, we will assume that all household sizes have the proportion of DD children as the overall average from the original data. So in the code below ~38% of the 78 children living in a one child household, ~38% of the 78 children living in a two child household, ~38% of the 102 children in a three child household, and ~38% of the 42 children living in a four child household have all been given DD. Will this not produce the same variable structure as the original? Probably, but it's the best we can do for now until we find a better way in the future or confirm this approach is not problematic. 
+ 
+
+```
+# Step 4: Assign KBB_DD_Status using proportions
+set.seed(123)
+kbb_1_prop <- 0.373  # Proportion of households with KBB_DD_Status = 1
+n_house_kbb_1 <- round(n_households * kbb_1_prop)  # ~112
+n_house_kbb_0 <- n_households - n_house_kbb_1  # ~188
+kbb_1_per_category <- round(n_per_category * kbb_1_prop)
+if (sum(kbb_1_per_category) != n_house_kbb_1) {
+  kbb_1_per_category[4] <- kbb_1_per_category[4] + (n_house_kbb_1 - sum(kbb_1_per_category))
+}
+
+# Introducing KBB_DD_Status into the dataset
+house_kbb_status <- unlist(mapply(function(n, k) c(rep(1, k), rep(0, n - k)), n_per_category, kbb_1_per_category))
+house_status_df <- data.frame(houseID_num = 1:n_households, KBB_DD_Status = house_kbb_status)
+new_data <- new_data %>% left_join(house_status_df, by = "houseID_num")
+```
+
+Next we generate the distribution of our random effects and we introduce them into the data. We do this by creating two separate datasets, where each household has a single effect that corresponds to them (std = 1.609) and the same is then done for child with random intercepts have a standard deviation of 4.290. After these values are created they are integrated into the main dataset `new_data`. 
+
+```
+# Step 5: Generate random effects
+house_effects <- data.frame(
+  houseID_num = 1:n_households,
+  house_effect = rnorm(n_households, mean = 0, sd = 1.609)
+)
+child_effects <- data.frame(
+  childID = paste0("C", 1:n_children),
+  child_effect = rnorm(n_children, mean = 0, sd = 4.290)
+)
+new_data <- new_data %>%
+  left_join(house_effects, by = "houseID_num") %>%
+  left_join(child_effects, by = "childID")
+```
+
+Below we can see that for households 26, 27, 28, and 29, that each one has one child, while households 79 and 80 have two children. The house effect is constant within households but notice that the child effect is only constant within the child and varies in houses where there are more than one child present.
+
+| Our Data So Far |
+|-----------------|
+| ![Screenshot 2025-06-02 at 9 41 01 PM](https://github.com/user-attachments/assets/a650d585-d4f7-4982-8f79-3feaeaf29dff) |
+
+Finally, here we use our information from our fixed effects + the house effect + the child individual effect + error that is normally distributed with a standard deviation of 3.257. Thus this finalizes our dataset which contains the predictors of interest, the random effects that we care for, and an outcome which is comprised of the influence from all of these effects plus error. 
+
+```
+# Step 6: Generate Score
+mul_sim_dat <- new_data %>%
+  mutate(
+    fixed_effect = case_when(
+      Task == "digitLetterSpan" & KBB_DD_Status == 0 ~ 9.7353,
+      Task == "digitLetterSpan" & KBB_DD_Status == 1 ~ 9.7353 - 1.9824,
+      Task == "trianglesScore" & KBB_DD_Status == 0 ~ 9.7353 - 2.3029,
+      Task == "trianglesScore" & KBB_DD_Status == 1 ~ 9.7353 - 2.3029 - 1.9824 + 0.6398
+    ),
+    Score = fixed_effect + house_effect + child_effect + rnorm(n_rows, mean = 0, sd = 3.257)
+  )
+```
+
+Now after this is all set and done let's compare the data structure, the random effects, and the fixed effects between the original model with 50 clusters and this simulated data with 300 clusters. Here we see something very interesting, that for the most part, the estimates between the models are the same! Therefore this gives evidence that can correctly simulate the data but its tedious and there are some major limitations!
+
+
+| Original Multivariate Model | Manually Simulated Multivariate Model |
+|-----------------------------|---------------------------------------|
+| ![Screenshot 2025-06-02 at 4 03 22 AM](https://github.com/user-attachments/assets/4eabeb4f-b03c-4682-a2c7-0c28604b2952) | ![Screenshot 2025-06-02 at 9 51 51 PM](https://github.com/user-attachments/assets/3ca8e415-b6c5-42e0-a469-9aeddee14302) |
+
+## Limitations
+We have increased confidence that what we did above was correct based on the produced model estimates- however, we are about to find out that this is very likely not the correct way to simulate this type of data, and that this approach fails the smaller the cluster the sample size we specify is. Below we will be testing just that, we will generate new data by changing the `n_households` parameters to 50, 100, 150, 200, 250, and 300. From these models we will report their model output plus the power of the fixed effect.
+
+From the outputs below, we can see something **annoying**, and that is that the produces random and fixed effects deviate quite a bit from what we initially attempted to program. There are some cases where the variance of the random intercepts for household is literally 0, showcasing that it completely violated what we intended. This has pretty steep consequences which become evident in the power outcomes. The power for the fixed models varies greatly and does not follow a cohesive order, instead it goes up and down and back up even though what we would expect is for power to increase with and increase in sample size. 
+
+What is occurring is a consequence of **sampling error**. In generating our data, we introduce the effects from a normal distribution curve with a standard deviation that is equal to the standard deviations of the original model. The issue is we are doing this three types, one for each random intercept plus sigma, which can causes cases where that anticipated structured is not captured at all in the variance of the outcome. Thus, we produce models that do not have the data structure we require to produce reliable power values, which is then represented with the variation in power across model in an incoherent way. 
+
+| Manually Simulated Data Model Output (cluster = 50) | Corresponding Fixed Effect Power |
+|-----------------------------------------------------|----------------------------------|
+| ![Screenshot 2025-06-02 at 10 39 05 PM](https://github.com/user-attachments/assets/123f7281-9626-4994-858f-18caf1f22955) | ![Screenshot 2025-06-02 at 10 39 27 PM](https://github.com/user-attachments/assets/85998763-0647-4afe-b1b4-2c73acd66e08) |
+
+| Manually Simulated Data Model Output (cluster = 100) | Corresponding Fixed Effect Power |
+|-----------------------------------------------------|----------------------------------|
+| ![Screenshot 2025-06-02 at 10 33 36 PM](https://github.com/user-attachments/assets/6afb3a6f-2be4-4edd-ae18-85b5bc944cba)| ![Screenshot 2025-06-02 at 10 34 51 PM](https://github.com/user-attachments/assets/b1f680fd-6159-406e-b2db-49d8d19968af) |
+
+
+| Manually Simulated Data Model Output (cluster = 150) | Corresponding Fixed Effect Power |
+|-----------------------------------------------------|----------------------------------|
+| ![Screenshot 2025-06-02 at 10 30 08 PM](https://github.com/user-attachments/assets/7f2d9325-7f21-4d1f-8ffd-2d825f1c3dae) |  ![Screenshot 2025-06-02 at 10 31 08 PM](https://github.com/user-attachments/assets/0f6c835f-0781-405e-95bb-83baff609da9)  |
+
+| Manually Simulated Data Model Output (cluster = 200) | Corresponding Fixed Effect Power |
+|-----------------------------------------------------|----------------------------------|
+| ![Screenshot 2025-06-02 at 10 28 24 PM](https://github.com/user-attachments/assets/7dd1f023-bdbc-4341-863c-8847ae5d6087) | ![Screenshot 2025-06-02 at 10 29 12 PM](https://github.com/user-attachments/assets/710d59d5-2f00-4db8-ade7-c9595863c72c) |
+
+| Manually Simulated Data Model Output (cluster = 250) | Corresponding Fixed Effect Power |
+|-----------------------------------------------------|----------------------------------|
+| ![Screenshot 2025-06-02 at 10 12 44 PM](https://github.com/user-attachments/assets/654c4e4b-95e9-4946-bcb8-81cad0e0c884) | ![Screenshot 2025-06-02 at 10 13 06 PM](https://github.com/user-attachments/assets/71a6f5fd-d960-4642-9022-b4548b07fcf3) |
+
+| Manually Simulated Data Model Output (cluster = 300) | Corresponding Fixed Effect Power |
+|-----------------------------------------------------|----------------------------------|
+| ![Screenshot 2025-06-02 at 9 51 51 PM](https://github.com/user-attachments/assets/3ca8e415-b6c5-42e0-a469-9aeddee14302)  | ![Screenshot 2025-06-02 at 10 10 03 PM](https://github.com/user-attachments/assets/bbed74b1-7b56-474f-b4b5-45a828c951b3) |
+
+## A trick up our sleeve
+As we can see from above, relying only on our understanding of generating data is not enough, and this is a large consequence of sampling error. Fortunately, we have tools that can help us address this, by literally overwritting the estimated parameters with functions that are include in 'simr'. The `fixef()` function will allow us to change any fixed effect we want, `VarCorr()` allows us to change the random intercepts and `sigma()` let's us change our residual variance. We will do this for all the models from above (not include n=300 since it is already very overpowered)
+
+Below we are overwriting the parameters to match those of the original model with a cluster sample of 50. And as we can see, by doing this each model produce contains the same random and fixed effects as the original model, we can see that all models contain the appropriate ratio of cluster, children and observation counts, and that the power values increase as cluster sample size increases as anticipated. 
+
+```
+# Step 8: Override parameters
+fixef(corrected_model)["(Intercept)"] <- 9.7353
+fixef(corrected_model)["TasktrianglesScore"] <- -2.3029
+fixef(corrected_model)["KBB_DD_Status"] <- -1.9824
+fixef(corrected_model)["TasktrianglesScore:KBB_DD_Status"] <- 0.6398
+VarCorr(corrected_model)$childID[1,1] <- 18.403
+VarCorr(corrected_model)$houseID_num[1,1] <- 2.589
+sigma(corrected_model) <- 3.257
+
+# model output
+summary(corrected_model)
+powerSim(corrected_model, test = fixed("KBB_DD_Status", "t"))
+
+```
+
+
+
+| Overwritten Estimates Model Output (cluster = 50) | Corresponding Fixed Effect Power |
+|----------------------------------------------------|----------------------------------|
+|  ![Screenshot 2025-06-02 at 10 40 27 PM](https://github.com/user-attachments/assets/23974200-fefd-4844-bac1-8a3589e525f1) | ![Screenshot 2025-06-02 at 10 40 46 PM](https://github.com/user-attachments/assets/2357afbc-a5cf-4499-bed8-519147287986) | 
+
+| Overwritten Estimates Model Output (cluster = 100) | Corresponding Fixed Effect Power |
+|----------------------------------------------------|----------------------------------|
+| ![Screenshot 2025-06-02 at 10 35 41 PM](https://github.com/user-attachments/assets/65068afc-6836-444d-9f10-fa317ff8e699) | ![Screenshot 2025-06-02 at 10 36 02 PM](https://github.com/user-attachments/assets/22537315-26db-4c12-9ba6-73b1d9160f39) |
+
+
+| Overwritten Estimates Model Output (cluster = 150) | Corresponding Fixed Effect Power |
+|----------------------------------------------------|----------------------------------|
+| ![Screenshot 2025-06-02 at 10 31 53 PM](https://github.com/user-attachments/assets/f365f0a6-090b-466c-8711-551046175cee)| ![Screenshot 2025-06-02 at 10 32 16 PM](https://github.com/user-attachments/assets/3c1c1753-9184-4740-ba03-46c2289c2038) |
+
+
+| Overwritten Estimates Model Output (cluster = 200) | Corresponding Fixed Effect Power |
+|----------------------------------------------------|----------------------------------|
+| ![Screenshot 2025-06-02 at 10 24 55 PM](https://github.com/user-attachments/assets/e51f3f13-d2ca-4ede-8831-93f88e14e346) | ![Screenshot 2025-06-02 at 10 24 36 PM](https://github.com/user-attachments/assets/3526c554-7d17-413f-9487-f35da66f462f) |
+
+
+| Overwritten Estimates Model Output (cluster = 250) | Corresponding Fixed Effect Power |
+|----------------------------------------------------|----------------------------------|
+| ![Screenshot 2025-06-02 at 10 18 34 PM](https://github.com/user-attachments/assets/42807830-227b-4497-a061-3c5b65a2b26b) | ![Screenshot 2025-06-02 at 10 18 55 PM](https://github.com/user-attachments/assets/b664e368-4ae8-4d07-88d9-bb72171d9181) |
+
+
+
 
 
 
