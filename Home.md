@@ -101,6 +101,9 @@ Introduction into running multivariate mixed effects models: [Intro into Multiva
 ## SEM
 - This page will contain an overview of the HolzingerSwineford1939 dataset [Higher order factor model HolzingerSwineford1939](https://github.com/Private-Projects237/Statistics/wiki/Higher-order-factor-model-HolzingerSwineford1939)
 
+## Categorical Exploratory Factor Analysis (EFA)
+- This page will be discussing how to run categorical exploratory factory analysis (EFA) using the lavaan syntax: [Getting Started with Categorical with Exploratory Factor Analysis (EFA) in Lavaan](https://github.com/Private-Projects237/Statistics/wiki/Getting-Started-with-Categorical-with-Exploratory-Factor-Analysis-(EFA)-in-Lavaan)
+
 ## Categorical Confirmatory Factory Analysis (CFA)
 - This page will use a basic categorical confirmatory factory analysis example. This will function as a good introductory into the concept: [Getting Started with Categorical Confirmation Factor Analysis](https://github.com/Private-Projects237/Statistics/wiki/Getting-Started-with-Categorical-Confirmation-Factor-Analysis)
 - Here we will show an example of a hierarchical categorical confirmatory factory analysis. This will function as a good introductory into the concept: [Hierarchical Categorical Confirmation Factor Analysis](https://github.com/Private-Projects237/Statistics/wiki/Hierarchical-Categorical-Confirmation-Factor-Analysis)
