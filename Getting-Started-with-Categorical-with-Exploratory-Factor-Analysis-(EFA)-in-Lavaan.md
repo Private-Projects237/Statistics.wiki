@@ -181,6 +181,19 @@ We can see from the information below that our dataset of 8 items can be explain
 |--------------------------------|------------------------------|
 | ![Screenshot 2025-06-07 at 6 40 56 PM](https://github.com/user-attachments/assets/b09aa545-4fb3-4976-93ea-447abf7231da) | ![Screenshot 2025-06-07 at 6 41 19 PM](https://github.com/user-attachments/assets/d57d6ddb-0b9a-4477-8827-02828a906221) |
 
+## Why are there two factors?
+If we look closely at the polychoric correlation matrix of our data, we can see something very interesting. Here each correlation was rounded to .1 to make the pattern very noticeable. We have 
+
+```
+# Viewing the polychoric correlation matrix
+round(polychoric(data_two_factor)$rho,1)
+```
+
+Below we see that the items are arranged in a way to make viewing easier. Items 1,2,3 and 4, were created to load highly to factor 1 while items 5,6,7, and 8 were created to load highly to factor 2. Additionally, all items were created from the sum of how well they load onto one factor and how weakly they load onto the other. The takeaway from that is that not one item was created from one factor alone, and both factors were created to correlate with each other- thus, Items 1,2,3, and 4, also relate to items 5,6,7, and 8, but not as strongly as the items within the factor that it corresponds to. We can see that very clearly in our data below, the correlations between Items 1-4 are all 0.7, the correlations between Items 5-8 are between 0.7-0.8 and the correlations between items that load strongly to different factors is between 0.3 and 0.4. Therefore this shows clears evidence that there are two factors and that the items are all correlated with each other to a degree, that degree is moderated by the factor the items correspond to.   
+ 
+| Polychoric Correlations of our  8 items |
+|-----------------------------------------|
+| ![Screenshot 2025-06-07 at 7 22 48 PM](https://github.com/user-attachments/assets/26504be7-5140-4196-aae1-2658a2f72090) |
 
 ## Fitting an EFA Model
 Now we can jump into the good part. We can start by specifying the model in lavaan syntax. Here we want to specify that there are two factors we want to look for instead of one. To do this, we will write a EFA block that will test two factors. This is identical to what we did above except now we include `efa("efa1")*f2` and sum it to the original `efa("efa1")*f1`. The `f1` and `f2` is arbitrary, they are just labels that we chose but we can replace it with anything. Afterwards we use the `=~` operated indicating these two factors will be measure by and then `Item1 + Item2 + Item3 + Item4 + Item5 + Item6 + Item7 + Item8` are the items we want to use. The `sem()` function does not change, it is basically the same as what we wrote in the previous example for the same reason. For `fa()` however we do specify that we want to construct two factors in the 'nfactor = 2' argument. 
@@ -295,6 +308,20 @@ We can see from the information below that our dataset of 12 items can be explai
 | Parallel Analysis Table Output | Parallel Analysis Scree Plot |
 |--------------------------------|------------------------------|
 | ![Screenshot 2025-06-07 at 6 47 30 PM](https://github.com/user-attachments/assets/db84de19-31e8-401b-b15c-f8a4817ce38c)| ![Screenshot 2025-06-07 at 6 47 50 PM](https://github.com/user-attachments/assets/c89107ca-353a-49d4-9785-137b34d9d7ce) |
+
+## Why are there three factors?
+If we look closely at the polychoric correlation matrix of our data, we can see something very interesting. Here each correlation was rounded to .1 to make the pattern very noticeable. We have 
+
+```
+# Viewing the polychoric correlation matrix
+round(polychoric(data_three_factor)$rho,1)
+```
+
+Below we see that the items are arranged in a way to make viewing easier and were edited in power point to add color aids. The items are arranged by order of what factor makes up most of their variance (again our items are the outcomes that were generated from the factors we created). We see that items that correspond to the factors we created (items within a specific color) are all pretty much highly correlated with each other (0.7-0.8). Additionally we can see how these items correlate with items of other factors and that it is moderately correlated (0.4-0.5). Thus this tells us that our data looks like it has three factors and that these factors are correlated with each other, which is what we want for a categorical EFA.   
+ 
+| Polychoric Correlations of our  12 items |
+|-----------------------------------------|
+| <img width="706" alt="Screenshot 2025-06-07 at 7 36 21 PM" src="https://github.com/user-attachments/assets/145b0fff-81e2-4ef4-90f5-e7b174196240" /> |
 
 
 ## Fitting an EFA Model
