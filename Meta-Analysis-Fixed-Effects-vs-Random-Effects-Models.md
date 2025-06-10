@@ -328,3 +328,4 @@ The information below is the same as the information from the summary table- it 
 |----------------------------------|
 | <img width="1073" alt="Screenshot 2025-06-10 at 1 14 12 PM" src="https://github.com/user-attachments/assets/c9f3fd54-d4ad-4ba8-87f4-5ab5eb846732" /> |
 
+# Part 2: Fixed Effects Model with Moderation Analysis
