@@ -55,6 +55,24 @@ Now that we have the bias addressed by calculating Hedges' g in the previous sec
 SE_{g} = \sqrt{\frac{n_{pre} + n_{post}}{n_{pre}n_{post}} + \frac{g^2}{2(n_{pre} + n_{post})}}
 ```
 
+## 5. Fixed-Effects Model: Pooled Effect Size (One value)
+This is one type of model that we can use to run a meta-analysis, the other being a random effects model. Basically, all of the equations we learned in the previous sections were really to get the data ready, or you can think about it as cleaned, so we can run this model on it. This model calculates a **pooled effect size**, which is jargon for calculating an average effect size or a grand mean effect size. As an example, if we have 10 studies, and from each of them we calculated Hedges' g, to produced 10 Hedges' g, the fixed effects model will take those 10 effect sizes and produce one grand average effect size. However, it does not simply just add them all up and then divide by the total number of effect sizes (aka using the mean formula), but instead it **weights** each effect size first, and then averages them. Here is where the standard errors from Hedge's g come from- those values are used to change how influential that effect size is during the mean calculation, and we can see this with the formula below:
+
+```math
+\theta^2 = \frac{\Sigma_{i=1}^k w_ig_i}{\Sigma_{i=k}^k w_i}
+``` 
+where: 
+- $`\theta^2 `$: The pooled effect size (An average of weighted Hedges' gs)
+- $`g_i`$: Hedges' g for study *i*
+- $`w_i`$: Weight for study *i*, calculated as the **inverse variance**.
+
+```math
+w_i = \frac{1}{SE_{gi}^2}
+```
+where $`SE_{gi}^2`$ is the standard error of Hedges' g for study *i*
+
+## 6. Standard Error and 95% Confidence Intervals the of Pooled Effect Size (One value)
+Above we calculated a pooled effect size, or a grand mean effect size after weighting each effect size by their inverse variance. Anyway, this effect size by itself is meaningless because we do not know if it is **significant** or not. For example, if the pooled effect size is .30, which is technically a moderate effect size, but then we find out it is not significant, then technically that effect size of .30 gets reduced to 0. So we need to test this. We can do this by first calculating that standard error using the formula below. After we have this value, we can use it to calculate a 95% confidence interval for the pooled effect size. If the confidence interval does not contain 0, then that means our effect size is significantly different from 0, meaning there is an effect present in our data. 
 
 
 # Part 1: Fixed-Effects Model
