@@ -67,6 +67,7 @@ Below are descriptions of different statistical approaches and the code for them
 - Here we will be describing meta-analysis in accordance to 'Doing Meta-Analysis in R: A Hands on Guide' [Meta Analysis in R](https://github.com/Private-Projects237/Statistics/wiki/Meta-Analysis-in-R)
 - Calculating means and standard deviations when they are not presented: [Estimating means and standard deviations](https://github.com/Private-Projects237/Statistics/wiki/Estimating-means-and-standard-deviations)
 - Running Meta-Analyses on small datasets from the meta package: [Running a Meta-Analysis on datasets from meta package](https://github.com/Private-Projects237/Statistics/wiki/Running-a-Meta%E2%80%90Analysis-on-datasets-from-meta-package)
+- Comparing fixed effects vs random effects meta-analysis models in R: [Meta Analysis Fixed Effects vs Random Effects Models](https://github.com/Private-Projects237/Statistics/wiki/Meta-Analysis-Fixed-Effects-vs-Random-Effects-Models)
 
 ## Linear Mixed Effects Models
 - Template 1 to use: [Linear Mixed Effects Models (Behavior Example)](https://github.com/Private-Projects237/Statistics/wiki/Linear-Mixed-Effects-Models-(Behavior-Example))
