@@ -130,7 +130,11 @@ library(meta)  # For meta-analysis
 library(dplyr)  # For data manipulation
 
 # Set seed for reproducibility
-set.seed(123)
+set.seed(127)
+
+####
+######## Part 1: Generating the data
+####
 
 # Simulate data for 10 studies (fixed-effects model, low heterogeneity)
 n_studies <- 10
@@ -138,8 +142,8 @@ effect_true <- -0.5 # Cohen's d
 study <- paste0("Study_", 1:n_studies)
 
 # Sample sizes of each groups across studies
-n_after_stress <- sample(x = 20:50, size = n_studies, replace = TRUE)  
-n_before_stress <- sample(x = 20:50, size = n_studies, replace = TRUE)    
+n_after_stress <- sample(x = 5:35, size = n_studies, replace = TRUE)  
+n_before_stress <- sample(x = 5:35, size = n_studies, replace = TRUE)    
 
 # Standard deviation for each group across studies               
 sd_after_stress <- runif(n = n_studies, min = 8, max = 12)
@@ -158,9 +162,6 @@ mean_after_stress <- mean_before_stress + effect_true * pooled_sd
 mean_after_stress <- mean_after_stress + rnorm(n = n_studies, 0, 1.5)
 mean_before_stress <- mean_before_stress + rnorm(n_studies, 0, 1.5)
 
-# Create variables for moderators
-military_branch <- sample(c("Navy", "Marines"), n_studies, replace = TRUE)
-stress_type <- sample(c("Physical", "Emotional"), n_studies, replace = TRUE)
 
 # Create dataset
 fixed_data <- data.frame(
@@ -170,35 +171,160 @@ fixed_data <- data.frame(
   sd_after_stress = sd_after_stress,
   sd_before_stress = sd_before_stress,
   n_after_stress = n_after_stress,
-  n_before_stress = n_before_stress,
-  military_branch = military_branch,
-  stress_type = stress_type
+  n_before_stress = n_before_stress
 )
 
 # Round numeric columns for clarity
 fixed_data <- fixed_data %>%
   mutate(across(where(is.numeric), ~round(.x, 2)))
 
+# Save this dataset into another one for later testing
+fixed_data2 <- fixed_data
+
 # Visualize the data
 library(kableExtra)
 
 fixed_data %>%
-  kbl(full_width = F) %>%
+  kbl(caption = "Generated data to run a fixed effects model on", full_width = F) %>%
   kable_minimal()
-
 ```
 
-Below we can view our data and make some predictions about what we are going to find when we run our analyses. Starting with the means, we see that mean performance for cognitive performance in the `mean_afer_stress`column look to be smaller than those in the `mean_before_stress`, which hints that the introduction of stress leads to poor cognitive performance. We can then look at our standard deviations, we see that comparing `sd_after_stress` and `sd_berfore_stress` that they look very similar. This indicates that no matter what condition, people still tend to score near each other across conditions. The `n_after_stress` and `n_before_stress` do not make too much sense because it should not be possible that the sample size just increases after stress, we will ignore this for now but just make note that sample sizes between time points differ. It shouldn't invalidate our results tho- just something that I am lazy to modify code to make it more realistic.
+Below we can view our data and make some predictions about what we are going to find when we run our analyses. Starting with the means, we see that mean performance for cognitive performance in the `mean_afer_stress`column look to be smaller than those in the `mean_before_stress`, which hints that the introduction of stress leads to poor cognitive performance. We can then look at our standard deviations, we see that comparing `sd_after_stress` and `sd_berfore_stress` that they look very similar. This indicates that no matter what condition, people still tend to score near each other across conditions. The `n_after_stress` and `n_before_stress` do not make too much sense because it should not be possible that the sample size just increases after stress, we will ignore this for now but just make note that sample sizes between time points differ. It shouldn't invalidate our results tho- just something that I am lazy to modify code to make it more realistic. However, we should take note that some studies clearly have smaller sample sizes than others- this will be important for later.
 
 | Visualizing the Generated Data |
 |--------------------------------|
-| ![Screenshot 2025-06-10 at 2 28 04 AM](https://github.com/user-attachments/assets/708332c7-6629-4e37-861b-bb5a636b431e) |
+| <img width="907" alt="Screenshot 2025-06-10 at 12 22 19 PM" src="https://github.com/user-attachments/assets/c96665fe-084f-42b7-a63d-778e72398366" /> | 
 
 ## Calculating Statistics to Prepare Data for the Model
-As mentioned before, we need to make some transformations to the data so it can be appropriate to run a fixed effects model on it. We need to essentially do the following in this order:
+As mentioned before, we need to make some transformations to the data so it can be appropriate to run a fixed effects model on it. We need to essentially do the following in this order for **each study**:
 1. Calculate the pool standard deviations
-2. Calculate effect sizes using Cohen's d
+2. Calculate effect sizes using Cohen's d 
 3. Introduce a correction factor to Cohen's d to convert it into Hedges' g
 4. Calculate the standard errors for Hedges' g
 
+```
+# Calculate the pooled standard deviation
+fixed_data2 <- fixed_data %>% 
+  mutate(SD_pooled = round(sqrt(((n_after_stress - 1)*sd_after_stress^2 + (n_before_stress)*sd_before_stress^2)/(n_after_stress + n_before_stress -2)),2))
+
+# Calculate Cohen's d
+fixed_data2 <- fixed_data2 %>%
+  mutate(Cohens_d = round((mean_after_stress - mean_before_stress)/SD_pooled,2))
+
+# Calculate the correction factor (J)
+fixed_data2 <- fixed_data2 %>%
+  mutate(J = round(1 - (3/(4*(n_after_stress + n_before_stress - 2) - 1)),2))
+
+# Calculate Hedges' g
+fixed_data2 <- fixed_data2 %>%
+  mutate(Hedges_g = round(J* Cohens_d,2))
+
+# Calculate the standard errors for Hedges g
+fixed_data2 <- fixed_data2 %>%
+  mutate(Hedges_g_SE = round(sqrt( ((n_after_stress + n_before_stress)/(n_after_stress * n_before_stress)) + (Hedges_g^2/(2*(n_after_stress + n_before_stress)))),2))
+
+# Keep variables of interest
+fixed_data2 <- select(fixed_data2, study, SD_pooled:Hedges_g_SE)
+
+# View the table
+fixed_data2 %>%
+  kbl(caption = "Calculate Effect Sizes and Standard Errors to Run Fixed Effects Model", full_width = F) %>%
+  kable_minimal()
+```
+
+Below is the information that we calculated using custom functions in R- basically we can consider these calculations as doing it by hand. A few things to note:
+- `SD_pooled`: This represents the pooled standard deviations, notice that across studies they are all similar- this is because the standard deviations of both groups initially were similar- making these values consistent with out expectation.
+- `Cohens_d`: This is our effect size, representing the effect of stress on cognition. As hypothesized, we would expect stress to have a negative effect on cognitive performance, and here we can see that across the 10 studies that seems to be the case. However, there is variation (d = -.06 to - .77). 
+- `J`: This is the correction factor, or a weight that we will give to the effect size (Cohen's d) to convert it into Hedges' g. If we go back to the table above, we can see that studies with smaller sample sizes, like `Study_2` was given a smaller weight!
+- `Hedges_g`: This is the effect size we will be using for the fixed-effects model. Notice it is very similar to the effect sizes from Cohen's d. This is to be expected since none of the studies in this simulated data really had a 'small' sample size (total sample size is less than 20). 
+-  `Hedges_g_SE`: These are the standard errors for each Hedges g. As is they are not very meaningful, but they are needed to run the fixed-effects model. 
+
+| View Effect Sizes and Standard Errors |
+|---------------------------------------|
+| <img width="590" alt="Screenshot 2025-06-10 at 12 31 36 PM" src="https://github.com/user-attachments/assets/533ca417-3346-49af-bd71-220daf430a22" /> |
+
+## Running a Fixed-Effects Model (by-hand)
+Now that we have the data ready for analysis, we will do four tests. The first two tests are pretty redundant but they are fun to know:
+1. Testing significance of the pooled effect size by using 95% CI
+2. Testing significance of the pooled effect using z-test
+3. Testing homogeneity using Cochran's Q test
+4. Calculating $`I^2`$
+
+```
+# Calculate the pooled effect size (one value)
+fixed_data2 <- fixed_data2 %>%
+  mutate(w = round(1/Hedges_g_SE^2,2),
+         theta = round(sum(w*Hedges_g)/sum(w),2))
+
+# Calculate 95% CI for the pooled effect size
+fixed_data2 <- fixed_data2 %>%
+  mutate(theta_SE = round(sqrt(1/sum(w)),2),
+         lower_bound = round(theta - 1.96 * theta_SE,2),
+         upper_bound = round(theta + 1.96 * theta_SE,2))
+
+# Print the fixed_data2
+fixed_data2
+
+# Calculate a Z-test
+z_stat = unique(fixed_data2$theta)/unique(fixed_data2$theta_SE)
+z_stat
+
+# Get the p-value associated with that statistic
+round(pnorm(z_stat),8)
+
+# Test heterogeneity
+fixed_data2 <- fixed_data2 %>%
+  mutate(Q = round(sum(w * (Hedges_g - theta)^2),2))
+
+Q = unique(fixed_data2$Q)
+k = length(unique(fixed_data$study)) -1
+
+# Get the p-value of the Q-statistic
+round(1 - pchisq(Q, k),8)
+
+# Calculating the I^2
+max(0, round(((Q - (k - 1)) / Q) * 100,2))
+```
+
+The model output below is kinda ugly but it does tell us everything we need to know:
+- **inverse variance**: We see the weight added from the inverse variance for each effect size (`w`)
+- **Pooled Effect Size**: We see that the pooled effect size is -0.51 (`theta`)
+- **Pooled Effect Size Standard Error**: We see the standard error specifically for the pooled effect size is 0.1 (`theta_SE`)
+- **Testing Significance Using 95%**: With the standard error for the pooled effect size, we can construct 95% CI where if the value 0 is **not** within the lower (-0.71) and upper bound (-0.31), then that means -0.51 is significant (which it is).
+- **Testing Significance using Z-test**: This is redundant to the 95% CI test, but if we take our pooled effect size (-0.51) and divide it by its standard error (0.1), then that will produce a **z-score** (z = -5.1). When comparing where this z-score is on a normal distribution, we get a significant p-value (p = 1.7e-07) 
+- **Testing Homogeneity:** The null hypothesis for this test is that the effect sizes are homogenous. Therefore having a significant p-value rejects this null hypothesis, which supports heterogeneity. We used math to calculate Q, which we can think of like a Q-score (similar to the idea of a z-score). We can then compare this Q-score to a **chi-square** distribution with the correct degrees of freedom (k= 9) to obtain a p-value. The p-value (p = 0.7753375) was **not significant**, which means **our data is homogenous**.
+- **Percentage of Variance Explained through Heterogeneity:** This test makes sense if the homogeneity test was significant, regardless we will do the math anyway. We ended up getting a negative $`I^2`$, which is not possible, so instead we will report it as 0. 
+
+| Fixed Effects Model Results |
+|-----------------------------|
+| <img width="783" alt="Screenshot 2025-06-10 at 1 09 51 PM" src="https://github.com/user-attachments/assets/ddbdff61-5b9b-4e37-97ec-73fea7a44106" /> |
+
+## Running a Fixed-Effects Model Through Respected Functions (Recommended)
+Now that we have obtained our results from above, we can use two custom functions from the 'meta' package that does all of this math for us behind the scenes. The first function is `metacont()`, which runs the fixed effects model from just means, standard deviations, and sample sizes. We can specify if we want Hedges' g or not, which is what we will input as an argument. The outcome is literally every test we covered above. We can then take that summary information and run it through the `forest()` function so it can display it as an image. 
+
+```
+# Calculate everything we need to know
+meta <- metacont(n.e = n_after_stress, mean.e = mean_after_stress, sd.e = sd_after_stress, 
+                 n.c = n_before_stress, mean.c = mean_before_stress, sd.c = sd_before_stress, 
+                 data = fixed_data3, sm = "SMD", studlab = study, method.smd = "Hedges")
+
+
+# Print out the summary
+summary(meta)
+
+# Plot it out
+forest(meta)
+``` 
+
+Below we get confirmation that we were able to calculate nearly the same estimates as this output in the previous two sections. This is great since it shows that we know what we are doing and it should make interpreting this output much easier.  
+
+| Summary output of `metacont()` |
+|--------------------------------|
+| <img width="591" alt="Screenshot 2025-06-10 at 1 05 31 PM" src="https://github.com/user-attachments/assets/3fcda343-0e8e-4166-a5cf-ef8ca1566a40" /> |
+
+The information below is the same as the information from the summary table- it just includes a visualization for the effect sizes (Hedges' g)
+
+| `forest()` of the summary output |
+|----------------------------------|
+| <img width="1073" alt="Screenshot 2025-06-10 at 1 14 12 PM" src="https://github.com/user-attachments/assets/c9f3fd54-d4ad-4ba8-87f4-5ab5eb846732" /> |
 
