@@ -425,8 +425,8 @@ I^2 = max(0, \frac{Q - (k-1)}{Q}) \times 100\%
 
 $`I^2`$: Represents the proportion of variance between effect sizes that is due to between-study variability rather than just chance. A large value indicates there are power moderators involved in the discrepancies. 
 
-Part 2: Random-Effects Model (By Hand)
-For this section we will run a random-effects model on the **same data** that we generated for part 1. As I mentioned, we know that our *Q* = 5.79 and our (k - 1) = 9. Thus, when we calculate $`tau_^`$, its value will be 0. Therefore, the following calculations by hand should produce **the same results** that we got for the fixed-effects part.
+# Part 2: Random-Effects Model (By Hand)
+For this section we will run a random-effects model on the **same data** that we generated for part 1. As I mentioned, we know that our *Q* = 5.79 and our (k - 1) = 9. Thus, when we calculate $`\tau^2`$, its value will be 0. Therefore, the following calculations by hand should produce **the same results** that we got for the fixed-effects part.
 
 ```
 # Generate a dataset for random-effects testing
@@ -473,6 +473,114 @@ round(1 - pchisq(Q, k-1),8)
 # Calculating the I^2
 max(0, round(((Q - (k - 1)) / Q) * 100,2))
 ```
+
+When comparing the model output between the fixed effects model and the random effects model for our data, we see that it produces the same results!
+
+| Fixed Effects Model By Hand | Random Effects Model by Hand |
+|-----------------------------|------------------------------|
+| <img width="804" alt="Screenshot 2025-06-10 at 6 21 07 PM" src="https://github.com/user-attachments/assets/8060af2b-4b79-4594-8173-e14b7765903b" /> | ![Screenshot 2025-06-10 at 7 52 08 PM](https://github.com/user-attachments/assets/b6630f9c-405c-4617-8091-93ea3ef59d60) |
+
+I didn't mention this the first time to not cause confusion but notice that the output for `metacont()` actually shows you the model outputs for both a fixed-effects model and a random-effects model! Pretty cool huh? It makes sense that the function does this because the fixed-effects model is needed to calculate a random-effects model, so why not also add it with the output? Especially since it is not computationally demanding. Anyway, when comparing the results from both models we see that they are identical. 
+
+| Summary output of `metacont()` |
+|--------------------------------|
+| ![Screenshot 2025-06-10 at 4 24 19 PM](https://github.com/user-attachments/assets/949885b4-2865-4d37-94f6-9eb9111cb6c7) |
+
+# Part 3: Running a Random-Effects Model on a Heterogenous Dataset
+Let's now explore what would happen if our dataset had more variation in the effect sizes. To do this, we can take the effect sizes we already calculated (our Hedges' g) and then add some random noise into it. After that, we can repeat a majority of the steps for both fixed effects and random effects model, but first we will need to recalculate the standard errors for the new Hedges' g. 
+
+**Beginning with the fixed-effects model**: We will need to calculate the fixed-effects pooled effect size using the fixed-effects weights, followed by the standard error. From this we can calculate *Q* and $`I^2`$, after that we can move to the random-effects model calculations
+- $`w_i`$
+- $`\hat{\theta}`$
+- $`SE_{\hat{\theta}}`$
+- *Q*
+- $`I^2`$
+
+**Ending with the random-effects model**: We will now use the information from *Q* and fixed-effect weights (*w_i*) to calculate $`\tau^2`$. With tau, we can now calculate random-effects weights, a pooled effect size for the random-effects model, and its standard error. With that information we can run hypothesis testing for the random-effects model. 
+- $`\tau^2`$
+- $`w_i^*`$
+- $`\hat{\theta_{RE}}`$
+- $`SE_{\hat{\theta RE}}`$
+- 95% CI
+- Z-test
+
+Below I tweaked our dataset by adding noise into the Hedges' g using `+ rnorm(n = k, mean = 0, sd = .3),2)-.03`. This was chosen because it a) adds noise into the Hedges' g and b) produces the same fixed-effects pooled effect size of -0.51, which will make these results comparable to our previous dataset. Thus we can compare the model output from this dataset to our previous one. Additionally the random-effects model will be done by hand to prove that we are in fact doing it correctly. 
+
+```
+# Generate a dataset for random-effects testing
+random_data2 <- select(fixed_data, study, n_after_stress,n_before_stress)
+
+# Adding noise into the effect size (Hedges_g)
+set.seed(123)
+random_data2$Hedges_g <- fixed_data2$Hedges_g
+random_data2 <- random_data2 %>%
+  mutate(Hedges_g = round(Hedges_g + rnorm(n = k, mean = 0, sd = .3),2)-.03)
+
+# Calculate Standard Errors for Hedges g
+random_data2 <- random_data2 %>%
+  mutate(Hedges_g_SE = round(sqrt( ((n_after_stress + n_before_stress)/(n_after_stress * n_before_stress)) + (Hedges_g^2/(2*(n_after_stress + n_before_stress)))),2))
+
+# Calculate the pooled effect size (one value)
+random_data2 <- random_data2 %>%
+  mutate(w = round(1/Hedges_g_SE^2,2),
+         theta = round(sum(w*Hedges_g)/sum(w),2))
+
+# Calculate the pooled effect size standard error
+random_data2 <- random_data2 %>%
+  mutate(theta_SE = round(sqrt(1/sum(w)),2))
+
+
+# Calculate Q
+random_data2 <- random_data2 %>%
+  mutate(Q = round(sum(w * (Hedges_g - theta)^2),2))
+
+# Calculating tau^2 (between-study variability)
+random_data2 <- random_data2 %>%
+  mutate(tau2 = round(max(0, (Q - (k -1))/(sum(random_data2$w)  - (sum(random_data2$w^2)/ sum(random_data2$w)))),2))
+
+# Calculate random effect weights
+random_data2 <- random_data2 %>%
+  mutate(`w*` = round(1 / (random_data2$Hedges_g_SE^2 + tau2),2))
+
+# Calculate Pooled Effect Size (random-Effects) 
+random_data2 <- random_data2 %>%
+  mutate(theta = round(sum(`w*` * Hedges_g)/ sum(`w*`),2))
+
+# Calculate the standard error of the pooled effect size + the 95% CI
+random_data2 <- random_data2 %>%
+  mutate(theta_SE = round(sqrt(1/sum(`w*`)),2),
+         lower_bound = round(theta - 1.96 * theta_SE,2),
+         upper_bound = round(theta + 1.96 * theta_SE,2))
+
+# Print the fixed_data2
+random_data2
+
+# Calculate a Z-test
+z_stat = unique(random_data2$theta)/unique(random_data2$theta_SE)
+z_stat
+
+# Get the p-value associated with that statistic
+round(pnorm(z_stat),8)
+
+# Test heterogeneity (Q-test remains the same)
+random_data2 <- random_data2 %>%
+  mutate(Q = round(sum(w * (Hedges_g - theta)^2),2))
+
+(Q = unique(random_data2$Q))
+(k = length(unique(random_data2$study)))
+
+# Get the p-value of the Q-statistic
+round(1 - pchisq(Q, k-1),8)
+
+# Calculating the I^2
+max(0, round(((Q - (k - 1)) / Q) * 100,2))
+``` 
+
+Here we see what exactly happens when we run a random-effects model on data that is heterogenous. We can compare differences between these two datasets fairly because they both have the same fixed-effects pooled effect size and the same number of studies (k). The first thing that should pop up is the value *Q*, which was mentioned really starts the cascade of changes. We know that (k-1) is equal to 9, therefore by having a *Q* that is larger than 9 for our new dataset (*Q* = 21.2), that it will produce a tau that is greater than 0 ($`\tau^2`$ = 0.15). Tau then has a direct effect on the random-effects weights (`w_i^*`) and as expected they are smaller than their fixed effects counterpart (*w*). Interestingly, calculating the pooled effect size for the random effects model (`theta_r`) also produced the same pooled effect size as the fixed-effects (`theta`). Unsure if this is always supposed to happen or not. However, there is a clear effect on the standard error produced, with it being larger (0.16) than the fixed-effects one (0.10). This is important because having larger standard errors means we a
+
+| Random Effects Model Output Original Dataset (Homogeneity) | Random Effects Model Output New Dataset (Heterogeneity) |
+|------------------------------------------------------------|---------------------------------------------------------|
+| ![Screenshot 2025-06-10 at 7 52 08 PM](https://github.com/user-attachments/assets/b6630f9c-405c-4617-8091-93ea3ef59d60)  | ![Screenshot 2025-06-10 at 8 45 04 PM](https://github.com/user-attachments/assets/4fc2544d-36ee-41c0-822b-18e077cc1d5b) |
 
 
 
