@@ -365,7 +365,7 @@ where:
 - $`w_i`$ = inverse variance (weight) for study *i*
 
 ## 11. Random-Effects Weights
-Now that we calculate $`\tau^2`$, we can use it to calculate **random effects weights**. The math is the same as the fixed-effects weights except now in the denominator we introduced the sum of tau. So let's think about what this means for a second. If a collection of studies for a meta have no between-subject variability, like our fixed-effects model dataset, then these random effects weights will be identical to the fixed effects weights, because we are adding 0 to the denominator. However, if we do have between-studies variability, then that means we will be making the denominator larger, which will produce **smaller weights**. Therefore, the more between-studies variability there is in the data, the smaller the random effects weights will be in comparison to their fixed effects counterpart!
+Now that we calculated $`\tau^2`$, we can use it to calculate **random effects weights**. The math is the same as the fixed-effects weights except now in the denominator we introduced the sum of tau. So let's think about what this means for a second. If a collection of studies for a meta have no between-subject variability, like our fixed-effects model dataset, then these random effects weights will be identical to the fixed effects weights, because we are adding 0 to the denominator. However, if we do have between-studies variability, then that means we will be making the denominator larger, which will produce **smaller weights**. Therefore, the more between-studies variability there is in the data, the smaller the random effects weights will be in comparison to their fixed effects counterpart!
 
 ```math
 w_i^* = \frac{1}{SE_{gi}^2 + \tau^2}
@@ -378,7 +378,7 @@ where:
 These next sections are essentially the same as the fixed-effects part, except now we are doing our calculations with random effects weights ($`w_i^*`$) rather than fixed-effects weights (*w_i*). Thus to calculate a pooled effect size for a random-effects model, we need to multiply these random effect weights to our Hedge's g, add them up, then divide by the sum of the random effect weights.
 
 ```math
-\theta_{RE} = \frac{\Sigma){i=1}^k w_i^* g_i}{\Sigma_{i=1}^k w_i^*}
+\hat{\theta_{RE}} = \frac{\Sigma_{i=1}^k w_i^* g_i}{\Sigma_{i=1}^k w_i^*}
 ```
 where:
 - $`w_i^*`$: random-effects weight for study *i*
@@ -415,7 +415,7 @@ Q = \Sigma_{i=1}^k w_i(g_i - \hat{\theta})^2
 where:
 - $`w_i`$: Weights
 - $`g_i`$: Hedges' g for study *i*
-- $`\hat{\theta}`$: Pooled effect size
+- $`\hat{\theta}`$: Pooled effect size **for the fixed effects model**
 
 The outcome of this test is a $`Q`$ statistic, which follows a chi-square distribution with *k* -1 degreed of freedom (*k* is the number of studies). Just like the test above, this statistic is paired with a p-value and if that p-value is smaller than 0.05, then that means we have significant heterogeneity in our data.
 
@@ -424,6 +424,56 @@ I^2 = max(0, \frac{Q - (k-1)}{Q}) \times 100\%
 ```
 
 $`I^2`$: Represents the proportion of variance between effect sizes that is due to between-study variability rather than just chance. A large value indicates there are power moderators involved in the discrepancies. 
+
+Part 2: Random-Effects Model (By Hand)
+For this section we will run a random-effects model on the **same data** that we generated for part 1. As I mentioned, we know that our *Q* = 5.79 and our (k - 1) = 9. Thus, when we calculate $`tau_^`$, its value will be 0. Therefore, the following calculations by hand should produce **the same results** that we got for the fixed-effects part.
+
+```
+# Generate a dataset for random-effects testing
+random_data <- select(fixed_data2, study, Hedges_g, Hedges_g_SE, theta, w, Q) 
+
+# Calculating tau^2 (between-study variability)
+random_data <- random_data %>%
+  mutate(tau2 = round(max(0, (Q - (k -1))/(sum(fixed_data2$w)  - (sum(fixed_data2$w^2)/ sum(fixed_data2$w)))),2))
+
+# Calculate random effect weights
+random_data <- random_data %>%
+  mutate(`w*` = round(1 / (fixed_data2$Hedges_g_SE^2 + tau2),2))
+
+# Calculate Pooled Effect Size (random-Effects) 
+random_data <- random_data %>%
+  mutate(theta = round(sum(`w*` * Hedges_g)/ sum(`w*`),2))
+
+# Calculate the standard error of the pooled effect size + the 95% CI
+random_data <- random_data %>%
+  mutate(theta_SE = round(sqrt(1/sum(`w*`)),2),
+         lower_bound = round(theta - 1.96 * theta_SE,2),
+         upper_bound = round(theta + 1.96 * theta_SE,2))
+
+# Print the fixed_data2
+random_data
+
+# Calculate a Z-test
+z_stat = unique(random_data$theta)/unique(random_data$theta_SE)
+z_stat
+
+# Get the p-value associated with that statistic
+round(pnorm(z_stat),8)
+
+# Test heterogeneity (Q-test remains the same)
+random_data <- random_data %>%
+  mutate(Q = round(sum(w * (Hedges_g - theta)^2),2))
+
+(Q = unique(fixed_data2$Q))
+(k = length(unique(fixed_data$study)))
+
+# Get the p-value of the Q-statistic
+round(1 - pchisq(Q, k-1),8)
+
+# Calculating the I^2
+max(0, round(((Q - (k - 1)) / Q) * 100,2))
+```
+
 
 
 
