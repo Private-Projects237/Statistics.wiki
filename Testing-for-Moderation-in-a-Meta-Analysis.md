@@ -128,5 +128,30 @@ dat_long %>%
 |----------------------------------------------------------------------------------------|-------------------------------------------|
 | <img width="489" alt="Screenshot 2025-06-11 at 2 22 04 AM" src="https://github.com/user-attachments/assets/cf7ca5d4-cf63-4c37-a6a3-edd2f5e2dec8" /> | <img width="532" alt="Screenshot 2025-06-11 at 2 22 27 AM" src="https://github.com/user-attachments/assets/e7c7ebf9-eeb9-4efa-9f1c-e041e2579443" />|
 
+## Running a Random Effects Model Meta
+Running a meta analysis is really easy with the `metacont()` function, we just insert the means, standard deviations, and sampling sizes and it calculates a random effects meta using Hedges' g for the effect sizes.
+ 
+```
+# Run a random-effects meta-analysis
+meta_result <- metacont(
+  n.e = n_post, mean.e = mean_post, sd.e = sd_post,
+  n.c = n_pre, mean.c = mean_pre, sd.c = sd_pre,
+  data = dat, sm = "SMD", studlab = study_id, method.smd = "Hedges")
 
+# Summary of results
+summary(meta_result)
+
+# Show a forest plot
+forest(meta_result)
+```
+
+Quick takeaways from our model output below:
+- Our pooled effect size is -0.99 ( p < .05), which is a very strong effect size. This means that stress overall negatively affects cognitive performance in a strong manner. 
+- Our test for heterogenous data came back significant (p < .001) and our $`I^2`$ is 87.6%, which is ridiculously large, indicating we have a substantial amount of heterogeneity in our data. This means that this dataset is appropriate to run **moderation analysis** on.
+
+| Model Output `forest()`|
+|-----------------------|
+| <img width="1071" alt="Screenshot 2025-06-11 at 2 27 16 AM" src="https://github.com/user-attachments/assets/8b2a1ed3-6d16-41dd-bec1-01d317a23ecc" /> |
+
+## Moderation Analysis: Subgroup Analysis
 
