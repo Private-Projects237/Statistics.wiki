@@ -576,12 +576,40 @@ round(1 - pchisq(Q, k-1),8)
 max(0, round(((Q - (k - 1)) / Q) * 100,2))
 ``` 
 
-Here we see what exactly happens when we run a random-effects model on data that is heterogenous. We can compare differences between these two datasets fairly because they both have the same fixed-effects pooled effect size and the same number of studies (k). The first thing that should pop up is the value *Q*, which was mentioned really starts the cascade of changes. We know that (k-1) is equal to 9, therefore by having a *Q* that is larger than 9 for our new dataset (*Q* = 21.2), that it will produce a tau that is greater than 0 ($`\tau^2`$ = 0.15). Tau then has a direct effect on the random-effects weights (`w_i^*`) and as expected they are smaller than their fixed effects counterpart (*w*). Interestingly, calculating the pooled effect size for the random effects model (`theta_r`) also produced the same pooled effect size as the fixed-effects (`theta`). Unsure if this is always supposed to happen or not. However, there is a clear effect on the standard error produced, with it being larger (0.16) than the fixed-effects one (0.10). This is important because having larger standard errors means we a
+Here we see what exactly happens when we run a random-effects model on data that is heterogenous. We can compare differences between these two datasets fairly because they both have the same fixed-effects pooled effect size and the same number of studies (k). The first thing that should pop up is the value *Q*, which was mentioned really starts the cascade of changes. We know that (k-1) is equal to 9, therefore by having a *Q* that is larger than 9 for our new dataset (*Q* = 21.2), that it will produce a tau that is greater than 0 ($`\tau^2`$ = 0.15). Tau then has a direct effect on the random-effects weights (`w_i^*`) and as expected they are smaller than their fixed effects counterpart (*w*). Interestingly, calculating the pooled effect size for the random effects model (`theta_r`) also produced the same pooled effect size as the fixed-effects (`theta`). Unsure if this is always supposed to happen or not. However, there is a clear effect on the standard error produced, with it being larger (0.16) than the fixed-effects one (0.10). This is important because having larger standard errors means we are less likely to have a significant effect, as evident by how much larger our lower and upper boundaries got for our 95% CI and by how much smaller our z-score got (in terms of absolute value). Then what remains after that is our tests of heterogeneity. We know that having a Q = 21.2, which is much larger than 9, means we very much likely have heterogeneity, and when we test for this using a chi-square distribution we see that it is the case since our p-value is significant (p = 0.01179..). Then when it comes to how much variability of our effect size is due to studies instead of random chance our $`I^2`$ = 58%. 
+
 
 | Random Effects Model Output Original Dataset (Homogeneity) | Random Effects Model Output New Dataset (Heterogeneity) |
 |------------------------------------------------------------|---------------------------------------------------------|
-| ![Screenshot 2025-06-10 at 7 52 08 PM](https://github.com/user-attachments/assets/b6630f9c-405c-4617-8091-93ea3ef59d60)  | ![Screenshot 2025-06-10 at 8 45 04 PM](https://github.com/user-attachments/assets/4fc2544d-36ee-41c0-822b-18e077cc1d5b) |
+| ![Screenshot 2025-06-10 at 7 52 08 PM](https://github.com/user-attachments/assets/b6630f9c-405c-4617-8091-93ea3ef59d60) | ![Screenshot 2025-06-10 at 9 04 17 PM](https://github.com/user-attachments/assets/c6932bae-9a19-45c3-927e-6773628084ab) |
 
+
+Lastly, we can confirm that what we did above was correct by using the `metagen()` function. We will use this function since we arbitrarily added noise directly into the effect sizes of the original dataset. Thus, the `metagen()` function will calculate a random effects model for us using our summary statistics of each study.
+
+```
+# Run fixed-effects meta-analysis
+meta_r <- metagen(
+  TE = Hedges_g,        
+  seTE = Hedges_g_SE,     
+  data = random_data2, 
+  studlab = study,       
+  sm = "SMD",            
+  common = FALSE,         
+  random = TRUE         
+)
+
+# Print out the summary
+summary(meta_r)
+
+# Plot the summary
+forest(meta_r)
+```
+
+From the plot below of running a random-effects model on our dataset, we see that we got the same estimates, showcasing that what we did was correct!
+
+| Plot of our results |
+|---------------------|
+| ![Screenshot 2025-06-10 at 9 13 38 PM](https://github.com/user-attachments/assets/8621debc-56a8-4795-b53b-43af129efca9) |
 
 
 
