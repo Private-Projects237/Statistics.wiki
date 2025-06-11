@@ -154,4 +154,78 @@ Quick takeaways from our model output below:
 | <img width="1071" alt="Screenshot 2025-06-11 at 2 27 16 AM" src="https://github.com/user-attachments/assets/8b2a1ed3-6d16-41dd-bec1-01d317a23ecc" /> |
 
 ## Moderation Analysis: Subgroup Analysis
+One type of moderation analysis is to do a **subgroup analysis**. This when we have reason to believe that a categorical variable has some influence on the effect sizes. This basically generates pooled effect sizes for each level of the categorical variable and tests whether the effect sizes significantly differ across these levels (**between-subgroup differences**). The goal is to see if these subgroups can explain heterogeneity in the data (variation in effect sizes). Testing for this using functions from the 'meta' package is really easy. We can use the `update()` function to basically change or update an argument we did not use when we ran our meta, this argument is 'subgroup' and then mention the categorical variable in the dataset. Below we will do this for both `study_quality` and `stress_type`.
+
+```
+# Run a subgroup analysis (study_quality)
+update(meta_result, subgroup = study_quality)
+
+# Run a subgroup analysis (stress_type)
+update(meta_result, subgroup = stress_type)
+
+# Subgroup by study_quality
+forest(update(meta_result, subgroup = study_quality), main = "Subgroup Analysis by Study Quality")
+forest(update(meta_result, subgroup = stress_type), main = "Subgroup Analysis by Study Quality")
+
+```
+**Study Quality**: We have three pooled effect sizes, one for each level of the variable (Bad = -0.7193, Okay = -1.3281, Good = -0.9150). We are interested in the results of the random-effects model, which is Q = 3.75, df = 2, p = 0.1536 (not significant). This means that there is no statistically significant differences between data quality in terms of explaining effect size variation. Additionally the model produces $`I^2`$ for each of the subgroups and we can see that there is still a lot of heterogeneity present, suggesting that study quality is not doing a good job in explaining this variation.
+
+**Stress Type**: We have two pooled effect sizes, one for each level of the variable (Acute = -0.4648, Chronic = -1.5127). Just by looking at the values, which are standard deviations, we see that chronic stress leads to substantially more poor performance in cognition than acute stress. This is corroborated with the test for subgroup differences Q = 24.78, sd = 1, p < 0.0001, which is significant. This means that stress type significantly explains heterogeneity in our effect sizes. However, when looking at $I^2$ for each level, we see that the percentage is still pretty high for both (Acute = 78.2%, Chronic = 72.4%). This means that there is still a lot of heterogeneity remaining in our effect sizes after controlling for stress type, thus more moderators need to be tested.
+
+
+| Subgroup Analysis for Study Quality |
+|-------------------------------------|
+| <img width="691" alt="Screenshot 2025-06-11 at 11 13 47 AM" src="https://github.com/user-attachments/assets/9dfd496d-d532-4ec4-bf5e-e51265ed9cbb" /> | 
+
+| Subgroup Analysis for Stress Type |
+|-----------------------------------|
+| <img width="691" alt="Screenshot 2025-06-11 at 11 24 22 AM" src="https://github.com/user-attachments/assets/07026a6f-40c3-4d5c-ae5f-499844544c93" /> |
+
+We can also run `forest()` on these updated models that have subgroup analyses, and then showcase that. However, these plots become more impractical with larger study numbers. 
+
+| Subgroup Analysis for Stress Type `forest()` |
+|----------------------------------------------|
+| <img width="1070" alt="Screenshot 2025-06-11 at 11 27 01 AM" src="https://github.com/user-attachments/assets/a21f5961-35ff-4e35-a325-0977a88648c8" /> |
+
+
+## Moderation Analysis: Meta-Regression (Simple)
+The section above showed how we can assess for heterogeneity in our data through categorical variables. However, that approach does not work if we have a continuous moderator that we want to investigate. In these cases a **meta-regression** is what we would use. These work in a very similar way to a typical regression, it produces a y-intercept and a slope that represents the relationship between the continuous moderator and the effect sizes. We can run this analysis using the `metareg()` function from the 'metafor' package. We just need to tell it what the name of our random effects meta model is plus the moderator we want to test. Below we will be testing testosterone effect size as a moderator.
+
+```
+# Load metafor package for meta-regression
+library(metafor)
+
+# Meta-regression 
+meta_reg <- metareg(meta_result, ~ test_ES)
+
+# Summary of the meta-regression
+summary(meta_reg)
+
+```
+
+**test_ES**: Testosterone as an effect size has a positive and significant relationship (p < 0.001) with our effect sizes. This means that we would expect for every 1 standard deviation increase in our testosterone effect size, to expect our effect size of stress on cognition to increase by 1.0750 standard deviations. In other words, there is a positive relationship, with more testosterone and better cognitive performance, hinting that this is a protective factor (higher testosterone protects an individual from the negative effects of stress on cognition). We see that testosterone effect sizes explains 37.14% of the variance of heterogeneity in effect sizes but $`I^2`$ = 81.97% of heterogeneity remains. 
+
+This is because the equation for $R^2$ is based on how much of $`tau^2`$ was able to be explained:
+
+```math
+R^2 = \frac{\tau_{null}^2 - \tau_{model}^2}{\tau_{null}^2} = \frac{0.4681 - 0.2943}{0.4681} \times 100 = 37.13\% 
+```
+For $I^2$ we calculate it from this formula below, so this value depends on what your *Q* value is for the analysis.
+```math
+I^2 = \left( \frac{Q-df}{Q} \right) \times 100\% = \ \frac{117.6273 - 22}{117.6273} \times 100\% = 81.3\%
+```
+
+| Model Summary of Testosterone as a Moderator |
+|----------------------------------------------|
+| <img width="621" alt="Screenshot 2025-06-11 at 11 39 43 AM" src="https://github.com/user-attachments/assets/f01c9740-b273-4465-9607-d300bd1f8ad1" /> |
+
+
+## Moderation Analysis: Meta-Regression (Multiple)
+We can also run a moderation analysis using more than one moderator. This can be extremely beneficial since now we are representing adjusted slopes, which represent the effect of the moderator on the variability of our effect sizes after controlling for the effects of other moderators within the model. Thus, here we can get a clearer picture of what exactly is occurring within our data.
+
+| Multiple Meta-Regression |
+|--------------------------|
+| <img width="616" alt="Screenshot 2025-06-11 at 4 56 14 PM" src="https://github.com/user-attachments/assets/7bc8a80b-e2d3-438e-96e1-8db812321790" /> |
+
+
 
