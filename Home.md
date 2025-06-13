@@ -87,7 +87,7 @@ Introduction into running multivariate mixed effects models: [Intro into Multiva
 
 ## Confirmatory Factor Analysis (CFA)
 - Introduction into Confirmatory Factor Analysis using Lavaan: [Confirmatory Factor Analysis with Lavaan](https://github.com/Private-Projects237/Statistics/wiki/Confirmatory-Factor-Analysis-with-Lavaan)
-
+- Heywood Cases and Constraining Introduction: [Introduction into Heywood Cases and Consequences of Constraining](https://github.com/Private-Projects237/Statistics/wiki/Introduction-into-Heywood-Cases-and-Consequences-of-Constraining)
 
 ## Item Response Theory (ITR)
 - This is information covering IRT to estimate subject performance on an assessment [Two parameter IRT model (2PL)](https://github.com/Private-Projects237/Statistics/wiki/Two-parameter-IRT-model-(2PL))
