@@ -1,7 +1,7 @@
 # Overview
 This page will be discussing concepts of constraining in CFA and Heywood cases. The purpose is to build a better understanding of how model fit is influenced by Heywood cases, constraining, and constraining due to Heywood cases. The goal is to use this knowledge to aid with scale development studies. To keep this Github wiki at a reasonable length, most of the code will not be provided, instead just the output to get the point across.
 
-[AFTER SPEAKING WITH DR. FRANCIS A HEYWOOD CASE IS WHEN THERE IS A NEGATIVE NUMBER FOR THE VARIANCE OF A FACTOR]
+[AFTER SPEAKING WITH DR. FRANCIS A HEYWOOD CASE IS WHEN THERE IS A NEGATIVE NUMBER FOR THE VARIANCE OF A FACTOR - IT IS NOT THE SAME AS A FACTOR LOADING BEING GREATER THAN 1. HE ALSO DOES NOT AGREE WITH FIXING HEYWOOD CASES AKA VARIANCES TO 0, JUST CALL IT A BAD MODEL AND MOVE ON]
 
 ## Testing the Effect of a 0 Constraint on a 1 Factor Model
 A dataset was created with 5 variables and a 5-point Likert response for each variable. There are 500 observations. The dataset was created from a vector that contained values from a normal distribution (mean = 0, sd = 1) that was then multiplied by the same factor loading (.8) five times (to create 5 variables) plus some error at random. This generated 5 continuous variables that correlated strongly with the latent factor and moderately with each other. We then converted these numeric values into integers (1,2,3,4,5) that we can use categorically and correlate using a polychoric correlation. 
