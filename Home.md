@@ -69,6 +69,9 @@ Below are descriptions of different statistical approaches and the code for them
 - Comparing fixed effects vs random effects meta-analysis models in R: [Meta Analysis Fixed Effects vs Random Effects Models](https://github.com/Private-Projects237/Statistics/wiki/Meta-Analysis-Fixed-Effects-vs-Random-Effects-Models)
 - Running moderation analyses in a meta-analysis with heterogenous data: [Testing for Moderation in a Meta Analysis](https://github.com/Private-Projects237/Statistics/wiki/Testing-for-Moderation-in-a-Meta-Analysis) 
 
+## Path Analysis
+In depth introduction into path analysis in R: [Introduction to Path Analysis Using Lavaan](https://github.com/Private-Projects237/Statistics/wiki/Introduction-to-Path-Analysis-Using-Lavaan)
+
 ## Linear Mixed Effects Models
 - Template 1 to use: [Linear Mixed Effects Models (Behavior Example)](https://github.com/Private-Projects237/Statistics/wiki/Linear-Mixed-Effects-Models-(Behavior-Example))
 - Template 2 to use: [Linear Mixed Effects Models (ERPs Example)](https://github.com/Private-Projects237/Statistics/wiki/Linear-Mixed-Effects-Models-(ERPs-Example)). 
