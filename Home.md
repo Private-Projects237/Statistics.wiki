@@ -68,7 +68,7 @@ Below are descriptions of different statistical approaches and the code for them
 - Calculating means and standard deviations when they are not presented: [Estimating means and standard deviations](https://github.com/Private-Projects237/Statistics/wiki/Estimating-means-and-standard-deviations)
 - Comparing fixed effects vs random effects meta-analysis models in R: [Meta Analysis Fixed Effects vs Random Effects Models](https://github.com/Private-Projects237/Statistics/wiki/Meta-Analysis-Fixed-Effects-vs-Random-Effects-Models)
 - Running moderation analyses in a meta-analysis with heterogenous data: [Testing for Moderation in a Meta Analysis](https://github.com/Private-Projects237/Statistics/wiki/Testing-for-Moderation-in-a-Meta-Analysis) 
-- Running a multilevel meta analysis in R: [How to run a multi level meta analysis in R](https://github.com/Private-Projects237/Statistics/wiki/How-to-run-a-multi-level-meta-analysis-in-R%5D)
+- Running a multilevel meta analysis in R: [How to run a multi level meta analysis in R](https://github.com/Private-Projects237/Statistics/wiki/How-to-run-a-multi-level-meta-analysis-in-R)
 
 ## Path Analysis
 In depth introduction into path analysis in R: [Introduction to Path Analysis Using Lavaan](https://github.com/Private-Projects237/Statistics/wiki/Introduction-to-Path-Analysis-Using-Lavaan)
