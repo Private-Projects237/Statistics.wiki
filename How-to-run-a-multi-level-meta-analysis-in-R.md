@@ -40,9 +40,6 @@ sd_sample_effect <- 3  # Changes variability due to within studies
 sigma <- 0.5 # Noise introduced
 
 
-# memory_effect <- - 3
-# attention_effect <- 3 
-
 # Setting up soft coding parameters
 study_id <- paste0("S", 1:n_studies)  # Study IDs as S1, S2, ..., S10
 study_id <- rep(study_id, times = sample(1:3, n_studies, replace = TRUE))
@@ -187,17 +184,63 @@ data2
 ### Visualizing the dummy data
 Below we can see the full dataset that was generated. Let's start by explaining some of the variables of interest:
 - `effect_id`: A variable that shows the number of unique effect sizes in the data (there are 19 of them)- unique does **not** mean independent.
-- `study_id`: This represents the study the information was extracted from, notice the same study_id appears multiple times in the data, showing that there is clearly nesting taking place (there are 10 studies total)
+- `study_id`: This represents the study that the information was extracted from, notice the same study_id appears multiple times in the data, showing that there is clearly nesting taking place (there are 10 studies total)
 - `study_effect`: This is a visualization of how studies can realistically vary- it is a way to see how each study can have its own unique effect on the effect size. Thus, this is how we should think about studies in our real data.
-- `sample_effect`: This is also a visualization on how different samples could potentially have their own effect on the effect size. Imagine that one sample just happens to be a lot smarter than another sample within the same data, we would expect the effect sizes between the two to be different, so this is sorta what is being shown here.
+- `sample_effect`: This is also a visualization on how different samples could potentially have their own effect on the effect size. Imagine that one sample just happens to be a lot smarter than another sample within the same data, we would expect the effect sizes between the two to be different, so this is sorta what is being shown here. Also the same sample could also perform differently as well, maybe they got tired after doing one task- this unfortunately is not shown here just to keep this simple. 
 - `task_type`: An effect size-level moderator that represents the different tasks subjects did within a study.
 - `sample_type`: A study-level moderator where each study just happened to only recruit subjects from a specific branch in the military.
 - `age`: An effect size level moderator where every sample across all studies have different mean ages
 - `testos_change`: For this example, it is a study-level moderator, but realistically it will be more like a hybrid between that and effect size level moderators- mainly because effect sizes of **different** samples within the same study should produce different testosterone levels- that is not shown here for simplicity sake. 
 - `Hedges_g`: This is our effect size that represents the effect of stress on cognition. Negative values indicate that stress leads to poorer cognition. Why? Because this effect size is calculated as mean_stress - mean_baseline, so if mean_stress is smaller than mean_baseline, it will produce a negative value. 
 - `Hedges_g_var`: This is the variance for each effect size in our data- this variance of the effect size is completely different from between-study and within-study variance. This type of effect size variance is needed to get the model to work correctly. 
-- `between_study_mean`: This is to further illustrate how the pooled effect size for across studies can differ by a good margin. 
+- `between_study_mean`: This is to further illustrate how the pooled effect size for each study can vary across studies by a good margin. 
 
 | The full dataset |
 |------------------|
 | ![Screenshot 2025-06-20 at 3 08 34 AM](https://github.com/user-attachments/assets/12f6f8aa-9949-4019-919e-d20f20af9476) |
+
+### Running the Multilevel Meta Analysis
+```
+# Run multilevel meta-analysis
+mult_lvl_mod <- rma.mv(
+  yi = Hedges_g,
+  V = Hedges_g_var,
+  random = ~ 1 | study_id/effect_id, # This is saying (right to left), all effect sizes are nested within studies!
+  data = data,
+  method = "REML"
+)
+
+# Summary of results
+print("Multilevel Meta-Analysis Results:")
+summary(mult_lvl_mod)
+
+# Forest plot
+forest(mult_lvl_mod, main = "Multilevel Meta-Analysis: Effect of Stress on Cognition")
+```
+Below is the model output after running a multilevel meta analysis. The model output is pretty short but there is a lot to learn from it. First we should start with the **Variance Components**. Here we have essentially the full variance of the effect sizes, or how much they differ from one another, being explained or partitioned into study level influences and within study level influences. Let's begin with the former. So for the top row, notice that our sample size ('nlvls') is 10. This is because we basically told the model that there are 10 studies and not 19 (this is how many rows there are in the data)! This is great because the model was able to estimate standard errors correctly. Our next focus is the values under 'estim'. These are the estimates of the variance attributed to the study-level, we can compare this value (0.0238) to the variance attributed to the effect size level (0.0022), and see that a lot of the variance in our effect size is due to differences across studies not within them!!!! This is great because it is telling us that we should really be focusing on testing **study-level moderators** to see if any of them can explain away that variance.
+
+Additionally, we also get a test for heterogeneity, which when significant (in our case it is), indicates that there is heterogeneity in our data. This means that running moderation analyses are an appropriate thing to do. Regardless we should basically always expect this test to be significant.
+
+Lastly, at the bottom we get the pooled effect size of -0.1684 (significant). This value is significant because 0 is not between its lower (-0.3021) and upper boundaries (-0.0348), also it has an asterisk! This values means that on average, and across all papers, that we should expect stress to have a weak but significant negative effect on cognition.
+
+| Model Output |
+|--------------|
+| ![Screenshot 2025-06-20 at 3 26 09 AM](https://github.com/user-attachments/assets/fb8fa60f-eedb-4996-9102-182358e11158) |
+
+For aesthetic purposes, we can also plot our findings as a forest plot. Notice however there is an error and it states that there are 19 studies. This is **not true**, we have 19 effect sizes but they are nested within 10 studies.
+
+| Forest Plot |
+|-------------|
+| ![Screenshot 2025-06-20 at 3 35 10 AM](https://github.com/user-attachments/assets/d7499c2d-fbf7-4c2f-9860-c132b4f719a2) |
+
+### Study-Level Moderation Analysis
+```
+update(mult_lvl_mod , mods = ~ sample_type)
+update(mult_lvl_mod , mods = ~ testos_change)
+```
+Okay so from the variance component of the model output, we know that a lot of the variance of our effect size is due to the study-level effects. Thus, we should follow this up by running moderation analyses with study-level moderators. As mentioned, in this dummy dataset we have two of them, sample_type (each study uses the same military branch) and testosterone (everyone's testosterone within the same study is identical). 
+
+
+
+
+
