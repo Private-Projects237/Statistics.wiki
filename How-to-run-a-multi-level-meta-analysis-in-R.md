@@ -236,12 +236,17 @@ For aesthetic purposes, we can also plot our findings as a forest plot. Notice h
 
 ### Study-Level Moderation Analysis
 ```
-# Testing sample type as a moderator
+# Sample type moderation analysis
 update(mult_lvl_mod , mods = ~ sample_type)
 update(mult_lvl_mod , mods = ~ factor(sample_type) - 1 ) # Can also be achieved with + 0
+pvals <- c(0.7439, 0.0014, 0.8920, 0.0023, 0.9206)  # p-values from output
+p.adjust(pvals, method = "holm")
 
-# Testing testosterone as a moderator
+# Testosterone moderation analysis
 update(mult_lvl_mod , mods = ~ testos_change)
+
+# Sample type and Testosterone moderation analysis
+update(mult_lvl_mod , mods = ~ factor(sample_type) - 1 + testos_change) # Can also be achieved with + 0
 ```
 Okay so from the variance component of the model output, we know that a lot of the variance of our effect size is due to the study-level effects (0.0899 vs 0.0084). Thus, we should follow this up by running moderation analyses with study-level moderators. As mentioned, in this dummy dataset we have two of them, sample type (each study uses the same military branch) and testosterone (everyone's testosterone within the same study is identical). 
 
@@ -272,3 +277,19 @@ With the right number of study numbers within our meta, there is no need to look
 | Full Moderation Analysis (Uncorrected P-values) |
 |-------------------------------------------------|
 | ![Screenshot 2025-06-20 at 5 53 19 PM](https://github.com/user-attachments/assets/6dca0910-41ad-477e-82e2-d78d11fbc1c4) |
+
+
+# Part 2: Within Study Variance
+In this section we will now modify the dataset so that 
+
+### Generating dummy data
+```
+n_studies <- 10
+stress_effect <- - 6
+testos_effect <- 0.3
+memory_effect <-  - 10
+attention_effect <- 10  
+sd_study_effect <- 3  # Changes variability due to studies
+sd_sample_effect <- 1  # Changes variability due to within studies
+sigma <- 0.5 # Noise introduced
+```
