@@ -261,12 +261,14 @@ Now, in this tweak of the code, we do see that the 'Test of Moderators (coeffici
 |----------------------------------------------------|---------------------------------|
 | ![Screenshot 2025-06-20 at 2 54 04 PM](https://github.com/user-attachments/assets/927edb63-db22-457a-8632-7594ab0b4f5e) | ![Screenshot 2025-06-20 at 3 43 31 PM](https://github.com/user-attachments/assets/bd31eabb-7f31-4d8b-8001-4f3774f07c98) |
 
-The next study-level moderator to investigate is testosterone. Since it is a **continuous variable**, the process is a lot straight forward. 
+The next study-level moderator to investigate is testosterone. Since it is a **continuous variable**, the process is a lot straight forward. For this moderator, we see that the variance component for between-studies has decreased quite dramatically, from 0.0899 to 0.0119. Additionally when we look at the 'Test for Residual Heterogeneity', we see that it is no longer significant (p = 0.0731), indicating that there is no longer heterogeneity in the data- this is a great thing. As expected based on looking at the reduction of between study variance and the a non significant heterogeneity test, the 'Test of Moderators (coefficient 2)' came back significant (p < .0001), indicating that testosterone significantly explains away heterogeneity of the effect sizes in the data, and when we look at 'Model Results', there is a positive slope for testosterone (0.0209), which is significant. This means that as a sample has higher produce testosterone after stress, that this would have a positive effect on their cognitive performance. 
 
-|  |
+| Moderation Analysis Testosterone |
+|----------------------------------|
+| ![Screenshot 2025-06-20 at 5 44 59 PM](https://github.com/user-attachments/assets/3d91ad7d-369b-4905-8bc2-3a84f342df84) |
 
+With the right number of study numbers within our meta, there is no need to look at moderators individual as we did previously. Instead, we can introduce them all into one model, which we have done below. Here is the model output of having both sample type (removed the intercept) and testosterone. Again following the same steps as before, we see that the variance component for between-studies is now 0, so all differences across studies has been completely explained by this model. The test for heterogeneity is not significant (p = 0.2331) and the test for a moderator having an effect of explaining away heterogeneity is significant (p < .0001). We can then look at our 'Model Results'. We see that Army and Marine both have significant pooled effect sizes, meaning that these groups both experience negative performance in cognition after stress, but this same finding was not present in the Airforce, Navy, or Seals. Lastly, testosterone is also significant, indicating that groups with higher testosterone overall had higher cognitive performance after stress.  
 
-
-
-
-
+| Full Moderation Analysis (Uncorrected P-values) |
+|-------------------------------------------------|
+| ![Screenshot 2025-06-20 at 5 53 19 PM](https://github.com/user-attachments/assets/6dca0910-41ad-477e-82e2-d78d11fbc1c4) |
