@@ -31,12 +31,12 @@ set.seed(124)
 
 # Parameters
 n_studies <- 10
-stress_effect <- -4
-testos_effect <- 0.2
+stress_effect <- - 6
+testos_effect <- 0.4
 memory_effect <- - 1
-attention_effect <- 1.5  
+attention_effect <- 2  
 sd_study_effect <- 1.5  # Changes variability due to studies
-sd_sample_effect <- 3  # Changes variability due to within studies
+sd_sample_effect <- 3.5  # Changes variability due to within studies
 sigma <- 0.5 # Noise introduced
 
 
@@ -197,7 +197,7 @@ Below we can see the full dataset that was generated. Let's start by explaining 
 
 | The full dataset |
 |------------------|
-| ![Screenshot 2025-06-20 at 3 08 34 AM](https://github.com/user-attachments/assets/12f6f8aa-9949-4019-919e-d20f20af9476) |
+| ![Screenshot 2025-06-20 at 12 39 20 PM](https://github.com/user-attachments/assets/b235a098-c53a-4736-9396-3a6af3cf7875) |
 
 ### Running the Multilevel Meta Analysis
 ```
@@ -217,28 +217,54 @@ summary(mult_lvl_mod)
 # Forest plot
 forest(mult_lvl_mod, main = "Multilevel Meta-Analysis: Effect of Stress on Cognition")
 ```
-Below is the model output after running a multilevel meta analysis. The model output is pretty short but there is a lot to learn from it. First we should start with the **Variance Components**. Here we have essentially the full variance of the effect sizes, or how much they differ from one another, being explained or partitioned into study level influences and within study level influences. Let's begin with the former. So for the top row, notice that our sample size ('nlvls') is 10. This is because we basically told the model that there are 10 studies and not 19 (this is how many rows there are in the data)! This is great because the model was able to estimate standard errors correctly. Our next focus is the values under 'estim'. These are the estimates of the variance attributed to the study-level, we can compare this value (0.0238) to the variance attributed to the effect size level (0.0022), and see that a lot of the variance in our effect size is due to differences across studies not within them!!!! This is great because it is telling us that we should really be focusing on testing **study-level moderators** to see if any of them can explain away that variance.
+Below is the model output after running a multilevel meta analysis. The model output is pretty short but there is a lot to learn from it. First we should start with the **Variance Components**. Here we have essentially the full variance of the effect sizes, or how much they differ from one another, being explained or partitioned into study level influences and within study level influences. Let's begin with the former. So for the top row, notice that our sample size ('nlvls') is 10. This is because we basically told the model that there are 10 studies and not 19 (this is how many rows there are in the data)! This is great because the model was able to estimate standard errors correctly. Our next focus is the values under 'estim'. These are the estimates of the variance attributed to the study-level, we can compare this value (0.0899) to the variance attributed to the effect size level (0.0084), and see that a lot of the variance in our effect size is due to differences across studies not within them!!!! This is great because it is telling us that we should really be focusing on testing **study-level moderators** to see if any of them can explain away that variance.
 
 Additionally, we also get a test for heterogeneity, which when significant (in our case it is), indicates that there is heterogeneity in our data. This means that running moderation analyses are an appropriate thing to do. Regardless we should basically always expect this test to be significant.
 
-Lastly, at the bottom we get the pooled effect size of -0.1684 (significant). This value is significant because 0 is not between its lower (-0.3021) and upper boundaries (-0.0348), also it has an asterisk! This values means that on average, and across all papers, that we should expect stress to have a weak but significant negative effect on cognition.
+Lastly, at the bottom we get the pooled effect size of -0.2387 (significant). This value is significant because 0 is not between its lower (-0.4523) and upper boundaries (-0.0250), also it has an asterisk! This values means that on average, and across all papers, that we should expect stress to have a weak but significant negative effect on cognition.
 
 | Model Output |
 |--------------|
-| ![Screenshot 2025-06-20 at 3 26 09 AM](https://github.com/user-attachments/assets/fb8fa60f-eedb-4996-9102-182358e11158) |
+| ![Screenshot 2025-06-20 at 12 45 42 PM](https://github.com/user-attachments/assets/c3434331-9ea3-4f8c-bec9-a7fe07a56b7a)  |
 
 For aesthetic purposes, we can also plot our findings as a forest plot. Notice however there is an error and it states that there are 19 studies. This is **not true**, we have 19 effect sizes but they are nested within 10 studies.
 
 | Forest Plot |
 |-------------|
-| ![Screenshot 2025-06-20 at 3 35 10 AM](https://github.com/user-attachments/assets/d7499c2d-fbf7-4c2f-9860-c132b4f719a2) |
+| ![Screenshot 2025-06-20 at 12 47 07 PM](https://github.com/user-attachments/assets/eddbbb2e-badb-419f-995a-c59ffcebb286) |
+
 
 ### Study-Level Moderation Analysis
 ```
+# Testing sample type as a moderator
 update(mult_lvl_mod , mods = ~ sample_type)
+update(mult_lvl_mod , mods = ~ factor(sample_type) - 1 ) # Can also be achieved with + 0
+
+# Testing testosterone as a moderator
 update(mult_lvl_mod , mods = ~ testos_change)
 ```
-Okay so from the variance component of the model output, we know that a lot of the variance of our effect size is due to the study-level effects. Thus, we should follow this up by running moderation analyses with study-level moderators. As mentioned, in this dummy dataset we have two of them, sample_type (each study uses the same military branch) and testosterone (everyone's testosterone within the same study is identical). 
+Okay so from the variance component of the model output, we know that a lot of the variance of our effect size is due to the study-level effects (0.0899 vs 0.0084). Thus, we should follow this up by running moderation analyses with study-level moderators. As mentioned, in this dummy dataset we have two of them, sample type (each study uses the same military branch) and testosterone (everyone's testosterone within the same study is identical). 
+
+First we start by looking at the effects of 'sample_type'. Basically, we know that effect sizes differ across the 10 studies, and these studies differ because some studies collected data only on Marines, others only on members of the Navy, etc. So it is worth answering the research question on whether the effect of stress on cognition, differs based on what military branch the study was done on. For example, we know that Marines tend to go through very hard exposure of stress- they have to in order to weed out those who cannot handle very hard core environments. Thus, their trainings might produce very high stress which will then lead to an average decrease in cognitive performance. For members of the Army, while they are still engaging in stressful activities, it might be considerably easier than what Marines go through, therefore the effect size of stress on cognition could differ between groups. Therefore this moderation analysis can test something like that!
+
+Okay so the default moderation test showcases **dummy coding**. This means that one level of the factor (Airforce), becomes the **reference group**, and the remaining levels of the factor (Army, Marine, Navy, Seals) are being compared to that reference group. Before we get into exploring that, let's look at other aspects of the moderation model output. First we see that the between-study variance has decreased from 0.0899 (meta analysis model) to 0.0344. This shows that this moderator is explaining away some that variance. We can see that it has not explained away all of the variance since the 'Test for Residual Heterogeneity' is still significant. Next, we get an **omnibus test** with the 'Test of Moderators (coefficients 2:5)'. The p-value for this test is significant, which means that 'sample_type' **does moderate** the relationship between stress and cognition (effect size). However, on closer inspection of 'Model Results', we see that none of those estimates are significant. The y-intercept is the mean effect size of the Airforce, which is -0.0900. The remaining estimates, like -0.4965 for Army, represents how different the Army's effect size is from the Airforce, and the same logic applies to the remaining military branches. None of these estimates are significant, which tells us that statistically speaking, all military branches had similar effect sizes when compared to the Airforce. This however, is a weird question to explore, because why should we care about whether effect sizes from branches are similar or different to the Airforce? That is so random?
+
+| Moderation Analysis Military Branch (Dummy Coding) |
+|----------------------------------------------------|
+| ![Screenshot 2025-06-20 at 2 39 28 PM](https://github.com/user-attachments/assets/2820d7d2-e6e7-4c60-89c4-cd3a76de2b71) |
+
+A better approach instead is to change the **specification of the moderation analysis**, to basically remove the **dummy coding** aspect. Now, dummy coding inherently is not a bad thing, and it makes sense to use it in some context. Imagine if instead of 'Airforce' as a reference we had 'Civilian', therefore the produce estimates would show the effect size difference of military branches in comparison to civilians- this would be an interesting question! But for our data, we do not have that so instead it would make more sense to produce estimates that tell us what the effect size for **each** military branch is and whether they are significantly different from 0 or not. We can do this by changing the code to remove the y-intercept, and get the model output below. 
+ 
+Now, in this tweak of the code, we do see that the 'Test of Moderators (coefficients 2:5)' does change, and it becomes more significant, meaning that this approach is a better way to explore the data. This **does not mean** that this approach explains more variance from our data since 1) the variance components are the same and 2) the 'Test for Residual Heterogeneity' is identical. But now when looking at the 'Model Results', we do see findings that are significant. In this model output, we see the effect size strictly for each military branch, and the hypothesis test is testing whether the the effect size is significantly different from 0 for each one. We see that for Army and for Navy, their respective effect sizes of -0.5865 and -0.5648 are significant since a) their lower and upper bounds do not include 0 and b) there are significant p-values (plus the asterisks). HOWEVER, we are not done! This model output does **not control for multiple comparison**. This means that essentially 4 t-tests were done, which knowing stats, will increase the chances of getting a type 1 error, which means that we find a significant result but that is **not real**, it is a significant finding just due to chance that would not be replicated in another study. So, what we do now is take the p-values, run a correction on them (we will use Holm) and this makes the p-values larger to prevent type 1 errors. After doing this, we see that the p-values for Marine (p = 0.0070) and Navy (p = 0.0092) are **still significant**. This concludes our moderation analysis for 'sample_type'
+
+| Moderation Analysis Military Branch (No Intercept) | Corrected P-values using Holmes |
+|----------------------------------------------------|---------------------------------|
+| ![Screenshot 2025-06-20 at 2 54 04 PM](https://github.com/user-attachments/assets/927edb63-db22-457a-8632-7594ab0b4f5e) | ![Screenshot 2025-06-20 at 3 43 31 PM](https://github.com/user-attachments/assets/bd31eabb-7f31-4d8b-8001-4f3774f07c98) |
+
+The next study-level moderator to investigate is testosterone. Since it is a **continuous variable**, the process is a lot straight forward. 
+
+|  |
+
 
 
 
