@@ -111,7 +111,7 @@ Introduction into running multivariate mixed effects models: [Intro into Multiva
 - This page will contain an overview of the HolzingerSwineford1939 dataset [Higher order factor model HolzingerSwineford1939](https://github.com/Private-Projects237/Statistics/wiki/Higher-order-factor-model-HolzingerSwineford1939)
 
 ## Complex Models 
-- This page will be used strictly to test the capabilities of a bayesian generalized (non)-linear multivariate multilevel model: [Testing the Capabilities of a Bayesian Non Linear Multivariate Multilevel Model in R](https://github.com/Private-Projects237/Statistics/wiki/Testing-the-Capabilities-of-a-Bayesian-Non-Linear-Multivariate-Multilevel-Model-in-R)
+- This page will be used strictly to test the capabilities of a bayesian generalized (non)-linear multivariate multilevel model: [Testing the Capabilities of a Bayesian Non Linear Multivariate Multilevel Model in R](https://github.com/Private-Projects237/Statistics/wiki/Testing-the-Capabilities-of-a-Bayesian-Generalized-Non-Linear-Multivariate-Multilevel-Model-in-R)
 
 ## Categorical Exploratory Factor Analysis (EFA)
 - This page will be discussing how to run categorical exploratory factory analysis (EFA) using the lavaan syntax: [Getting Started with Categorical with Exploratory Factor Analysis (EFA) in Lavaan](https://github.com/Private-Projects237/Statistics/wiki/Getting-Started-with-Categorical-with-Exploratory-Factor-Analysis-(EFA)-in-Lavaan)
