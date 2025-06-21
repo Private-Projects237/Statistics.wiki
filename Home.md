@@ -81,6 +81,10 @@ In depth introduction into path analysis in R: [Introduction to Path Analysis Us
 - Intro into linear mixed effects models [GLMM Intro into Linear Mixed Effects Models](https://github.com/Private-Projects237/Statistics/wiki/GLMM-Intro-into-Linear-Mixed-Effects-Models)
 - Intro into generalized linear mixed effects models [Intro into Generalized Linear Mixed Effects Models GLMM](https://github.com/Private-Projects237/Statistics/wiki/Intro-into-Generalized-Linear-Mixed-Effects-Models-GLMM)
 
+## Generalized Structural Equation Modeling (GSEM)
+- Here we will cover specific examples of how to run generalized structural equation modeling to predict a dichotomous outcome from several predictors while introducing a mediation analysis: [GSEM for Path Analysis and Nested Logistic Regression](https://github.com/Private-Projects237/Statistics/wiki/GSEM-for-Path-Analysis-and-Nested-Logistic-Regression)
+
+
 ## Multivariate Mixed Effects Models
 Introduction into running multivariate mixed effects models: [Intro into Multivariate Mixed Models](https://github.com/Private-Projects237/Statistics/wiki/Intro-into-Multivariate-Mixed-Models)
 
