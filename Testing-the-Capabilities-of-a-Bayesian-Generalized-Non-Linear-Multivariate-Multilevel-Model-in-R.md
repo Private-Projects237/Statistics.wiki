@@ -156,55 +156,27 @@ The model for a linear regression expressed through matrix algebra looks like th
 
 **Step 2:** Calculating $`\hat{\sigma}`$
 ```math
-\hat{\epsilon} = \boldsymbol{\mathrm{Y}} - \boldsymbol{\mathrm{x}}\hat{\beta}
+\hat{\epsilon} = \boldsymbol{\mathrm{Y}} - \boldsymbol{\mathrm{X}}\hat{\beta}
 ```
-
-To make sense of the next part- we need to understand variance and covariance algebra and matrices. A matrix is basically a table filled with numbers only, no characters, and then can potentially be any size. Our data can be expressed as a matrix, and needs to be to do the following calculations. First, we need to produce our **design matrix (X)**. Since we have two fixed effects and 100 data points (observations), this matrix will have two columns and 100 rows. The first column will contain information about the intercept, which means it will be a column where every value is equal to 1. The second column will contain the values of our predictor *x*. Next we will need to create the **transposed design matrix** ($`X^T`$). This matrix is exactly the same as the design matrix, instead now there are two rows and 100 columns- so visually we can think of the original matrix being rotated 45 degrees to the left (counter clockwise).
-
-Here is where things get interesting, where we take the product of the transposed design matrix with its original version ($`X^TX`$)- also it **must be in this order**. Basically, the rule is the row number of the first matrix (2 rows) and the column number of the second matrix (2 columns) when multiplied will give us the dimensions of the produce matrix (2x2). So what exactly is going on here? There are basically 4 steps that are going one. Step 1: Every value of the first row for matrix 1 is **multiplied** to its corresponding value of the first column in matrix 2. Then all of those produces are summed into one value. Then this process repeats for row 1 matrix 1 with column 2 matrix 2, then row 2 matrix 1 with column 1 matrix 2, and lastly row 2 matrix 1 with column 2 matrix 2. Thus, producing a 2x2 matrix, which literally and mathematically represents a variance-covariance matrix, where it shows the sample size (*n*), the sum of the values of *x* (redundant, produced twice), and the variance of *x*. 
-
-Here is an example of what that looks like:
 ```math
-X^T X = \begin{bmatrix}
-1 & 1 & \cdots & 1 \\
-x_1 & x_2 & \cdots & x_n
-\end{bmatrix}
-\begin{bmatrix}
-1 & x_1 \\
-1 & x_2 \\
-\vdots & \vdots \\
-1 & x_n
-\end{bmatrix}
-= \begin{bmatrix}
-\sum_{i=1}^n 1 & \sum_{i=1}^n x_i \\
-\sum_{i=1}^n x_i & \sum_{i=1}^n x_i^2
-\end{bmatrix}
-= \begin{bmatrix}
-n & \sum x_i \\
-\sum x_i & \sum x_i^2
-\end{bmatrix}
+RSS = \hat{\epsilon}^T\hat{\epsilon}
 ```
-
-Now we need to understand what the $`^{-1}`$ aspect means in $`(X^TX)^{-1}`$. This is known as the **inverse**. It is a bit of mathematics I do not want to fully write out. The rule of thumb is that in a 2 x 2 matrix we are basically switching numbers across the diagonal and then dividing by a value called a **determinant**, which we will also not cover here. So anyway, we do this basically because its important and also this math here closely resembles the math used to calculate the intercept ($`\beta_0`$).
-
 ```math
-(X^T X)^{-1} = \frac{1}{n \sum x_i^2 - (\sum x_i)^2} \begin{bmatrix}
-\sum x_i^2 & -\sum x_i \\
--\sum x_i & n
-\end{bmatrix}
+\hat{\sigma}^2 = \frac{RSS}{n-1}
 ```
-Lastly, now that the inverse of the product has been calculated, we can multiply that by the **variance of the residual standard error**, to generate the **variance covariance matrix**. This 2 x2 matrix that we just calculated **quantifies the uncertainty** in the estimated coefficients ($`\hat{\beta_0}, \hat{\beta_1}`$)
-
-
-**Step x**: Calculating $`\mathrm{Var}(\hat{\beta})`$
 ```math
-\mathrm{Var}(\hat{\beta}) = \hat{\sigma}^2(X^TX)^{-1}
+\hat{\sigma} = \sqrt{\frac{RSS}{n-1}}
 ```
-
-**Step 5**: Calculating standard errors
+**Step 3**: Calculating SE($`\hat{\beta_0}`$) and SE($`\hat{\beta_1}`$)
+```math
+\hat{\mathrm{Var}}(\hat{\beta}) = \hat{\sigma^2}(X^TX)^{-1}
 ```
+```math
+SE(\hat{\beta_0}) =  \sqrt{\hat{\mathrm{Var}}(\hat{\beta})_{1,1}}
 ```
-
+```math
+SE(\hat{\beta_1}) =  \sqrt{\hat{\mathrm{Var}}(\hat{\beta})_{2,2}}
+```
 
 
 #### Bayesian Approach
