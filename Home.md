@@ -71,7 +71,8 @@ Below are descriptions of different statistical approaches and the code for them
 - Running a multilevel meta analysis in R: [How to run a multi level meta analysis in R](https://github.com/Private-Projects237/Statistics/wiki/How-to-run-a-multi-level-meta-analysis-in-R)
 
 ## Path Analysis
-In depth introduction into path analysis in R: [Introduction to Path Analysis Using Lavaan](https://github.com/Private-Projects237/Statistics/wiki/Introduction-to-Path-Analysis-Using-Lavaan)
+- In depth introduction into path analysis in R: [Introduction to Path Analysis Using Lavaan](https://github.com/Private-Projects237/Statistics/wiki/Introduction-to-Path-Analysis-Using-Lavaan)
+- Doing a path analysis on simulated data that represents an ONR project. There are several examples here that build on complexity that detail direct, indirect, mediation, and interaction effects with continuous variables only: [Intermediate Path Analysis Examples in R](https://github.com/Private-Projects237/Statistics/wiki/Intermediate-Path-Analysis-Examples-in-R)
 
 ## Linear Mixed Effects Models
 - Template 1 to use: [Linear Mixed Effects Models (Behavior Example)](https://github.com/Private-Projects237/Statistics/wiki/Linear-Mixed-Effects-Models-(Behavior-Example))
