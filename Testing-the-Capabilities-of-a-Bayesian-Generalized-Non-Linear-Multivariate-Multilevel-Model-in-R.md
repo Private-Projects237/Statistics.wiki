@@ -25,25 +25,30 @@ data <- data.frame(scores = scores, hours = hours)
 |----------------------|
 | <img width="307" alt="Screenshot 2025-06-21 at 2 27 42 PM" src="https://github.com/user-attachments/assets/cb1eb68d-61db-46f5-bfac-bb0d956a3891" /> |
 
-### Run the Models
-```
-# Frequentist linear regression
-lm_mod <- lm(scores ~ hours, data = data)
-summary(lm_mod)
-
-# Run a bayesian model
-lm_bay <- brm(
-  scores ~ hours,  # Same formula as lm()
-  data = data,
-  family = gaussian(),  # Continuous outcome (default link = identity)
-  chains = 4,
-  cores = 4,
-  seed = 123
-)
-```
-
-
+### Running a Simple Regression Using Different Approaches
 #### Frequentist Approach (Simple Regression Using Linear Algebra)
+```
+# Calculating a linear regression (3 estimates by hand) by hand
+(b1_hat <- cov(hours,scores)/var(hours))
+(b0_hat <- mean(scores) - b1_hat * mean(hours))
+fitted_values <- b0_hat + b1_hat * hours
+residuals <- scores - fitted_values
+RSS <- sum(residuals^2)
+(sigma_hat <- sqrt(RSS/(n-2)))
+
+# Calculating standard errors
+b0_SE <- sqrt(sigma_hat^2 * ((1/n) + (mean(hours)^2/sum((hours - mean(hours))^2))))
+b1_SE <- sqrt(sigma_hat^2/sum((hours - mean(hours))^2)  )
+
+# Hypothesis testing
+b0_t <- b0_hat/b0_SE
+b1_t <- b1_hat/b1_SE
+b0_p <- 2 * (1 - pt(abs(b0_t), 98))
+b1_p <- 2 * (1 - pt(abs(b1_t), 98))
+
+# Calculate R^2
+R2 = 1 - (RSS/sum((scores - mean(scores))^2))
+```
 The frequentist approach will model our outcome with the following formula where three parameters need to get estimated. These parameters are the intercept ($`\hat{\beta_0}`$), the slope of the predictor ($`\hat{\beta_1}`$) and the distribution of the residual standard error ($`\hat{\sigma}`$). They are called **estimates** because they approximate the true population parameters ($`\beta_0, \beta_1,\sigma`$). We can visualize the equation to our data as the following (this is the population equation):
 ```math
 y_i = \textcolor{red}{\beta_0} + \textcolor{red}{\beta_1} * x_i + \epsilon_i 
@@ -109,6 +114,27 @@ TSS = \Sigma_{i=1}^n (y_i - \bar{y})^2
 R^2 = 1 - \frac{RSS}{TSS}
 ```
 #### Frequentist Approach (Simple Regression Using Matrix Algebra)
+```
+# Calculating the betas
+X <- matrix(c(rep(1,n), hours), nrow = 100, ncol = 2)
+betas_hat <- solve(t(X) %*% X) %*% t(X)  %*% scores
+
+# Calculating residual standard error
+fitted_values <- X %*% betas_hat
+residuals <- scores - fitted_values
+RSS <- as.numeric(t(residuals) %*% residuals)
+sigma_hat <- sqrt(RSS/(n-2))
+sigma_hat
+
+# Calculating the variance covariance matrix by 'hand'
+XtX_inv <- solve(t(X) %*% X)
+var_cov <- sigma_hat^2 * XtX_inv
+var_cov
+
+# Calculating standard errors
+sqrt(var_cov[1,1])
+sqrt(var_cov[2,2])
+```
 This approach is not as intuitive but it is highly recommended to learn since it is invaluable for calculating much more difficult models in the future, including multiple regression. This section involves a mixture of regular algebra and **matrix algebra**. First lets quickly cover what the rules are for matrix algebra.
 
 **Rule 1 Matrix Addition/Subtraction**: Matrices must have the same dimensions to add or subtract their corresponding elements
@@ -162,10 +188,10 @@ The model for a linear regression expressed through matrix algebra looks like th
 RSS = \hat{\epsilon}^T\hat{\epsilon}
 ```
 ```math
-\hat{\sigma}^2 = \frac{RSS}{n-1}
+\hat{\sigma}^2 = \frac{RSS}{n-2}
 ```
 ```math
-\hat{\sigma} = \sqrt{\frac{RSS}{n-1}}
+\hat{\sigma} = \sqrt{\frac{RSS}{n-2}}
 ```
 **Step 3**: Calculating SE($`\hat{\beta_0}`$) and SE($`\hat{\beta_1}`$)
 ```math
@@ -178,8 +204,9 @@ SE(\hat{\beta_0}) =  \sqrt{\hat{\mathrm{Var}}(\hat{\beta})_{1,1}}
 SE(\hat{\beta_1}) =  \sqrt{\hat{\mathrm{Var}}(\hat{\beta})_{2,2}}
 ```
 
-
 #### Bayesian Approach
+- Model is too complex to do it by hand (but it is possible with some adjustments)
+
 The Bayesian approach treats estimates as **random variables with prior distributions**. This information then gets updated with data to produce **posterior distributions** using Bayes' Theorem (yea I don't get it): 
 ```math
 p(\beta_0,\beta_1,\sigma|y,x) \ \alpha \ p(y|x,\beta_0,\beta_1,\sigma) * p(\beta_0, \beta_1,\sigma)
