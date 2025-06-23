@@ -116,9 +116,149 @@ When examining **standardized beta coefficients**, we see that they are literall
 | <img width="470" alt="Screenshot 2025-06-22 at 11 28 23 PM" src="https://github.com/user-attachments/assets/bcb0dc3c-1303-46a3-a282-73453866f004" /> |  <img width="470" alt="Screenshot 2025-06-22 at 11 28 35 PM" src="https://github.com/user-attachments/assets/f18019fd-c06b-4d89-8a8c-ef08480f23e3" /> |  <img width="470" alt="Screenshot 2025-06-22 at 11 28 48 PM" src="https://github.com/user-attachments/assets/ceb3cc9e-7b5f-433e-8812-278f78cfd933" /> |
 
 
-
 # Part 2: Multiple Regression
-In our previous 
+In our previous example we got to view the relationship between a single predictor and an outcome variable and how for unstandardized beta coefficients, it relates to the covariance and variance of the variables, and how for standardized beta coefficients, the slopes represent correlations. Now we will be adding some complexity by running multiple regression, meaning that at least two predictors will be present in the model. However, something important was learned when running multiple regression on the previous dataset, and that is how the correlation between variables can be used to predict how well the model will run.
+
+For example, the correlation between x and y is pretty strong (r = .80) and the correlation between z and y is weak (r=.20). Additionally, there is a moderate correlation between x and y (r= .40). Where am I going with this? Well the whole point of regression is to produce **adjusted** slopes that represent the relationship between the predictor and the outcome after controlling for the effects of the other predictor. In other words, the multiple regression is basically producing estimates that are weaker (idk if this is always true) than what they would be through simple regression, because some of that predictive power is already being captured by the other predictor. Therefore, an issue arose when the regression `y ~ x + z` was fitted, and that was that the $`R^2`$ of that model basically remained the same as `y ~ x` and the adjusted slope of 'z' became negative. This is known as a **suppression effect**. Anyway, to prevent this we will now simulate new data where the correlation between x and y & z and y are moderate while the relationship between x and z is lower- thus creating models were the suppression effect (when y is the outcome) manifesting is unlikely.  
+
+#### Generating the data 
+```
+# Load in packages
+library(tidyverse)
+library(MASS)
+library(lavaan)
+library(semPlot)
+library(semptools)
+
+# Set seed
+set.seed(123) 
+
+# Set population parameters
+mu <- c(50, 5, 100)  # Realistic means for x, y, z
+Sigma <- matrix(c(
+                  9.00, 2.70, 1.20,
+                  2.70, 2.25, 1.65,
+                  1.20, 1.65, 4.00), nrow = 3)
+
+# Set sample size
+n <- 5000
+
+# Generate observations
+data <- as.data.frame(mvrnorm(n, mu = mu, Sigma = Sigma))
+
+# Name the columns
+colnames(data) <- c("x", "y", "z")
+```
+
+#### Running Multiple Regression Through Lavaan
+Now we are going to use the same notation as before to specify the models. This time we will add the '+' sign to indicate the inclusion of another predictor in the model. We also wrote in that we want the model to produce the correlation between both predictors in the model. Keep in mind, lavaan by default does this anyway. However, by us manually specifying this relationship, lavaan will also run hypothesis testing on it to indicate if the correlations are significant or not. 
+```
+mod2_1 <- '
+  y ~ x + z
+  x~~z
+'
+mod2_2 <- '
+  z ~ x + y
+  x ~~ y
+'
+mod2_3 <- '
+  x ~ z + y 
+  z ~~y
+'
+
+# Run the models
+fit2_1 <- sem(mod2_1, data)
+fit2_2 <- sem(mod2_2, data)
+fit2_3 <- sem(mod2_3, data)
+```
+#### Visualizing the Relationships
+Now that we have specified and fit our models we can go ahead and generate path diagrams. Again it is much easier to understand relationship among variables as path diagrams than through a table, so we will continue to do it this way.
+```
+# Run the models
+fit2_1 <- sem(mod2_1, data)
+fit2_2 <- sem(mod2_2, data)
+fit2_3 <- sem(mod2_3, data)
+
+# View the standardized solutions on a path diagram
+sr2_list <- list(fit2.1 = fit2_1, fit2.2 = fit2_2, fit2.3 = fit2_3)
+
+# Visualize the path diagrams
+m_1 <- matrix(c("z", NA, NA,
+                NA, NA, "y",
+                "x", NA, NA), byrow = TRUE, 3, 3)
+m_2 <- matrix(c("y", NA, NA,
+                NA, NA, "z",
+                "x", NA, NA), byrow = TRUE, 3, 3)
+m_3 <- matrix(c("z", NA, NA,
+                NA, NA, "x",
+                "y", NA, NA), byrow = TRUE, 3, 3)
+
+# Save the matrices into a list
+m_list <- list(m_1, m_2, m_3)
+
+# Print out the path diagrams (standardized)
+for(ii in 1:length(sr2_list)) {
+  # Set plot margins explicitly
+  par(mar = c(10, 5, 6, 5)) # Increased bottom margin for title space (D L U R)
+  
+  plot <- semPaths(sr2_list[[ii]], 
+           whatLabels = "est", # standardized + pretty
+           edge.label.cex = 1.75, # Makes loadings and errors larger
+           layout = m_list[[ii]], # Uses specified matrix layout
+           sizeMan = 10, # Size of boxed
+           border.width = 3, # Thickness of box borders
+           label.cex = 1.4, # Size of letters inside boxes
+           edge.color = "black", # Makes all lines black
+           edge.width = 3, # Make the lines thicker
+           curve = 2, # Add curvature to double-headed arrows
+           mar = c(10, 6, 6, 7) # Ensure semPaths respects margins (D L U R)
+  )
+
+  # Add Asterisks
+  plot2 <- mark_sig(plot, sr2_list[[ii]])
+  plot(plot2)
+
+}
+```
+Here are the new descriptives of the data that we can explain in more detail here. The most important aspect is the change of the simulated **correlation matrix**. In this version, we now have two variables that are nicely correlated with the outcome y, but are moderately correlated with each other. This will therefore produce not only estimates that represents the relationship between the predictor and outcome after controlling for the effects of the other predictor, but will also guarantee a larger $`R^2`$. However, for fun and for education purposes each variable will function as an outcome. Thus variable x and z will also be modeled by the other two predictors. However, from these results we **will expected problems** and this goes back to the correlation table. 
+
+Starting with `z ~ x + y`, we can see that the correlation between x and z is weak (r = .20) and nicely between y and z (r = .55). Additionally, we see that x and y are also nicely correlated with each other (r = . 59)- so what will happen? A **suppression effect** will occur because the variance that x is trying to explain from z will be captured by y since 1) y is correlated more highly with z than x is and 2) both predictor (x and y) are correlated.   
+
+Now moving to `x ~ y + z`, we see that the correlation between x and y is nice (r = .59) and that the correlation between x and z is weak (r = .20). Additionally (and not surprising at this point), there is a nice correlation among the predictors (r = 0.55). Thus, we should expect another **suppression effect**. Why? Because whatever variance z was trying to explain from x, y can already do since 1) y correlated more strongly with x than z does and 2) y and z are correlated. 
+
+| Descriptives | Covariance Matrix | Correlation Matrix |
+|--------------|-------------------|--------------------|
+| <img width="327" alt="Screenshot 2025-06-23 at 1 08 46 AM" src="https://github.com/user-attachments/assets/2de2749d-d2c7-435c-a774-b4a410f4df7d" /> | <img width="327" alt="Screenshot 2025-06-23 at 1 08 58 AM" src="https://github.com/user-attachments/assets/f26551a4-7e6e-40a5-a82f-24deda1536c7" /> | <img width="327" alt="Screenshot 2025-06-23 at 1 09 10 AM" src="https://github.com/user-attachments/assets/e6d32477-7508-4b70-8e28-d774a128d475" /> |
+
+Not too much to mention here but there is confirmation that the suppression effect has taken place. 
+
+| Model 1 (Unstandardized) | Model 2 (Unstandardized) | Model 3 (Unstandardized) |
+|--------------------------|--------------------------|--------------------------|
+|  <img width="482" alt="Screenshot 2025-06-23 at 1 39 50 AM" src="https://github.com/user-attachments/assets/217b054f-2762-4ea0-8bc7-888ee5dd96b2" /> | <img width="482" alt="Screenshot 2025-06-23 at 1 40 13 AM" src="https://github.com/user-attachments/assets/e6be0052-eb22-4d01-b8e1-19c77afefa54" /> |  <img width="482" alt="Screenshot 2025-06-23 at 1 40 30 AM" src="https://github.com/user-attachments/assets/b6ab45df-bf05-4ba1-9576-7f307615ce21" /> |
+
+Here is where we can get more into the good stuff. 
+There is a new equation we now need to know which is the equation to calculate the **standardized residual error** from a multiple regression with two predictors:
+```math
+\mathrm{Standardized  Residual  Error} = 1 - (\beta_1^2 + \beta_2^2 + 2\beta_1\beta_2r_{12})
+
+```
+
+Now this formula is awesome because based on our path diagrams below, the correlation between the two predictors is **fixed**, so essentially that is what never changes in the model, which kinda forces the beta estimates to change in order to make it work with explaining variance from the outcome. We can use this formula to arrive at the same residual variances for all of the path diagrams below. The main takeaway here is that adding predictors to the model **may** improve model fit and here we have cases on where this does and does not work and what the reasoning for this is.
+
+
+| Model 1 (Standardized) | Model 2 (Standardized) | Model 3 (Standardized) |
+|------------------------|------------------------|------------------------|
+| <img width="482" alt="Screenshot 2025-06-23 at 1 19 28 AM" src="https://github.com/user-attachments/assets/4132aceb-caaa-44f8-ab59-7a2baf084de3" /> |  <img width="482" alt="Screenshot 2025-06-23 at 1 19 42 AM" src="https://github.com/user-attachments/assets/9aec1572-09aa-4349-b82a-ce1698aec062" /> | <img width="482" alt="Screenshot 2025-06-23 at 1 19 56 AM" src="https://github.com/user-attachments/assets/519dfbaa-7c2f-4270-aa6e-1fb4347894dd" /> |
+
+# Part 3: Non recursive (reciprocal) model? 
+Here is where things start to get interesting. We will use the same data that was generated for multiple regression.
+
+#### Running Non Recursive Models Through Lavaan
+```
+
+```
+
+
 
 
 
