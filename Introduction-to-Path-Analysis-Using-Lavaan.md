@@ -1,5 +1,126 @@
 # Overview
-This wikipage will be introducing the topic of path analysis through lavaan. Several examples will be given of different types of path analyses. Additionally models outside of lavaan will be used for comparison.
+This wikipage will be introducing the topic of path analysis through lavaan. We will cover this topic in a lot of detail, beginning with simple regression, moving to multiple regression, and then using path analysis to create more complex models including mediation.
+
+# Part 1: Simple Regression
+This next section is to illustrate that path analysis is basically an extension of regression- we can obtain the same estimates and most of the information that we generally could by just using lm(). First we will start by explaining the dataset, which we will use for this example and more up ahead. The dataset is three **continuous variables** (x, y, z). They have been programed through the `mvrnorm()` function from the MASS package to have a set correlation with each other. To make these estimates true to what we programmed, a sample size of 5000 was chosen. Sample sizes less than 1000 risk deviating slightly from what we intended. Here is the code to generate the data.
+
+#### Generating the data 
+```
+# Load in packages
+library(tidyverse)
+library(MASS)
+library(lavaan)
+library(semPlot)
+library(semptools)
+
+# Set seed
+set.seed(123) 
+
+# Set population parameters
+mu <- c(50, 5, 100)  # Realistic means for x, y, z
+Sigma <- matrix(c(9,    3.6, 2.4,
+                  3.6, 2.25, 0.75,
+                  2.4,  0.75,  4   ), nrow = 3)
+
+# Set sample size
+n <- 5000
+  
+# Generate observations
+data <- as.data.frame(mvrnorm(n, mu = mu, Sigma = Sigma))
+
+# Name the columns
+colnames(data) <- c("x", "y", "z")
+```
+
+#### Running Simple Regression Through Lavaan
+Here we specify three models and run three models. Using Lavaan syntax, we write out the models in a character string and then run them through the sem() function. We can then obtain the summaries of these models to see what the estimated parameters are + other information about model fit. Since these models are just identified- there is no reason to investigate model fit indices. 
+
+```
+# Specify the models
+mod1_1 <- '
+  y ~ x
+'
+mod1_2 <- '
+  y ~ z
+'
+mod1_3 <- '
+  z ~ x
+'
+
+# Run the models
+fit1_1 <- sem(mod1_1, data)
+fit1_2 <- sem(mod1_2, data)
+fit1_3 <- sem(mod1_3, data)
+```
+#### Visualizing the Relationships
+We can easily visualize relationships by generating path diagrams. However, this does require a lot of code to make the final produce look visually pleasing. That is what this next section of code is presenting. 
+
+```
+# View the standardized solutions on a path diagram
+sr_list <- list(fit1.1 = fit1_1, fit1.2 = fit1_2, fit1.3 = fit1_3)
+
+# Visualize the path diagrams
+m_1 <- matrix(c(NA, NA, NA,
+                "x", NA, "y",
+                NA, NA, NA), byrow = TRUE, 3, 3)
+m_2 <- matrix(c(NA, NA, NA,
+                "z", NA, "y",
+                NA, NA, NA), byrow = TRUE, 3, 3)
+m_3 <- matrix(c(NA, NA, NA,
+                "x", NA, "z",
+                NA, NA, NA), byrow = TRUE, 3, 3)
+
+# Save the matrices into a list
+m_list <- list(m_1, m_2, m_3)
+
+# Print out the path diagrams (standardized)
+for(ii in 1:length(sr_list)) {
+  # Set plot margins explicitly
+  par(mar = c(10, 5, 6, 5)) # Increased bottom margin for title space (D L U R)
+  
+  plot <- semPaths(sr_list[[ii]], 
+           whatLabels = "std", # standardized + pretty
+           edge.label.cex = 1.6, # Makes loadings and errors larger
+           layout = m_list[[ii]], # Uses specified matrix layout
+           sizeMan = 10, # Size of boxed
+           border.width = 3, # Thickness of box borders
+           label.cex = 2, # Size of letters inside boxes
+           edge.color = "black", # Makes all lines black
+           edge.width = 3, # Make the lines thicker
+           curve = 2, # Add curvature to double-headed arrows
+           mar = c(10, 6, 6, 7.5) # Ensure semPaths respects margins (D L U R)
+  )
+  # Add Asterisks
+  plot2 <- mark_sig(plot, sr_list[[ii]])
+  plot(plot2)
+}
+```
+
+First lets review the descriptives of our data. We see that there are three variables (x, y, z) and that they both have different means and standard deviations. In a covariance matrix, we can see that the variables with the larger standard deviation produces the larger variances (values on the diagonal) and we can see how variables covary with each other. Nothing is zero so they are related with each other to some extent. In the correlation matrix we can visualize exactly the strength of the correlations among variables. We see that the highest correlation is between z & y and that the weakest correlation is between x & y. 
+
+
+| Descriptives | Covariance Matrix | Correlation Matrix |
+|--------------|-------------------|--------------------|
+| <img width="323" alt="Screenshot 2025-06-22 at 11 29 26 PM" src="https://github.com/user-attachments/assets/5d9e1d4c-883e-4356-a382-7f484715c2dd" /> | <img width="323" alt="Screenshot 2025-06-22 at 11 29 47 PM" src="https://github.com/user-attachments/assets/c8e1d19c-ffe1-4337-82f7-2b39edb7bb71" /> | <img width="323" alt="Screenshot 2025-06-22 at 11 30 03 PM" src="https://github.com/user-attachments/assets/40515076-07a2-4fee-9e12-aaf64bb6a845" />|
+
+The in a simple regression, the **unstandardized beta coefficients** represent **covariance** between the two variables divided by the variance of the predictor. For example, in model 1 the covariance between x and y is 3.56 and the variance of x is 8.93 therefore 3.56/8.93 = 0.40. The residual variance for the same example is 0.81, which is considerably smaller than its original variance of 2.23. Therefore, if we divide the remaining residual variance 0.81 by the original variance 2.23 we would would get 0.81/2.23 = 36%, which subtracted from 1 will produce $`R^2`$. 
+
+| Model 1 (Unstandardized) | Model 2 (Unstandardized) | Model 3 (Unstandardized) |
+|--------------------------|--------------------------|--------------------------|
+| <img width="470" alt="Screenshot 2025-06-22 at 11 27 15 PM" src="https://github.com/user-attachments/assets/3081cd91-e36c-400d-a898-d30a1def9d93" /> | <img width="470" alt="Screenshot 2025-06-22 at 11 27 31 PM" src="https://github.com/user-attachments/assets/2c3a32ec-6c6b-4c17-94e3-0ca88b0146a8" /> |  <img width="470" alt="Screenshot 2025-06-22 at 11 27 47 PM" src="https://github.com/user-attachments/assets/205f2204-1a94-47d4-889b-6a4a8933a45f" /> |
+
+When examining **standardized beta coefficients**, we see that they are literally the **correlations**! I mean this literally makes sense but pretty cool to visually see. This is because we are viewing unadjusted slopes- these are expected to change when running multiple regression, since then the estimates of predictors will control for each others effects on the outcome. 
+
+| Model 1 (Standardized) | Model 2 (Standardized) | Model 3 (Standardized) |
+|------------------------|------------------------|------------------------|
+| <img width="470" alt="Screenshot 2025-06-22 at 11 28 23 PM" src="https://github.com/user-attachments/assets/bcb0dc3c-1303-46a3-a282-73453866f004" /> |  <img width="470" alt="Screenshot 2025-06-22 at 11 28 35 PM" src="https://github.com/user-attachments/assets/f18019fd-c06b-4d89-8a8c-ef08480f23e3" /> |  <img width="470" alt="Screenshot 2025-06-22 at 11 28 48 PM" src="https://github.com/user-attachments/assets/ceb3cc9e-7b5f-433e-8812-278f78cfd933" /> |
+
+
+
+# Part 2: Multiple Regression
+In our previous 
+
+
 
 
 # Part 1: Mediation Analysis
