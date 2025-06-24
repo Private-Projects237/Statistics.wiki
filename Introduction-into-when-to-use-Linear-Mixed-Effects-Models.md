@@ -119,10 +119,16 @@ It is also good to look for group differences between the outcome and the other 
 |------------------|------------|-------------|-------------------|
 | ![Screenshot 2025-06-24 at 4 53 27 PM](https://github.com/user-attachments/assets/58a9b0a4-7ed3-41f9-966e-d6d4738edbae) | ![Screenshot 2025-06-24 at 4 53 54 PM](https://github.com/user-attachments/assets/0322ac07-fb8e-44c9-b25d-e0e64869f1a6) | ![Screenshot 2025-06-24 at 4 54 06 PM](https://github.com/user-attachments/assets/378425a9-1822-4cf7-a919-745dc45bcda6) | ![Screenshot 2025-06-24 at 5 13 13 PM](https://github.com/user-attachments/assets/b86b228b-b231-4a43-bd4c-7ced32fc4ac2) |
 
+Okay so now that we have descriptives out of the way, we can start to closely inspect our model output. We start by verifying that the model recognized 100 therapist, which it did based on the 'Number of obs:' it reported. We then see the 'Random effects', where we can see the standard deviation for the therapist and for error (both are random effects). We see that the standard deviations are the same to what we programmed- so that's good, and this shows that a lot of the error for anxiety is being attributed to the individual level and not the therapist level. For the fixed effects, it is kinda hard to tell by the y-intercept is 44.6, x1 is 3 and x2 is 10, which is also what we programmed. We see that both predictors are significant, with very small standard errors, which was to be expected considering the sample size. 
 
+In the extracted information, we can obtain the intraclass correlation coefficient (icc)- this value tells us how an average of how correlated anxiety is within the therapist cluster- this value is very small indicating that therapist had barely no effect in this regard. We can also extract the fixed effects and random effects using `fixef()` and `VarCorr()` respectively. We can obtain how much of the outcome is explained by the model, which is an $R^2$ or 0.493, produced to us with the `r2()` function. Interestingly, we can extract the k effect for each cluster with the `ranef()` function. This correlates with the effects we programmed but there is some deviation. 
 
-
+Lastly, we can produce produced **standardized beta coefficients** either (recommended but a bit more work) scaling the continuous predictors and outcomes in your data and rerunning the model (use the `updated()` function) or use the `standardized_parameters` function from the 'parameters' package. However, this function fails to work if there are more than two outcome variables in the model.  
 
 | Model Summary | Extracted Information |
 |---------------|-----------------------|
 | ![Screenshot 2025-06-24 at 4 30 19 PM](https://github.com/user-attachments/assets/ea29f852-4fdb-4b7a-b828-0752572fd547) |  ![Screenshot 2025-06-24 at 4 31 14 PM](https://github.com/user-attachments/assets/56679dd2-7d67-43da-9bff-a409a0d99749) |
+
+# Example 2: Depression, Sex and Anxiety (Random Intercept- Unmeasured Confounder)
+
+
