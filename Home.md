@@ -113,6 +113,7 @@ Introduction into running multivariate mixed effects models: [Intro into Multiva
 
 ## Complex Models 
 - This page will be used strictly to test the capabilities of a bayesian generalized (non)-linear multivariate multilevel model: [Testing the Capabilities of a Bayesian Non Linear Multivariate Multilevel Model in R](https://github.com/Private-Projects237/Statistics/wiki/Testing-the-Capabilities-of-a-Bayesian-Generalized-Non-Linear-Multivariate-Multilevel-Model-in-R)
+- This page will cover how to capture direct and indirect effects using Bayesian statistics: [Capturing Direct, Indirect, and Mediation Effects with Bayesian Statistics](https://github.com/Private-Projects237/Statistics/wiki/Capturing-Direct,-Indirect,-and-Mediation-Effects-with-Bayesian-Statistics)
 
 ## Categorical Exploratory Factor Analysis (EFA)
 - This page will be discussing how to run categorical exploratory factory analysis (EFA) using the lavaan syntax: [Getting Started with Categorical with Exploratory Factor Analysis (EFA) in Lavaan](https://github.com/Private-Projects237/Statistics/wiki/Getting-Started-with-Categorical-with-Exploratory-Factor-Analysis-(EFA)-in-Lavaan)
