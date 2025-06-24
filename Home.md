@@ -77,6 +77,7 @@ Below are descriptions of different statistical approaches and the code for them
 ## Linear Mixed Effects Models
 - Template 1 to use: [Linear Mixed Effects Models (Behavior Example)](https://github.com/Private-Projects237/Statistics/wiki/Linear-Mixed-Effects-Models-(Behavior-Example))
 - Template 2 to use: [Linear Mixed Effects Models (ERPs Example)](https://github.com/Private-Projects237/Statistics/wiki/Linear-Mixed-Effects-Models-(ERPs-Example)). 
+- Here are examples to different cases where linear mixed effects models should be used: [Introduction into when to use Linear Mixed Effects Models](https://github.com/Private-Projects237/Statistics/wiki/Introduction-into-when-to-use-Linear-Mixed-Effects-Models)
 
 ## Generalized Linear Mixed Effects Models
 - Intro into linear mixed effects models [GLMM Intro into Linear Mixed Effects Models](https://github.com/Private-Projects237/Statistics/wiki/GLMM-Intro-into-Linear-Mixed-Effects-Models)
