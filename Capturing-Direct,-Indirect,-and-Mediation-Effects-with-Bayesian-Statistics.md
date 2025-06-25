@@ -226,11 +226,12 @@ data$y <- pmax(0, pmin(1, data$y))
 ```
 #### Specifying and running the model
 ```
-# Run the Bayesian Model
-mul2_bay <- brm(
-  y ~ x1 + x2 + x3,  # Same formula as lm()
+bayes_mediation <- brm(
+  bf(m ~ x1 + x2 + x3) +  # Path a: for all predictors
+    bf(y ~ x1 + x2 + x3 + m) +  # Paths c' for all predictors + mediator
+    set_rescor(FALSE),  # No residual correlation; SUPER IMPORTANT!
   data = data,
-  family = gaussian(),  # Continuous outcome (default link = identity)
+  family = gaussian(),
   chains = 4,
   cores = 4,
   seed = 123
