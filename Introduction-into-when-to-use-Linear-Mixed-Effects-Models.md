@@ -329,3 +329,137 @@ Thus according to the table below, we see that the x1_mean did have a good impac
 | Standardized Beta Estimates |
 |-----------------------------|
 | ![Screenshot 2025-06-24 at 7 06 30 PM](https://github.com/user-attachments/assets/08bb510c-d85d-4662-9fce-5b7cbe8934d5) |
+
+
+# Example 4: Random Slopes
+Now this dataset was pretty tricky to generate but we finally figured it out. **Random slopes**, this is a concept where we take a **continuous predictor** or **covariate** and allow the model to calculate the slope between that predictor/covariate and the outcome for all clusters. It then produces an estimate of its variance/standard deviation, which then informs you if the relationship between the predictor and outcome is affected by cluster. This is good because of that is the case then we can look for any predictors that could be influencing the slope- similar to a moderation analysis for a meta analysis.
+
+Anyway for our purposes, we will be introducing random slopes in the data by multiplying the slope of a simulate predictor with a random effect we labeled `tau_slope`, which corresponds to a specific cluster. Additionally, we have also introduced **non-randomly varying slopes**, meaning that the slopes in our data do changed but due to **fixed effects**, aka the slope is modified by the levels of a specific factor.  
+
+Okay now to contextualize this information. Let's say now that we have data from 1000 patients that went to the clinic because they were having a panic attack right before going. The therapist was told this and most of them provide some form of therapy to help their anxiety, and some do not (because they are inexperienced or could not be bothered). The therapy is targeted at reducing the patient's anxiety, with CBT having the strongest effect, Mindfulness having a decent effect, and no intervention having no effect. After this session, the subjects anxiety and depression scores are collected. Here is the catch, the the intervention reduces the patient's anxiety (temporarily enough to show in the measure) but **not** their depression, so essentially the relationship between the two has now weakened because the anxious person who is temporarily calmed still has their baseline depressive symptoms, which will produce a **weaken slope** compared to someone without any treatment who is still anxious and depressed. Anyway we will see all of this infold down below.
+
+To specify a mixed model to make a continuous random, introduce it into the ( | ) and have it on the **left** side- it's that easy. 
+
+#### Generate the data
+```
+# Load required packages
+library(tidyverse)
+library(psych)
+library(lme4)
+library(lmerTest) # For p-values
+library(performance)
+library(ggplot2)
+library(sjPlot) # plot_model
+library(parameters) # standardize_parameters
+library(kableExtra)
+
+# Set seed for reproducibility
+set.seed(123)
+
+# Set population parameters
+b0 = 45        
+b1 = 3         
+b2 = 10        
+b3_int = 4  # Interaction effect
+tau = 2.5
+tau_slope = 2
+sig = 8
+
+# Set sample size
+k = 100 # cluster group (therapists)
+n = 50 # sample within cluster (clients)
+N = k * n # total row length
+
+# Generate IDs
+k_id <- rep(1:k, each = n)
+N_id <- 1:N
+
+# Fixed effects predictors
+x1_c <- rnorm(N, mean = 0, sd = 2) # Depression level
+x2 <- rbinom(N, 1, 0.5) # Sex
+
+# An enhancer for random slopes (intervention variable)
+interv <- rep(sample(c(0, 1, 2), k, replace = TRUE, prob = c(1/3, 1/3, 1/3)), each = n)
+interv_label <- case_when(interv == 0 ~ "No Intv", interv == 1 ~ "Mindfulness", interv == 2 ~ "CBT")
+interv_label <- factor(interv_label)
+contrasts(interv_label) <- matrix(c(1,0,0,0,1,0), ncol = 2)
+
+# Random effects for cluster group
+k_effect <- rep(rnorm(k, 0, sd = tau), each = n)
+k_slope <- rep(rnorm(k, 0, sd = tau_slope), each = n) + b3_int * interv
+
+# Generate the outcome
+y <- b0 + (b1 + k_slope) * x1_c + b2 * x2 + k_effect  + rnorm(N, 0, sd = sig)
+
+# Create a dataframe
+dat <- data.frame(
+  k_id,
+  N_id,
+  x1_c,
+  x2,
+  k_effect,
+  interv,
+  interv_label,
+  y
+)
+``` 
+#### Fitting the models
+```
+# Fitting an empty and regular model
+mod_empty <- lmer(y ~ 1 + (1 | k_id), data = dat)
+mod_pred <- lmer(y ~  x1_c + x2 + (1 | k_id), data = dat)
+mod_pred_ran <- lmer(y ~  x1_c + x2 + (1 + x1_c| k_id), data = dat,
+                     control = lmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 1e5)))
+mod_pred_ran2 <- update(mod_pred_ran, . ~ . + interv_label)
+mod_pred_ran3 <- update(mod_pred_ran2, . ~ . + x1_c:interv_label)
+```
+#### Model Output
+```
+# model comparison
+anova(mod_empty, mod_pred, mod_pred_ran, mod_pred_ran2, mod_pred_ran3)
+
+# Extract information
+performance::icc(mod_empty)
+
+# Extracting random effects
+VarCorr(mod_pred)
+VarCorr(mod_pred_ran)
+VarCorr(mod_pred_ran3)
+
+# Extracting fixed effects
+round(fixef(mod_pred),2)
+round(fixef(mod_pred_ran),2)
+round(fixef(mod_pred_ran3),2)
+
+
+# Obtain an R^2 for each test
+r2(mod_empty)
+r2(mod_pred)
+r2(mod_pred_ran)
+r2(mod_pred_ran2)
+r2(mod_pred_ran3)
+
+# Omnibus test
+Anova(mod_pred_ran3, type = "III")
+
+# Standardized betas
+standardize_parameters(mod_pred_ran3) 
+```
+Okay several different models were created and this is what they are doing- they build on each other
+- **Model 1**: Empty model
+- **Model 2**: Includes main two fixed effects
+- **Model 3**: Introduces one of the previous fixed effects ('x1_c') as a random variable
+- **Model 4**: Introduces a third fixed effect (not meaningful)
+- **Model 5**: Let's the slope of 'x1_c' differ on the levels of the third fixed effect (factor)
+
+We can see from model comparison that **Model 5** explained the data the best- and it should since we simulated the data to best be explained through this model. 
+
+Next we can look at the random effects and fixed effects from the most notable models. Let's first review that we programmed the following: b0 = 45, b1 = 3, b2 = 10, b3_int = 4, tau = 2.5, tau_slope = 2, sig = 8.
+
+For the fixed effects, all three of the models were able to recapture that information without issue- which is a good thing. However, we do see that the model without a random slope has placed the error into the level-1 standard deviation, which is wrong. For the second model, we see that now we have the standard deviation for the slopes, but it is overestimated. It is only in model 3, when the interaction between the levels of the factor and the slope is introduced, that the random effects of the model match that of the simulated data. Bonus, increasing the cluster size from 100 to 10000 will reproduce essentially perfect fixed and random effects, any minor deviations is just due to sampling error. 
+
+| Model Comparison | Model Random and Fixed Effects |
+|------------------|--------------------------------|
+| <img width="702" alt="Screenshot 2025-06-25 at 1 05 29 AM" src="https://github.com/user-attachments/assets/1cfb8b73-8ee2-4d9c-89c7-e739a112c069" /> | <img width="635" alt="Screenshot 2025-06-25 at 1 06 25 AM" src="https://github.com/user-attachments/assets/d5f6b9de-e304-42a9-8629-46216f907973" /> |
+
+
