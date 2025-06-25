@@ -130,5 +130,202 @@ Lastly, we can produce produced **standardized beta coefficients** either (recom
 | ![Screenshot 2025-06-24 at 4 30 19 PM](https://github.com/user-attachments/assets/ea29f852-4fdb-4b7a-b828-0752572fd547) |  ![Screenshot 2025-06-24 at 4 31 14 PM](https://github.com/user-attachments/assets/56679dd2-7d67-43da-9bff-a409a0d99749) |
 
 # Example 2: Depression, Sex and Anxiety (Random Intercept- Unmeasured Confounder)
+For this example, we are going to now introduce a new idea that was not present in the previous dataset, and that is that therapist differed from each other due to **price**. What does this mean? Well therapist actually offered different prices in this clinic to screen patients, so some individuals could pay a lot more for their services or a lot less. Assuming that patients believed a more expensive screening led to better results, patients with more money to spend (better SES) were willing to get screened by a more costly therapist. So now some interesting occurs, and that's that if anxiety is in anyway related to the SES of the patient (which we are going to say it is), that now there is an unexpected confounder embedded within the level-2 cluster that needs to be accounted for. This is because the similarity of SES for patients assessed by the same therapist is making their scores more correlated with each other than others who received a different therapist. Thus, this will basically create a cluster (k) effect that if not accounted for will increase variability for the level-2 group, and we can see this. 
+
+#### Generating the data
+```
+# Load required packages
+library(tidyverse)
+library(psych)
+library(lme4)
+library(lmerTest) # For p-values
+library(performance)
+library(ggplot2)
+library(sjPlot) # plot_model
+library(parameters) # standardize_parameters
+
+# Set seed for reproducibility
+set.seed(123)
+
+# Set population parameters
+b0 = 45
+b1 =  3 
+b2 =  10
+b3 = - 3
+tau = 1
+sig = 8
+
+# Set sample size
+k = 100 # cluster group (therapists)
+n = 50 # sample within cluster (clients)
+N = k * n # total row length
+
+# Generate IDs
+k_id <- rep(1:k, each = n)
+N_id <- 1:N
+
+# Fixed effects predictors
+x1 <- rnorm(N, mean = 5, sd = 2) # Depression level
+x2 <- rbinom(N, 1, 0.5) # Sex
+
+# Random intercept for cluster group
+k_effect <- rep(rnorm(k, 0, sd = tau), each = n)
+price <- rep(round(runif(k, min = 0, max = 5)), each = n)
+
+# Generate the outcome
+y <- b0 + b1 * x1 + b2 * x2 + b3 * price + k_effect  + rnorm(N, 0, sd = sig)
+
+# Create a dataframe
+dat <- data.frame(
+  k_id,
+  N_id,
+  x1,
+  x2,
+  k_effect,
+  price, 
+  y
+)
+```
+#### Fitting the mixed models
+```
+# Fitting an empty and regular model
+mod_empty <- lmer(y ~ 1 + (1 | k_id), data = dat)
+conf_mod_mixed <- lmer(y ~  x1 + x2 + (1 | k_id), data = dat)
+mod_mixed <- update(conf_mod_mixed, . ~ . + price) # Update model to include the confounder
+```
+#### Model output
+```
+# Print out model summary
+summary(conf_mod_mixed)
+summary(mod_mixed)
+
+# Extract parameter information
+performance::icc(mod_empty) # ICC
+fixef(mod_mixed) # fixed effects
+VarCorr(mod_mixed) # random effects
+r2(mod_mixed)
+as.vector(unlist(ranef(mod_mixed)))[1:20] # Estimated random intercept for each k cluster
+
+# plot the random effects
+plot_model(conf_mod_mixed, type = "re") + theme_classic()
+plot_model(mod_mixed, type = "re") + theme_classic()
+
+# Run a model with standardized betas
+data_std <- dat %>% mutate(across(c(x1, x2, y), scale))
+mod_mixed_std <- update(mod_mixed, data = data_std)
+round(fixef(mod_mixed_std),2)
+standardize_parameters(mod_mixed) # or this function works too sometimes (I don't think it works with multiple outcomes)
+```
+
+Below we have two models produced by the **same dataset**. These models are essentially the same, the biggest difference is the **random effects**. We simulated data so that the random effect for the level-2 cluster (the random intercepts) would have a standard deviation of 1. However for the model with the confounder, we see that this value is a lot larger, being closer to 5. This is telling us that there are some deviations in the mean of anxiety across clusters. In other words, if we were to average anxiety of patients within therapist, that these averages would vary quite largely compared to each other. This would mean that therapist in someway is influencing the anxiety of the their patients. This is kinda true but in reality what is going on is that confound of **price**. Since some therapists only have patients that come from high SES, other therapists only have patients that come from low SES, and SES status has a direct effect on anxiety, then that is what is being captured as **unexplained variance** in the level-2 cluster. Thus, once that is identified and incorporated into the model as a predictor, which is the case in the second model, we see that the standard deviation of the level-2 cluster reduced back to a value closer to 1. 
 
 
+| Model with Confounder  | Model with Confounder Addressed  |
+|------------------------|----------------------------------|
+| ![Screenshot 2025-06-24 at 6 03 05 PM](https://github.com/user-attachments/assets/3448947d-1cfa-4c03-b9bb-62cd81a47edc) | ![Screenshot 2025-06-24 at 6 03 32 PM](https://github.com/user-attachments/assets/50ed583c-4dd7-49c0-b784-f6de1627434e) |
+
+Using the `plot_model()` function on the models through the 'sjPlot' package can help us see just how much of an effect is present in the k-cluster level for the model with that confounder. By addressing this through the fixed effect of price, we see that this influence gets completely explained away. Additionally the icc for the model with the confounder unsurprisingly increased to 0.146, which is a big jump. 
+
+| Random Effects (Confounder) | Random Effects (Cofounder Addressed) |
+|-----------------------------|--------------------------------------|
+| ![Screenshot 2025-06-24 at 6 12 14 PM](https://github.com/user-attachments/assets/67c91b29-ceef-4bb9-a00d-10b9e59b098a) |  ![Screenshot 2025-06-24 at 6 12 26 PM](https://github.com/user-attachments/assets/c7d59536-5aea-4271-9e2e-701f976e3921) |
+
+# Example 3: Depression, Sex and Anxiety (Random Intercept- Group Screening)
+Now we have another interesting example. We find out later that screenings for the patients were done by therapists at the same time! Meaning that every patient we have data for was getting screened as a group with other patients. This now creates an interesting dynamic because now the outcome anxiety, could be influenced not only by the level-1 predictor depression, but also by the depression status of the group for each therapist. For example, imagine someone has very little depression, they would be expected to also have very little anxiety, however, imagine they are in a group setting where everyone is also depressed, this could potentially influence this persons mood since it is being dragged down by the group they are within, which can result in lower anxiety. We can test for this by now creating a level-2 predictor from the level-1 predictor- in which this predictor corresponds to the group effect of depression on anxiety. Again, the introduction of this predictor makes sense to do with the context of how data was collected.
+#### Generating data
+```
+# Load required packages
+library(tidyverse)
+library(psych)
+library(lme4)
+library(lmerTest) # For p-values
+library(performance)
+library(ggplot2)
+library(sjPlot) # plot_model
+library(parameters) # standardize_parameters
+library(kableExtra)
+
+# Set seed for reproducibility
+set.seed(123)
+
+# Set population parameters
+b0 = 45
+b1 =  3 
+b2 =  10
+b3 = 12 # level 2- effect of x1_mean (between-cluster)
+tau = 1
+sig = 8
+
+# Set sample size
+k = 100 # cluster group (therapists)
+n = 50 # sample within cluster (clients)
+N = k * n # total row length
+
+# Generate IDs
+k_id <- rep(1:k, each = n)
+N_id <- 1:N
+
+# Fixed effects predictors
+x1 <- rnorm(N, mean = 5, sd = 2) # Depression level
+x2 <- rbinom(N, 1, 0.5) # Sex
+
+# Create a dataframe
+dat <- data.frame(
+  k_id,
+  N_id,
+  x1,
+  x2,
+  x1_mean = NA,
+  k_effect = NA,
+  y = NA
+)
+
+# Generate a level-2 predictor from mean of x1
+x1_mean_df <- dat %>% group_by(k_id) %>% summarise(x1_mean = mean(x1))
+dat$x1_mean <- rep(x1_mean_df$x1_mean, each = n)
+
+# Random intercept for cluster group
+dat$k_effect <- rep(rnorm(k, 0, sd = tau), each = n)
+
+# Generate the outcome
+dat <- dat %>%
+  mutate(y = b0 + b1 * x1 + b2 * x2 + b3 * x1_mean + k_effect + rnorm(N, 0, sd = sig))
+```
+#### Fitting the models
+```
+# Fitting an empty and regular model
+mod_empty <- lmer(y ~ 1 + (1 | k_id), data = dat)
+miss_mod_mixed <- lmer(y ~  x1 + x2 + (1 | k_id), data = dat)
+mod_mixed <- update(miss_mod_mixed, . ~ . + x1_mean)
+```
+#### Model Output
+```
+# Print out model summary
+summary(miss_mod_mixed)
+summary(mod_mixed)
+
+# View standardized beta coefficients
+data_std <- dat %>% mutate(across(c(x1, x2, x1_mean, y), scale))
+mod_mixed_std <- update(mod_mixed, data = data_std)
+round(fixef(mod_mixed_std),2)
+standardize_parameters(mod_mixed) 
+```
+The descriptives are to showcase the addition of a new predictor into the model, which again was created from a predictor present in the data. This is a level-2 predictor, which differentiates variance by clusters, additionally we can confirm this since its range is very small, which is to be expected from calculating means. It also has some predictive properties since it correlates with the outcome 'y'. The question now is what happens when we fail to include this predictor into the model. 
+
+| Descriptives of the data | Correlations of Predictors and Outcome |
+|--------------------------|----------------------------------------|
+| ![Screenshot 2025-06-24 at 6 51 59 PM](https://github.com/user-attachments/assets/643ec2a0-a70a-4e4b-b811-d6805fe1bcad) |  ![Screenshot 2025-06-24 at 6 52 29 PM](https://github.com/user-attachments/assets/99b5a4aa-2e03-4d45-a3b3-d031d3c35639) |
+
+Just like in the previous example, we see that the fixed effects between the models are essentially identical. What is different is the variance of the group level (k) random effects. We see that in the model that failed to include this level-2 predictor, has a much larger standard deviation at 3.437. The other model that did include the predictor, has its standard deviation back to around 1. Thus this shows how in our data, there was a clear group effect of the predictor that has influence over our outcome
+
+| Model Without Mean Predictor | Model With Mean Predictor |
+|------------------------------|---------------------------| 
+| ![Screenshot 2025-06-24 at 6 59 25 PM](https://github.com/user-attachments/assets/45af99bd-bcaa-46f3-9c30-845d30209a8b) |  ![Screenshot 2025-06-24 at 6 59 58 PM](https://github.com/user-attachments/assets/b9e1e327-7a7f-4a0c-81e8-cbeab1cac281) | 
+
+Since we introduced a new predictor, it is not very clear how impactful it is compared to the other predictors in the model. While its unstandardized beta coefficient of 12 is much larger than that of 3 and 10 for x1 and x2, this doesn't necessarily mean that it is stronger- mainly because the spread of this level-2 predictor is much smaller than that of x1. So what we can do is calculate the **standardized beta coefficients** either by scaling all the continuous variables in the dataset and updating the model with it or using the `standardize_parameters()` function.
+
+Thus according to the table below, we see that the x1_mean did have a good impact on the outcome, but it is still weaker compared to x1 and x2 (assuming that this comparison is appropriate- idk). 
+
+| Standardized Beta Estimates |
+|-----------------------------|
+| ![Screenshot 2025-06-24 at 7 06 30 PM](https://github.com/user-attachments/assets/08bb510c-d85d-4662-9fce-5b7cbe8934d5) |
