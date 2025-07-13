@@ -18,5 +18,74 @@ This wikipage is going to be detailing the chapters from lme4: Mixed-effects mod
 - Other terminology to be familiar with is **scalar random-effects term**. Basically, if we have one random effects in the model, specified as `(1|Factor)`, this means our random effect is scalar or simple. In the next chapters we will specify models with multiple simple scalar random effects and models that go beyond that. 
 - We can visualize the conditional modes and their corresponding 95% prediction intervals using the `dotplot()` function from the lattice package. However, when you have many levels for your random effects term, use the `qqmath()` function instead. 
 - Overview, this chapter is more about how to fit simple random effects models without any predictors in the model. It also gives you some information about what these models are essentially doing, why they are important, and some technical details about model comparison and extracting information from the random effects.
+- **Disclaimer:** A good chunk of information related to profile zeta was left out on purpose by me because a) who cares and b) it seems impractical to check with large models. 
+
+### Datasets and code
+Datasets to familiarize ourselves with are those provided by the lme4 package, which are the Dyestuff and Dyestuff2. They both have the same variable names and observations- the main difference is the former has noticeable batch-to-batch variability (grouping factor) while the latter does not. 
+```
+# Load in packages
+library(tidyverse)
+library(ggplot2)
+library(lme4)
+library(lattice)
+
+# attach the dysestuff dataset
+data("Dyestuff")
+data("Dyestuff2")
+
+# View the dataset Dyestuff
+str(Dyestuff)
+head(Dyestuff)
+summary(Dyestuff)
+xtabs(~ Batch, Dyestuff)
+
+# View the dataset Dyestuff2
+str(Dyestuff2)
+head(Dyestuff2)
+summary(Dyestuff2)
+xtabs(~ Batch, Dyestuff2)
+```
+
+| `Dyestuff` descriptives | `Dyestuff2` descriptives |
+|-------------------------|--------------------------|
+| <img width="587" height="478" alt="Screenshot 2025-07-13 at 5 52 59 PM" src="https://github.com/user-attachments/assets/9edf9582-9672-407e-8b3f-9dafd706a58e" /> |  <img width="587" height="478" alt="Screenshot 2025-07-13 at 5 53 24 PM" src="https://github.com/user-attachments/assets/5e438331-6695-4a35-ad08-4558ff5d7541" /> |
+
+Below we can clearly see the distinction between the two datasets- not really in terms of the scale units but visually just by how there is much less between-factor variability in `Dyestuff2`. This does not mean that there is none, but the variability in the response variable is clearly more evident within batch. 
+
+| Batch-to-Batch Variability `Dyestuff` | Batch-to-Batch Variability `Dyestuff2`|
+|---------------------------------------|---------------------------------------|
+| <img width="520" height="483" alt="Screenshot 2025-07-13 at 5 55 26 PM" src="https://github.com/user-attachments/assets/7b059f87-88fe-46c0-a1b5-d1306ec439b5" /> | <img width="520" height="483" alt="Screenshot 2025-07-13 at 5 55 39 PM" src="https://github.com/user-attachments/assets/1039a1ce-8626-483a-b3e5-645dbfbb8725" /> |
+
+### Fitting the models
+```
+# Fittin the models
+summary(fm01ML <- lmer(Yield ~ 1 + (1|Batch), Dyestuff))
+summary(fm02ML <- lmer(Yield ~ 1 + (1|Batch), Dyestuff2))
+```
+
+Below are the outputs of the same model used with different datasets. Notice these models basically do not have any predictors, however, there is a mandatory estimate for the intercept, which is the only fixed-effects present. Both models used REML to produce estimates as it is the default. We get estimates for the variance/standard deviation of batch, the residuals portion, and the estimate for the intercept- so three things are being estimated in these models. Additionally we see the message 'boundary (singular) fit: see help('isSingular')' for the second model, which means that the model produced a 0 for the random effects variable- this is common is it generally is weak, and this can be used to justify its removal- saving a degree of freedom (or smt like that).  
+
+|`Dyestuff` Model Output |`Dyestuff` Model Output |
+|-------|-------|
+| <img width="473" height="382" alt="Screenshot 2025-07-13 at 6 08 52 PM" src="https://github.com/user-attachments/assets/52d51fe7-d227-40fc-86b9-edde58396ff7" /> |  <img width="504" height="447" alt="Screenshot 2025-07-13 at 6 09 17 PM" src="https://github.com/user-attachments/assets/aaac4ee6-ced5-47cc-8b6e-af0b00029871" /> |
+
+### Visualizing the random effects
+```
+# Extracting random effects
+ranef(fm01)$Batch
+ranef(fm02)$Batch
+
+# Plotting the random effects (conditional modes and their 95% prediction intervals)
+dotplot(ranef(fm01, condVar=TRUE), strip = FALSE)
+qqmath(ranef(fm01, condVar=TRUE), strip = FALSE)
+```
+
+We can use the `ranef()` function to produce conditional modes, one for each level of the factor functioning as the random variable and we can also plot it using `dotplot()` from the lattice package or `qqmath()`. We will do this for the `Dyestuff` dataset since it produced a non-zero variance estimate. Notice the plots below also produce 95% prediction intervals. 
+
+| `dotplot() of Dyestuff` | `qqmath() of Dyestuff` | 
+|-------------------------|------------------------|
+| <img width="498" height="469" alt="Screenshot 2025-07-13 at 6 18 21 PM" src="https://github.com/user-attachments/assets/1e7d7f3b-12d1-40af-88f5-a511fdbf80f6" /> | <img width="498" height="469" alt="Screenshot 2025-07-13 at 6 18 32 PM" src="https://github.com/user-attachments/assets/0ed4b0da-e297-4231-9a38-37cad38cfb20" /> |
+
+
 
 
