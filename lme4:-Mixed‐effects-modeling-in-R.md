@@ -168,7 +168,7 @@ The graph below shows us how the outcome (strength) does vary across levels of b
 |--------------------------------------------------|
 | <img width="563" height="503" alt="Screenshot 2025-07-13 at 8 45 28 PM" src="https://github.com/user-attachments/assets/e7902f99-3b92-4154-9e06-5712eda8d741" /> |
 
-### Running Model for Nested Data
+### Fitting the  Model for Nested Data
 ```
 # Fit the models (Maximum Likelihood)
 summary(fm04 <- lmer(strength ~ 1 + (1|sample) + (1|batch), Pastes, REML=FALSE)) # Estimate the variance of batch
@@ -195,6 +195,57 @@ Below we showcase the model comparison using the `anova()` function and the p-va
 | <img width="509" height="155" alt="Screenshot 2025-07-13 at 9 52 09 PM" src="https://github.com/user-attachments/assets/f62c7f10-1bd5-43de-852d-d5933d0b9477" /> |
 
 ### Partially Crossed dataset
+To examine a partially crossed dataset, we will be using the quite large `InstEval` dataset. This dataset is brushed over a bit in this chapter and that's because it will be used again in the following chapter to examine the fixed-effects. This is basically 
+a cross-sectional dataset where thousands of students voted or ranked a little over a thousand teachers in terms of how good their are (y). There are many factors in this dataset, some of which we can model as random effects others as fixed effects. We will only model random effects as following what the chapter outlined. 
+
+```
+# Load the data
+data("InstEval")
+
+# View the data
+str(InstEval)
+summary(InstEval)
+
+# Visualize the outcome and have a new variable made up of department service combination
+xtabs(~ y, InstEval)
+xtabs(~ dept + service, InstEval)
+xtabs( ~ s + d, InstEval, sparse = T)
+```
+Below we get some information about our dataset. We can see that there are 73,421 observations, which is a lot! And we have information from 7 variables. One of these includes our outcome of interest (y) which are ratings on a 5-point Likert scale for a teacher by students. Due to the very large observation number, we can see that students voted multiple times and that teachers have been voted by multiple times- however, the data is not crossed or else that would mean that each teacher was rated by each student and that is not the case. Additionally, the data is not nested because that would mean that students could only vote for one teacher, which that is also not true here. 
+
+The summary for many of the variables below are not that as important, the best look at the data definitely comes from `str()`. Lastly we can see the frequency of the different ratings in the data. Even though there are 5 ordinal ratings, due to how many we have we can model this variable as **continuous**. 
+
+| Data Description |
+|------------------|
+| <img width="773" height="483" alt="Screenshot 2025-07-13 at 10 19 04 PM" src="https://github.com/user-attachments/assets/119fc8ce-78d0-47da-b270-7716f53c7fb5" /> |
+
+While above we could logically deduce that our data is partially crossed- we can also easily verify this again by using the `xtabs()` function. Below we can see first that there are many 0's in the level combinations, which would point to a nested structure. With this type of data, a nested structure would mean that teachers would all have students who were only taught from them, therefore a student could only give one teacher a vote. However, we see that in row 3 (student), there are several 1's in that row, indicating they voted multiple times- thus there is no nesting in the data and instead we have partially crossed factors. 
+
+| Frequency of Level Combinations Between Student and Teacher |
+|-------------------------------------------------------------|
+| <img width="940" height="577" alt="Screenshot 2025-07-13 at 10 50 32 PM" src="https://github.com/user-attachments/assets/1c905627-c416-4b3b-949a-0ce4fd7e887d" /> |
 
 
+Below is a table for the combination of levels between Department and Service. This is being showed because the textbook is going to use this combination of levels to generate random intercepts. It is also not specified why this was done, but it does show that we really have full range when it comes to specifying our model in terms of the random effects terms. 
 
+| Department Service Interaction |
+|--------------------------------|
+| <img width="289" height="325" alt="Screenshot 2025-07-13 at 10 23 44 PM" src="https://github.com/user-attachments/assets/e606b229-3da6-45d6-9939-924844d14158" /> |
+
+### Fitting the  Model for Partially Crossed Data
+Below we fit the model for the partially crossed data. We can see that three different factors were specified for the random effects, thus their levels will all be given a random intercept and the variance of those intercepts will be estimated by the model. The first two terms are pretty straight forward, `s` is for student while `d` is for teacher. We also included the `dept:service`, which will give every combination between the levels of those two factors their own intercept. As mentioned, I am not sure why this was specified, I think it was to prove a point later on it in terms of model comparison. 
+
+```
+# Fitting the model
+summary(fm05 <- lmer(y ~ 1 + (1|s) + (1|d) + (1|dept:service), InstEval, REML=FALSE))
+```
+
+Below are the results of our empty model with three random variable terms. We see that each one has their own estimated variance for the intercepts. We see that compared to the residual variance, they are quite small. Lastly, and most importantly, we can see exactly how many random intercepts were produced by the model. 2972 for students, 1128 for teachers, and 28 for department and service combinations. This looks correct, telling us that our model was specified correctly. This information should capture the 73,421 observations well (i think). 
+
+| Model Summary Output |
+|----------------------|
+| <img width="545" height="424" alt="Screenshot 2025-07-13 at 10 48 44 PM" src="https://github.com/user-attachments/assets/b56567ac-75ec-4cb4-b386-b3f82a976b0e" /> |
+
+I will not sure this part with code because it is not that important, but basically in the textbook they specified another model where `(1| dept:service)` was removed. The initial suspicion is that it's variance is so small that it is probably not contributing anything to the model fit. However, that was found out not to be true, since the model comparison produced a significant p-value. The author says that this **discrepancy** is due in part to the large sample size (he literally means the observation number of 73,421 and calls that the sample size not the number of students nor teachers). The author then mentions that now the researcher should decide whether or not this is meaningful to model regardless of whether it was significant or not. Additionally, we can always change up the random effects if we wanted to- it does not have to be this exact way that it was specified. 
+
+## Chapter 3: Models for Longitudinal Data
