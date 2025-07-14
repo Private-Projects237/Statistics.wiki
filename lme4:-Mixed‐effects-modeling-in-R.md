@@ -95,6 +95,7 @@ We can use the `ranef()` function to produce conditional modes, one for each lev
 - Beginning with crossed, this means that there is data for the response variable in all levels of the first grouping factor, all levels of the second grouping factor, and all level combinations of both factors. The easiest way to check this is by using the `xtabs()` function, and seeing whether there are any 0's in any of the factor level combinations. If there are no 0's then the data is **crossed**, if there are no 0's and there is an equal number of observations across all level combinations, then we say it is also **balanced**. 
 - However, it is rare and extremely unlikely that we will have a balanced dataset- thus this is why statisticians allow for missing data. 
 - **Nested** factors are the opposite of crossed, this is when the levels of one factor are not shared at all within the levels of the second factor. An easy example to outline this is a dataset where the response variable is student math test, and the random effects terms are students and teachers. If each teacher has a unique set of students, meaning there is no overlap in students between classrooms, then we would considered these as nested factors, which when using `xtabs()`, would produce several 0's across the combination levels of teachers and students.
+- Nested factors are also the factor types that give way to calling mixed models as **hierarchical linear models** or **multilevel modeling**. The nesting aspect is what created 'levels', where these do not correspond to the levels of a factor- but instead to predictors that can be considered lower levels (nested within the levels of a higher order factor) and higher levels- the predictors that would be attributed to the higher order factor. This is confusing to think about, but a very common way to explain mixed models since it's a popular but special case of mixed models.   
 - It is very important to differentiate between crossed and nested factors in order to specify the mixed models correctly. Failing to do so will produce unintended random effect variance and model your outcome incorrectly. 
 - However, it is also important to mention that most datasets, especially longitudinal datasets are going to contain partially crossed random effects- so it is also important to know what that means and how to specify that correctly into a model.
 
@@ -168,6 +169,32 @@ The graph below shows us how the outcome (strength) does vary across levels of b
 | <img width="563" height="503" alt="Screenshot 2025-07-13 at 8 45 28 PM" src="https://github.com/user-attachments/assets/e7902f99-3b92-4154-9e06-5712eda8d741" /> |
 
 ### Running Model for Nested Data
+```
+# Fit the models (Maximum Likelihood)
+summary(fm04 <- lmer(strength ~ 1 + (1|sample) + (1|batch), Pastes, REML=FALSE)) # Estimate the variance of batch
+summary(fm04a <- lmer(strength ~ 1 + (1|sample), Pastes, REML=FALSE)) # Do not estimate the variance of batch
+summary(fm04b <- lmer(strength ~ 1  + (1|cask:batch) + (1|batch), Pastes, REML=FALSE))
+
+# Model comparison of including random effects of batch
+anova(fm04a, fm04) # Not significant
+```
+First I want to deviate from the book to compare both ways to specify a nested mixed model (aka hierarchical model or multilevel model). Essentially, we need to really think about what we want the model to produce and that goes back to what our data basically is. We have two measurements for each sample of paste. There are exactly 30 unique pastes in our datasets, thus they should all have a random intercept. Additionally, these pastes are nested within levels of delivery batch, meaning all pastes belong to a single level of delivery batch, and that should also be modeled. Therefore, we would expect the model to output 60 observations, 30 random intercepts for each unique sample and 10 random intercepts for each unique delivery batch. Any values deviating from this means the model was specified incorrectly. 
+
+Below we have two models that are essentially producing the same thing. In the first model, we include the variable `sample` as a random effects along with batch, thus producing the correct number of random intercepts we would want. In the second model, we specify `(1| cask:batch)`, this is basically the same as generating the samples variable within the model specification, because that produces cask and batch level combinations, which is equal to the same number of levels as samples.
+
+| Having `sample` as a Random Effect Term | Indirectly Creating `sample` and Having it as a Random Effect Term |
+|-----------------------------------------|--------------------------------------------------------------------|
+| <img width="474" height="405" alt="Screenshot 2025-07-13 at 9 41 57 PM" src="https://github.com/user-attachments/assets/97528440-9d13-411d-bd1b-b3f2a0a74c8e" />  | <img width="474" height="405" alt="Screenshot 2025-07-13 at 9 42 15 PM" src="https://github.com/user-attachments/assets/99983545-702a-4f47-affe-fa91e0d14ca4" /> |
+
+The next thing to discuss is the output of the random effects. Something very important which **I will not go into detail here** is that the variance of the random effects for batch is very small compared to that of sample. On further inspection with **profile zeta plots**, it looks like there are instances where this estimate can be 0. This gives us enough probable cause to test whether or not this variable actually improves model fit at all or not. We can test this by specifying another model that does not have batch as a random effects variable, and then comparing it to the model that does. If the p-value from the comparison is not significant, then that means the more complicated model does not significantly improve fit- thus the more parsimonious model would be the best one to interpret. 
+
+Below we showcase the model comparison using the `anova()` function and the p-value was not significant. Thus, this means that we should go with the simpler model that does not have batch as a random effects. 
+
+| Model Comparison (Batch as Random Var vs as Removed) |
+|------------------------------------------------------|
+| <img width="509" height="155" alt="Screenshot 2025-07-13 at 9 52 09 PM" src="https://github.com/user-attachments/assets/f62c7f10-1bd5-43de-852d-d5933d0b9477" /> |
+
+### Partially Crossed dataset
 
 
 
