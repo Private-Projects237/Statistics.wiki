@@ -22,6 +22,9 @@ This wikipage is going to be detailing the chapters from lme4: Mixed-effects mod
 
 ### Datasets and code
 Datasets to familiarize ourselves with are those provided by the lme4 package, which are the Dyestuff and Dyestuff2. They both have the same variable names and observations- the main difference is the former has noticeable batch-to-batch variability (grouping factor) while the latter does not. 
+
+These datasets can basically be used to investigate what is contributing to the variability in dyestuff yield. Since there is only one factor in the dataset, we can basically use this factor to see how different types of batches contribute to that variability and estimate what the average yield of dyestuff will be (the intercept). 
+
 ```
 # Load in packages
 library(tidyverse)
@@ -86,6 +89,85 @@ We can use the `ranef()` function to produce conditional modes, one for each lev
 |-------------------------|------------------------|
 | <img width="498" height="469" alt="Screenshot 2025-07-13 at 6 18 21 PM" src="https://github.com/user-attachments/assets/1e7d7f3b-12d1-40af-88f5-a511fdbf80f6" /> | <img width="498" height="469" alt="Screenshot 2025-07-13 at 6 18 32 PM" src="https://github.com/user-attachments/assets/0ed4b0da-e297-4231-9a38-37cad38cfb20" /> |
 
+## Chapter 2: Models with Multiple Random-effects Terms
+- In this chapter we will be fitting models with more than just one random effects term. Specifically, we will be **adding multiple simple scalar random-effects terms**.
+- If we have two random effects terms (grouping factors) in a model, we can classify them as **crossed**, **nested**, or **partially crossed**.
+- Beginning with crossed, this means that there is data for the response variable in all levels of the first grouping factor, all levels of the second grouping factor, and all level combinations of both factors. The easiest way to check this is by using the `xtabs()` function, and seeing whether there are any 0's in any of the factor level combinations. If there are no 0's then the data is **crossed**, if there are no 0's and there is an equal number of observations across all level combinations, then we say it is also **balanced**. 
+- However, it is rare and extremely unlikely that we will have a balanced dataset- thus this is why statisticians allow for missing data. 
+- **Nested** factors are the opposite of crossed, this is when the levels of one factor are not shared at all within the levels of the second factor. An easy example to outline this is a dataset where the response variable is student math test, and the random effects terms are students and teachers. If each teacher has a unique set of students, meaning there is no overlap in students between classrooms, then we would considered these as nested factors, which when using `xtabs()`, would produce several 0's across the combination levels of teachers and students.
+- It is very important to differentiate between crossed and nested factors in order to specify the mixed models correctly. Failing to do so will produce unintended random effect variance and model your outcome incorrectly. 
+- However, it is also important to mention that most datasets, especially longitudinal datasets are going to contain partially crossed random effects- so it is also important to know what that means and how to specify that correctly into a model.
+
+### Crossed dataset
+To demonstrate a dataset with **crossed random effects**, we will use the `Penicillin` dataset where there is one response variable 'diameter', which measures the diameter of space within a petri dish where bacteria did not grow, and two factors which are plate with 24 levels (24 petri dishes were prepared) and sample with 6 levels (6 different types of penicillin were used within each petri dish). Therefore, we see that the factors are crossed because all 6 samples of penicillin are present in all 24 petri dishes.  
+```
+# Attach dataset
+data("Penicillin")
+
+# View the data
+str(Penicillin)
+summary(Penicillin)
+xtabs(~ sample + plate, Penicillin)
+```
+Below we have some descriptions about the dataset. We can see the three variables that make up the `Penicillin` dataset and the two factors along with their respective number of levels. With summary we can get some quick information about the spread and central tendencies of the outcome (diameter). Lastly the output from the `xtabs()` shows how are dataset is both **crossed and balanced**.
+
+| Data description |
+|------------------|
+| <img width="624" height="457" alt="Screenshot 2025-07-13 at 7 52 48 PM" src="https://github.com/user-attachments/assets/592eb23d-101d-421d-9ff5-a41ce4a23c2e" /> |
+
+
+Next we can visualize both factors simultaneously in relation to our outcome. Again we are modeling these factors as random effects, so we are less interested in seeing which factor level is greater associated with an increase or decrease in the outcome. Instead, we care more about visually capturing variability between the level factors- both for plate and for sample. Visually we can see that from the two, sample seems to be the one that produces the most variability overall. 
+
+| Visualizing the Random Effects in Relation to Diameter |
+|--------------------------------------------------------|
+| <img width="523" height="485" alt="Screenshot 2025-07-13 at 7 56 50 PM" src="https://github.com/user-attachments/assets/c5141f32-0a9b-487f-92fd-32e59d413ce8" /> |
+
+### Fitting Model for Crossed dataset
+Fitting the model is pretty easy in this case, all we do is just add two random effects terms.
+```
+summary(fm03 <- lmer(diameter ~ 1 + (1|plate) + (1|sample), Penicillin))
+```
+
+Below we show the output of the model that used REML. Here we can compare the variability estimates between both random effects terms. As expected, we can see that the variability of sample is much larger than that of plate, indicating that it plays a larger role in the outcome's variability. 
+
+| Model Summary Output |
+|----------------------|
+| <img width="434" height="390" alt="Screenshot 2025-07-13 at 8 08 05 PM" src="https://github.com/user-attachments/assets/c5c4bf5f-0fc8-42d4-bdb0-5928e780f88f" /> | 
+
+### Nested dataset
+To introduce the nested dataset, we will be using the `Paste` data. This dataset is interesting because it is purposely organized in a way where if you do not know what you are doing, you **will specify the model incorrectly**. This is because the dataset has a variable named 'cask', where it is an **implicitly nested factor**. This variable essentially has three levels, but these levels SHOULD NOT be assumed to be the same across the levels of the second factor. Failing to know that will produce the wrong model specification. This variable was purposely created like this to be confusing since these types of implicitly nested factors are common both in textbooks and in datasets. 
+
+Anyway, this dataset is looking at the strength of different pastes. The data were sampled by picking 10 deliveries at random. Each delivery has several casks or barrels, where within each bask has a bunch of paste. Three casks were picked at random from each delivery, and they were labeled 'a', 'b', and 'c', but they are not related to each other at all (implicitly nested factor). From the cask, two samples of paste was collected. Thus, the unique number of paste collected is in the variable sample, where two samples were collected for each delivery batch cask combination. 
+
+```
+# Run a model with nested random effects
+data("Pastes")
+
+# View the data
+head(Pastes)
+str(Pastes)
+
+# See how the outcome varies across different levels of a factor
+xtabs(~ batch + sample, data = Pastes)
+xtabs(~ cask + batch, data = Pastes)
+```
+
+Below we have descriptions of the data. First we start with the summary function, which here we can get some descriptives of the spread and central tendencies of the outcome (strength as in how well the paste works). We see that there are four variables in this dataset, one response variable and three factors. Two of these factors are of interest to us (batch & sample) and the other is there to cause confusion (cask). However, we will show later how we can use cask to correctly specify the model to showcase nested data. 
+
+Additionally, we further show how we know the data is nested by using `xtabs()`, we can see all the zeros (they have been changed to . to decrease the size of the table) present in the level combinations of sample and batch. Additionally, we also show the output of `xtabs()` by using cask, and how this can create the illusion of crossed data, when in reality it is not! 
+
+| Description of the data |
+|-------------------------|
+| <img width="649" height="728" alt="Screenshot 2025-07-13 at 9 10 51 PM" src="https://github.com/user-attachments/assets/e70e5099-9595-4419-b5e8-e5cc86492661" />|
+
+
+The graph below shows us how the outcome (strength) does vary across levels of batch, where for example batch E produces lower strength and batch A overall produces higher strength in paste. Again, we do not care necessarily about the effects of batch, but are just pointing out that there is variability between the levels of this factor. Additionally, we can see differences across batches in terms of the within factor variability, where there is more discrepancy in strength for batch I while it is much more consistent for batch A and batch J. Lastly, we can see that within batch, the colors representing cask, which represents the same samples, are much closer to each other than that of samples from other casks. This is very obvious in batch D, where the blues are close to each other at the top and the reds are close to each other at the bottom- this indicates that there is very little variability between strength of the paste of the **same samples**. 
+
+| Visualizing the Implicitly Nested Random Effects |
+|--------------------------------------------------|
+| <img width="563" height="503" alt="Screenshot 2025-07-13 at 8 45 28 PM" src="https://github.com/user-attachments/assets/e7902f99-3b92-4154-9e06-5712eda8d741" /> |
+
+### Running Model for Nested Data
 
 
 
