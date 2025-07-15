@@ -249,3 +249,55 @@ Below are the results of our empty model with three random variable terms. We se
 I will not sure this part with code because it is not that important, but basically in the textbook they specified another model where `(1| dept:service)` was removed. The initial suspicion is that it's variance is so small that it is probably not contributing anything to the model fit. However, that was found out not to be true, since the model comparison produced a significant p-value. The author says that this **discrepancy** is due in part to the large sample size (he literally means the observation number of 73,421 and calls that the sample size not the number of students nor teachers). The author then mentions that now the researcher should decide whether or not this is meaningful to model regardless of whether it was significant or not. Additionally, we can always change up the random effects if we wanted to- it does not have to be this exact way that it was specified. 
 
 ## Chapter 3: Models for Longitudinal Data
+- This chapter focuses on longitudinal data, which is basically data taken from the same subjects across time periods. 
+- We want to characterize the response across times as **within subjects** and **between subjects** (currently unsure exactly what this means, however, it makes sense to think of subjects as a factor where an average slope is produced by the fixed effects and the variance of varying slopes are captured as a random effects + allowing for intercepts to vary to capture differences in baseline performance, where the predictor is equal to 0).
+- A popular dataset to practice analyzing longitudinal data is the `sleepstudy` dataset, where there are average measures of reaction time for 18 subjects at 10 different days (time points), where each day the subject gets only 3 hours of sleep.
+- For this type of data, if the sample size allows it (smaller sample size would be preferred) we can plot the time vector on the x-axis, the response variable on the y-axis, and have faceted by subject (or the experimental unit). Each facet would show the within subject relationship by providing a simple least squares line fit. Additionally, it would be good to arrange the plots by increasing or decreasing y-intercepts, which could hint at a relationship between starting ability and the slope (ex: people who perform better on Day1 are less likely to have a negative response to sleep deprivation). Also, make sure that the x and y-axis for these plots remain constant across the facet for comparisons to be meaningful. This is known as the **Trellis graphics** principles of plotting. This can be done using functions from the lattice package but I am unsure how to use them- they are in their own separate textbook. 
+- Just like we have done for previous chapters, it is good to use `xtabs()` to identify if data are present for each subject across all time points. 
+### Longitudinal dataset
+This chapter only uses data from the `sleepstudy` dataset, so this is what we will be using to learn how to model this type of data.
+```
+# Load the data
+data("sleepstudy")
+
+# View the data
+str(sleepstudy)
+xtabs(~ Days + Subject, sleepstudy, sparse = T)
+
+# Plot the data
+sleepstudy %>%
+  ggplot(aes(x = Days, y = Reaction)) +
+  facet_wrap(~Subject) +
+  geom_point() +
+  geom_smooth(method = "lm", color = "black", se = F) +
+  theme_classic()
+```
+Things get a little bit confusing in this dataset because this is the first time we see data where there is one factor (subjects) and two continuous variables. Yes, the variable `day` in this dataset is numeric and should be thought of as such. Mainly because we need this variable to produce a slope representing the relationship between itself and the outcome (reaction time). We can also think of this variable as a factor, and investigate how much data was collected for each level of subject and each level of day. Thus below we can see that this data, in terms of the time variable, which again is numeric, can also be thought of as a factor to produce a crossed dataset. Yes this is confusing.  
+
+| Data Description |
+|------------------|
+| <img width="628" height="554" alt="Screenshot 2025-07-14 at 10 42 06 PM" src="https://github.com/user-attachments/assets/1a9af56d-dd8e-4d37-9f4a-e366f2740c0f" /> |
+
+Below we can see the relationship between days and reaction time for each subject, so that can be a visualization of the conditional modes (slopes) for each person (in the model these values will not be estimated). Additionally, we can see how subjects vary in terms of their baseline performance (the y-intercept), with some subjects being more resistant to the effects of sleep deprivation on Day0 compared to others (as long as the days predictor is not centered, the variation in the random intercepts will represent this- I think). 
+
+| Within and Between Subject Reaction Times in Response to Days |
+|---------------------------------------------------------------|
+| <img width="644" height="513" alt="Screenshot 2025-07-14 at 10 47 53 PM" src="https://github.com/user-attachments/assets/747d3927-d7d6-4b23-a2b4-733fcd273de3" /> |
+
+### Fitting the model (correlated random effects)
+For this chapter, we are basically comparing two models, the one with the random effects correlated and another where they are not. These is little explanation of the logic of anything else done in the specification of this model, thus we will be trying our best to fill in these gaps. 
+
+The model specification below has Subject and Days as random effects, where subjects is specified as a factor where each of its levels will be given an intercept and Days will be the slope between Days and Reaction Time for each level of Subject. Therefore, day slopes will be allowed to vary randomly while random intercepts of reaction times will vary randomly for each subject. In addition to that, two fixed effects are modeled, the first is the intercept, which has always been modeled in every previous example but now days, which will be the overall (mean) slope between days and reaction times. 
+
+```
+summary(fm06 <- lmer(Reaction ~ 1 + Days + (1 + Days|Subject),
+                      sleepstudy, REML=FALSE))
+```
+
+Below we see the model summary of what we specified with maximum likelihood. We see that for the random effects, there are three variances present (along with their corresponding standard deviations). The first is the variance of the random intercepts, this tells us how much reaction time varies in Day0 across all subjects- it is pretty big in comparison to the residual variance, which is variance of the errors not explained by the model (within subjects residuals). The next is the variance the slopes for days, notice that `(Intercept)` is not present for this row, indicating that this is slope variance. This value tells us how much we expect slopes to be different from each other- this will make more sense when we explain the fixed effects.
+
+For the fixed effects portion, we see that there are two of them. First we will start with the intercept, which is 251 milliseconds (ms). This values represents the expected value of reaction time for all subjects on Day0, aka before sleep deprivation is introduced. However, we know that subjects will vary in their performance for Day0, so we can use information from the random effects to create a window of where we would expect most people's reaction times to be. The standard deviation of the random intercepts (SD = 23.780) gives us this information, thus if we multiply that by 2 and subtract/add it to the intercept, it will produce us a range where 95% of people would be expected to be at [203.44 - 298.56]. Again this information **only** applies to the variation in performance in day 0 and cannot be assumed for any other of the days. Next, we can do the same thing to calculate the expected **subject-to-subject** variation in the day slopes. We see that the fixed effects coefficient of Days is 10.467    
+
+| Model Summary Output |
+|----------------------|
+| <img width="816" height="541" alt="Screenshot 2025-07-14 at 11 02 32 PM" src="https://github.com/user-attachments/assets/f022d50a-7a40-4d53-b865-04cae3d78165" /> |
