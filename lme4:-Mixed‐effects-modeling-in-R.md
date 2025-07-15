@@ -254,6 +254,9 @@ I will not sure this part with code because it is not that important, but basica
 - A popular dataset to practice analyzing longitudinal data is the `sleepstudy` dataset, where there are average measures of reaction time for 18 subjects at 10 different days (time points), where each day the subject gets only 3 hours of sleep.
 - For this type of data, if the sample size allows it (smaller sample size would be preferred) we can plot the time vector on the x-axis, the response variable on the y-axis, and have faceted by subject (or the experimental unit). Each facet would show the within subject relationship by providing a simple least squares line fit. Additionally, it would be good to arrange the plots by increasing or decreasing y-intercepts, which could hint at a relationship between starting ability and the slope (ex: people who perform better on Day1 are less likely to have a negative response to sleep deprivation). Also, make sure that the x and y-axis for these plots remain constant across the facet for comparisons to be meaningful. This is known as the **Trellis graphics** principles of plotting. This can be done using functions from the lattice package but I am unsure how to use them- they are in their own separate textbook. 
 - Just like we have done for previous chapters, it is good to use `xtabs()` to identify if data are present for each subject across all time points. 
+- Additionally, while not explicitly mentioned in the chapter, a couple of important features are important to know when specifying these models. For starters, when modeling time as a random variable with random slopes, it must be a numeric variable and not a factor. Also, to make sense of the varying slopes you must also introduce slope as a fixed effect. Thus at minimum, two fixed effects needs to be specified into mixed models with longitudinal data.
+- By default when adding random slopes into the model, lmer will correlate the slopes to the y-intercepts. The model can be specified to prevent this if justifiable, in cases where the correlation is close to 0 this is okay to do and will produce a simpler model. 
+
 ### Longitudinal dataset
 This chapter only uses data from the `sleepstudy` dataset, so this is what we will be using to learn how to model this type of data.
 ```
@@ -296,8 +299,62 @@ summary(fm06 <- lmer(Reaction ~ 1 + Days + (1 + Days|Subject),
 
 Below we see the model summary of what we specified with maximum likelihood. We see that for the random effects, there are three variances present (along with their corresponding standard deviations). The first is the variance of the random intercepts, this tells us how much reaction time varies in Day0 across all subjects- it is pretty big in comparison to the residual variance, which is variance of the errors not explained by the model (within subjects residuals). The next is the variance the slopes for days, notice that `(Intercept)` is not present for this row, indicating that this is slope variance. This value tells us how much we expect slopes to be different from each other- this will make more sense when we explain the fixed effects.
 
-For the fixed effects portion, we see that there are two of them. First we will start with the intercept, which is 251 milliseconds (ms). This values represents the expected value of reaction time for all subjects on Day0, aka before sleep deprivation is introduced. However, we know that subjects will vary in their performance for Day0, so we can use information from the random effects to create a window of where we would expect most people's reaction times to be. The standard deviation of the random intercepts (SD = 23.780) gives us this information, thus if we multiply that by 2 and subtract/add it to the intercept, it will produce us a range where 95% of people would be expected to be at [203.44 - 298.56]. Again this information **only** applies to the variation in performance in day 0 and cannot be assumed for any other of the days. Next, we can do the same thing to calculate the expected **subject-to-subject** variation in the day slopes. We see that the fixed effects coefficient of Days is 10.467    
+For the fixed effects portion, we see that there are two of them. First we will start with the intercept, which is 251 milliseconds (ms). This values represents the expected value of reaction time for all subjects on Day0, aka before sleep deprivation is introduced. However, we know that subjects will vary in their performance for Day0, so we can use information from the random effects to create a window of where we would expect most people's reaction times to be. The standard deviation of the random intercepts (SD = 23.780) gives us this information, thus if we multiply that by 2 and subtract/add it to the intercept, it will produce us a range where 95% of people would be expected to be at [203.44 - 298.56]. Again this information **only** applies to the variation in performance in day 0 and cannot be assumed for any other of the days. Next, we can do the same thing to calculate the expected **subject-to-subject** variation in the day slopes. We see that the fixed effects coefficient of Days is 10.467 and the standard deviation of the random slopes is 5.717- thus, we would expect the slope between day and reaction time for 95% of people to be between -0.967 and 21.901 ms./day. We can also interpret the variance of the residual as well. Since it has a standard deviation of 25.592, then that means on average the scatter around the lines of best fit for each person is about +/- 50 ms.   
+
+Lastly, it was mentioned that the random effects for this model by default are allowed to correlate. This is evident with the 0.08 correlation, which was **estimated** by the model. This correlation basically means that as the intercept for someone increases, we would expect their slope to also increase. The issue is that this correlation is very small, and likely not meaningful- aka there is no relationship between intercepts and slopes. So this gives us reason to fit a new model with this aspect not included. 
 
 | Model Summary Output |
 |----------------------|
 | <img width="816" height="541" alt="Screenshot 2025-07-14 at 11 02 32 PM" src="https://github.com/user-attachments/assets/f022d50a-7a40-4d53-b865-04cae3d78165" /> |
+
+### Fitting the model (uncorrelated random effects)
+Below we fit a model were we do not want the intercepts and the slopes to correlate. We do this by writing the random effects for subjects twice. In the first part `(1|Subject)`, this specifies that we want to model the variable Subject as random and that each of its level will have its own intercept. We also add `(0+Days|Subject)`, this part specifies that Days will be a random variable and that it will produce random slopes, one for each level of Subject, however, the inclusion of the `0+` will prevent the correlation of the random effects.
+
+```
+# Fitting the model (uncorrelated random effects)
+summary(fm07 <- lmer(Reaction ~ 1 + Days + (1|Subject) +
+                        (0+Days|Subject), sleepstudy, REML=FALSE))
+
+# Model comparison
+anova(fm07, fm06)
+```
+
+We won't spend too much time covering the details of the model below since we already covered this in the previous one. Main takeaways is that the fixed effects between this model and the correlated random effects are identical. The variances of the estimated random effects are a little bit different but close and we see that the correlation between the two is not present. 
+
+| Model Summary Output |
+|----------------------|
+| <img width="816" height="541" alt="Screenshot 2025-07-15 at 12 28 37 AM" src="https://github.com/user-attachments/assets/233dfd69-9a2d-4046-8a20-82e19cb3259a" /> |  
+
+Below we see that the p-value for the model comparison is not significant- thus this means we should go with the simple model where the random effects are not correlated with each other. 
+
+| Model Comparison |
+|------------------|
+| <img width="562" height="162" alt="Screenshot 2025-07-15 at 12 34 23 AM" src="https://github.com/user-attachments/assets/3fe89eb4-14a7-4164-9038-962c699f0cc8" /> |
+
+### Viewing the Random Effects (Conditional Modes)
+It does not matter which of the two models from above are used- here is just a way to visualize basically what is going on in terms of the random effects. We can use the `ranef()` function to extract the conditional models for all of the random effects in the model. Additionally, we can view these along with the 95% predicted values for them easily using the `dotplot()` function. 
+```
+ranef(fm07)
+dotplot(ranef(fm07, condVar=TRUE), strip = FALSE)
+```
+
+Below we can visualize this information- we see that there are two types of random effects, one for the intercepts and the other for the slopes and that each were calculated for each level of Subject. In the `dotplot()` plot, the x-axis are held the same, thus we can see that the variation in intercept is obviously going to be much larger than that in the slopes. We also get information about the names of the Subject level (aka the actual subjects) and use this information to get a gist of their overall susceptibility to sleep deprivation (subjects with the lowest slopes).
+
+| `ranef()` output | `dotplot()` output | 
+|------------------|--------------------|
+| <img width="364" height="402" alt="Screenshot 2025-07-15 at 12 38 35 AM" src="https://github.com/user-attachments/assets/e959daff-bcf2-488b-8e3c-572aedf5debc" /> | <img width="544" height="460" alt="Screenshot 2025-07-15 at 12 38 56 AM" src="https://github.com/user-attachments/assets/237f3033-08cb-4af0-bac5-ac39da164f58" /> |
+
+### Mixed Effects Model vs All-Fixed Effects Model
+
+We will now make a direct comparison between an **all-fixed effects model** and the output of the **random effects model** to have a better understanding of what is going on. Starting with the all-fixed effects model, what we can do is use the different approaches mentioned in the book, or we can simply run a for loop where the intercept and slope is calculated from each subject's data and only their data- meaning that the data is subsetted by one subject, an OLS model is run, and the intercept and slope are obtained. This is done 18 times, and what we get from this are 18 intercepts and 18 slopes, where it shows each person's **within-subject**, independently calculated from other the data of the other subjects. 
+
+With the mixed-models approach, we can do a lot more than this. We can use **all of the observations** in the data to help us calculate the fixed effects and the random effects. In this case, the fixed effects would be an average intercept and an average slope, which essentially represents population estimates. You can actually calculate these same estimates from the 18 fixed effects models by averaging the intercepts and the slopes- but the point is the mixed model does this automatically and provides p-values aka significant testing for both.   
+ 
+An extremely important concept to gain from this is that mixed models are NOT estimating slopes and intercepts for each person, or else their conditional modes would be identical to that of the fixed effects. Instead, when we calculate the standard deviation of both the slopes and intercepts from the all-fixed effects models, we see that these values are **larger then** the standard deviations produced by the mixed-model. This is because of a phenomenon known as **shrinkage**, which is occurring. Basically, the mixed models are able to use information from all subjects, identify what the common pattern among them is, and then use that information to influence the slopes or intercepts of subjects that are a bit of outliers. In a way, it is almost like the model is correcting for potentially noise in the data, due to a process called **partial pooling**, to reduce overfitting. For more information on this, please visit: [Shrinkage in Mixed Models](https://m-clark.github.io/posts/2019-05-14-shrinkage-in-mixed-models/).
+ 
+Visually we can see the "shrinkage" in the graphs below- one was available directly from the textbook and the other I created using `ggplot()` just to confirm that I understood what was going on. We basically have the estimates (intercepts, slopes) plotted for all subjects for the all-fixed effects model along with the conditional modes from the mixed model- so we have outputs from technically 19 models on display here. The part in the center is essentially the population estimate for the intercept and slope (in my graph the variables are centered so this value is being expressed as 0). We can see that the produced conditional modes are closer to the population estimates than the intercepts and slopes from the all-fixed effects models, showing shrinkage in action. Basically, this is a good thing and shows how mixed models are better at capturing relationships in the data. 
+
+| Figure from the book | Recreated Figure using `ggplot()` |
+|----------------------|-----------------------------------|
+| <img width="547" height="557" alt="Screenshot 2025-07-15 at 1 15 29 AM" src="https://github.com/user-attachments/assets/e6b511da-5b72-40a0-8971-eefe97330ef0" />  | <img width="615" height="493" alt="Screenshot 2025-07-15 at 1 15 59 AM" src="https://github.com/user-attachments/assets/fb17bcdf-dede-4b69-b19d-0d0a0f3eb225" /> |
+
