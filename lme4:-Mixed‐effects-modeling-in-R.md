@@ -11,9 +11,9 @@ This wikipage is going to be detailing the chapters from lme4: Mixed-effects mod
 - When running mixed-effects models, the "effect" of a factor that we model as random is NOT of interest to us- if it was we would model it as a fixed-effects. Instead, we care much more about modeling or predicting the outcome while controlling for the between-factor and within-factor variability of the random effects. 
 - Fun fact, it is more difficult to model small random effects than it is for larger one. Just because the model states or produces a 0 for the variance of a random variable, does not necessarily mean that there is no variability between the factor. It just means that it is very weak, therefore we can justify **removing the variable as a random effects**. 
 - By default, when fitting a linear mixed model in R with the `lmer()` function, the produced estimates are done through Restricted Maximum Likelihood (REML). This is the preferred approach since it produces more accurate variance estimates. However, this approach is not preferred for model comparison- in those cases Maximum Likelihood (ML) is essentially required. Thus, it looks like models should all be fit with ML, compared to each other to find the best one, then refit it using REML. 
-- When fitting a simple model with one random effect, let's say modeling a factor with random intercepts, this will produce two types of variance, one that reflects between-factor variability and another that is the within-factor variability. When fitting an empty model, one without any fixed effects with the exception of the intercept, these estimated variance factors basically indicate how much of the variability in the outcome can be attributed to the group or cluster level.
+- When fitting a simple model with one random effect, let's say modeling a factor with random intercepts, this will produce two types of variance, one that reflects between-factor variability and another that is the within-factor variability. When fitting an empty model, one without any fixed effects with the exception of the intercept, these estimated variances for the random effects basically indicate how much of the variability of the outcome can be attributed to the group aka cluster level (calculating the ICC).
 - When fitting mixed-models, we can think of the model being generated multiple times, and each time producing estimates that differ. Eventually, the produced estimates will become more and more similar and if they reach the point where they are extremely similar, the model will conclude and display these estimates. This means that the model was successful or **converged**. You can print out these iterations by specifying `verbose=10L` within `lmer()`.
-- As mentioned, the random effects themselves are not a parameter, but it's variance or standard deviation is. However, we can still calculate essentially 'estimates' for each level of the factor. While it is easier to conceptualize these as estimates, they are technically called **conditional modes** and is related to the point of maximum density, something a bit complicated that I don't understand. Anyway we can extract this information using the `raned()` function. 
+- As mentioned, the random effects themselves are not a parameter, but it's variance or standard deviation is. However, we can still calculate essentially 'estimates' for each level of the factor. While it is easier to conceptualize these as estimates, they are technically called **conditional modes** and is related to the point of maximum density, something a bit complicated that I don't understand. Anyway we can extract this information using the `ranef()` function. 
 - The `ranef()` function will always produce the conditional modes for all the levels of all random variables specified in the model. 
 - Other terminology to be familiar with is **scalar random-effects term**. Basically, if we have one random effects in the model, specified as `(1|Factor)`, this means our random effect is scalar or simple. In the next chapters we will specify models with multiple simple scalar random effects and models that go beyond that. 
 - We can visualize the conditional modes and their corresponding 95% prediction intervals using the `dotplot()` function from the lattice package. However, when you have many levels for your random effects term, use the `qqmath()` function instead. 
@@ -94,7 +94,7 @@ We can use the `ranef()` function to produce conditional modes, one for each lev
 - If we have two random effects terms (grouping factors) in a model, we can classify them as **crossed**, **nested**, or **partially crossed**.
 - Beginning with crossed, this means that there is data for the response variable in all levels of the first grouping factor, all levels of the second grouping factor, and all level combinations of both factors. The easiest way to check this is by using the `xtabs()` function, and seeing whether there are any 0's in any of the factor level combinations. If there are no 0's then the data is **crossed**, if there are no 0's and there is an equal number of observations across all level combinations, then we say it is also **balanced**. 
 - However, it is rare and extremely unlikely that we will have a balanced dataset- thus this is why statisticians allow for missing data. 
-- **Nested** factors are the opposite of crossed, this is when the levels of one factor are not shared at all within the levels of the second factor. An easy example to outline this is a dataset where the response variable is student math test, and the random effects terms are students and teachers. If each teacher has a unique set of students, meaning there is no overlap in students between classrooms, then we would considered these as nested factors, which when using `xtabs()`, would produce several 0's across the combination levels of teachers and students.
+- **Nested** factors are the opposite of crossed, this is when the levels of one factor are not present in more than one level of the second factor. An easy example to outline this is a dataset where the response variable is student math test scores, and the random effects terms are students and teachers. If each teacher has a unique set of students, meaning there is no overlap in students between classrooms, then we would considered these as nested factors, which when using `xtabs()`, would produce several 0's across the combination levels of teachers and students.
 - Nested factors are also the factor types that give way to calling mixed models as **hierarchical linear models** or **multilevel modeling**. The nesting aspect is what created 'levels', where these do not correspond to the levels of a factor- but instead to predictors that can be considered lower levels (nested within the levels of a higher order factor) and higher levels- the predictors that would be attributed to the higher order factor. This is confusing to think about, but a very common way to explain mixed models since it's a popular but special case of mixed models.   
 - It is very important to differentiate between crossed and nested factors in order to specify the mixed models correctly. Failing to do so will produce unintended random effect variance and model your outcome incorrectly. 
 - However, it is also important to mention that most datasets, especially longitudinal datasets are going to contain partially crossed random effects- so it is also important to know what that means and how to specify that correctly into a model.
@@ -365,3 +365,123 @@ The main highlight below is the comparison between the predictions for subject 3
 | Within-Subject Estimates vs Conditional Modes |
 |-----------------------------------------------|
 | <img width="745" height="700" alt="Screenshot 2025-07-15 at 2 26 37 PM" src="https://github.com/user-attachments/assets/439270b4-4e55-4311-8f74-13a8605830b3" /> |
+
+## Chapter 4: Building Linear Mixed Models
+- In this chapter we begin to explore different ways to specify mixed-models, with each dataset having their own differences that give rise to different ways to investigating the relationships within the data.
+- The focus for this chapter is specifying more complex relationships for the random effects and to cover the interpretation of factors modeled as fixed effects, which is different from having continuous predictors that produce slopes.
+- Starting with the Machines dataset from the 'Machines' package, here we have 6 workers who were rated on their productivity (score) for three different machines. Each worker used all three machine three times, thus these data are **crossed**. When plotting score by machine and worker, we see a glimpse at an obvious interaction, mainly because a combination of worker and machine levels, specifically worker 6 with Machine B, is producing scores that greatly deviate from the other data points. 
+- With the suspicion that there is an interaction present, we have different ways to addressing this. We can create a model where we give the level combination from both factors a random intercept, or we could introduce random slopes. The latter will require many more parameter estimates, however if the model comparison shows that it fits the model best, then that should be the approach to go. Also, modeling random slopes for a factor, in contrast to a numeric variable like we used in Chapter 3, will require multiple data points for that level combination. If there is only one datapoint present, then this approach will fail (`xtabs()` on the Machines data show that there are three data points for each level combination as mentioned).
+- It is also important to note, that while it seems that including more random effects into the model is overcomplicating it, technically (and we can prove this when using `anova()`), these models are **much more simpler than modeling the interactions as fixed effects**, because less parameters are being estimated!
+- For the ergoStool dataset, here we explore a dataset with two factors and one continuous outcome, and we do so by producing three models: One with both factors modeled random effects, one with Subjects modeled as random while stool type is fixed, and one where both factors are fixed.
+- This is really more for learning purposes if anything, for starters, it does not make practical sense to have both factors be random and this is stated by the author as well "Such a model (one with both factors modeled as random) may not be appropriate for these data where we wish to make inferences about these particular four stool types... if the levels of the Type factor are fixed and reproducible we generally incorporate the factor in the fixed-effects part of the model".
+- The only advantage from both factors being random is that it produces the 'simplest' model- as discussed, introducing factors into the fixed effects requires more parameters to be estimated, but this pro does not (in my opinion) make up for the con that we can't make any inferences about the effects of stool type, which is of interest.
+- The best model would be the one with subjects as random effects and stool type of fixed effects. This will inform us whether difference levels of stool type are significantly different from each other, while controlling for differences in subjects, not inflating our chances of a type 1 error, and producing estimates for the fixed effects that are more generalizable, which is the point of doing stats. 
+- For fun, I also fit a model where subject was modeled as random and type was modeled as both fixed and random- this model needed one more parameter to be estimated and performed identically to the random subject fixed type model- thus it completely sucks. However, I wonder if this output would have been different if there were multiple responses for each level combination of factors in the data instead of just having one response.
+- Lastly the third model is one where we produce a model with only fixed effects, so essentially it is not even an `lmer()` model anymore since there are not random effects at all (ignoring the residual variance). This model is weird, and the author states that statisticians would create this model by regarding subject as a **blocking factor**. So in this type of model, "we are not interested in the effects of the levels of the blocking factor- we only with to accommodate for this source of variability when comparing levels of the experimental factor, which is the Type factor."
+- From my own interpretation of this, since modeling fixed effects produces a more complicated model than modeling the factors as random, maybe this introduces a very aggressive controlling aspect, where the full effect of subject is controlled for, so that we can obtain even more accurate estimates of the Type factor. Additionally, whatever effects we do fine can basically **not** be generalized at all, and I think can only remain true within the context of the study and its sample. Anyway, to run this model we can use the `aov()` function, which is what the author does. Additionally, the **blocking factor must precede the experimental factors**. We can then extract only the coefficients related to the Type factor and pairwise compare the levels using `TukeyHSD()`.
+- The following section the author mentions that from the three different approaches we mentioned that the random effects and fixed effects model is "preferred, perhaps even necessary, if we wish to make inferences that apply to the population of potential users. Also, when er have unbalanced data or large samples, teh flexibility of mixed models becomes important in stabilizing the estimation of parameters".
+- Because the bullet point above was the main take away from this section, we will skip the code for the ergoStool dataset entirely. 
+- The next dataset is the classroom dataset, a large dataset with 1190 observations and 11 variables. In this section we learn a pretty cool trick, while in previous sections we learned to use `xtabs()` to check if there is full nesting between two factors, now we have use the combination of `with()` and `isNested()` to tell us if that is the case. If a factor is truly nested (not partially) within another factor then the output will return TRUE- this was confirmed with the 'Paste' dataset and a second version of the Paste dataset that I modified to produce partial nesting, the latter returned FALSE. 
+- Unfortunately after that the chapter just does not finish giving any more detail about this dataset, introduces another dataset named ratbrain and explains nothing about it- it's like the chapter was forgotten to be finalized. 
+
+### Machines Dataset
+As mentioned, the main purpose of this dataset is to practice how to specify mixed models when we suspect an interaction between the levels of two factors, which we would want to model as random. To be more clear on this, we really just want to model Worker as random, because we want the levels of this factor to be representative of some population, and it just so happens that we can extend this random variable by modeling Machine as random within the context of Worker. Notice this is very different from specifying Worker and Machine separately as random effects (this is Leo's thought process not mentioned in the book but seems implied). 
+
+```
+# Load in the data
+library(MEMSS)
+data("Machines")
+
+# View the data
+str(Machines)
+summary(Machines)
+xtabs(~ Machine + Worker, Machines) # Crossed
+```
+
+Below are some data descriptions of the Machines dataset. We see that there a three variables in the dataset, Worker, Machine, and score (the response variable). As mentioned, the levels of the two factors are crossed and the data are also balanced. Each worker used each Machine three times, which means it is possible to model these variables using random slopes. 
+
+
+| Data Description |
+|------------------|
+| <img width="604" height="362" alt="Screenshot 2025-07-21 at 5 14 03 PM" src="https://github.com/user-attachments/assets/37bdc6fe-7af1-4cfd-9bde-6b256c15a4a6" /> |
+
+
+```
+# Plot the data (Sick version I made)
+Machines$Repetition <- c(1,2,3)
+ggplot(Machines, aes(x = Machine, y = score)) +
+  geom_boxplot() +
+  geom_line(aes(group = interaction(Worker, Repetition), color = Worker), alpha = 0.5) +
+  geom_point(aes(color = Worker)) +
+  theme_classic()
+```
+
+With some creative code to visualize the data, we can clearly see the interaction that was mentioned prior. As a quick review, an interaction is when the responses of a level in a factor are dependent on the levels of another factor. By just focusing on main effects, we see that Machine A produces the lowest scores, followed by Machine B and then Machine C. When looking at workers, we see that some are consistently producing higher scores than others (ex: 3 > 5 > 1 >4 > 2 > 6), the issue is that we would expect the score for Worker 6 for Machine B to be lower than the other workers as it is, but to me much more closer to the median score of Machine B, and it is not, it produced scores less than that for Machine A. This is the interaction- and we should control for this to increase our model fit, and we have two reasonable approaches to doing this. 
+
+| Visualizing the Interaction Between Two Factors |
+|-------------------------------------------------|
+| <img width="857" height="589" alt="Screenshot 2025-07-21 at 5 18 23 PM" src="https://github.com/user-attachments/assets/a71f90be-a882-417d-a0c5-0beb09f64b86" /> |
+
+#### Fitting the Models
+Below we are fitting three models, which as mentioned are increasing in complexity. The first model controls for the fact that there are several observations for each level of Worker- failing to include this can increase the chances of making a type 1 error since the model is believing that all observations are independent of each other, which they are not. Anyway, this first model will be the simple model that does not test for an interaction between the levels of the factors. The second model introduces random slopes- it is kinda complicated and I don't fully understand it, but it will produce k-1 variances for the random slopes and several correlations between these slopes and the random intercepts- this is by far the most complicated way to investigate the interaction. The third model only specifies two random effects, one for workers and the other for workers x machines- thus it is much simpler than the random slopes model.  
+
+```
+# Fitting models with and without interactions
+fm08 <- lmer(score ~ Machine + ( 1 |Worker), Machines, REML=FALSE)
+fm09 <- lmer(score ~ Machine + (Machine|Worker), Machines, REML=FALSE)
+fm10 <- lmer(score ~ Machine + ( 1 |Worker) + (1|Machine:Worker), Machines, REML=FALSE)
+
+# Model comparison
+anova(fm08, fm09, fm10)
+```
+
+Below we are comparing the three models to each other and can see that `fm10`, which is the model with two random effects, produces the better fit after considering the number of parameters that were used to estimate the mixed-model. As we can see, this model estimates only one more parameter than the first model while the other doubles it. This shows that controlling for that interaction aspect in the data overall produced a better fitting model than if we were to ignore it!
+
+| Model Comparison |
+|------------------|
+| <img width="565" height="291" alt="Screenshot 2025-07-21 at 5 40 06 PM" src="https://github.com/user-attachments/assets/21feeb09-06eb-43d0-81b6-f829a8f6a7da" /> |
+
+We are going to just focus on the random effects for right now. Below we can see that three estimated variances for the random effects, one for Workers, the interaction between Workers and Machines, and the residual variance. When comparing these values to each other, we can see how almost all of the variance is explained by both random effects, leaving very little left for the residual variance. Thus, this is a good thing, this model is doing a good job I guess at capturing the variation of scores, to I guess make the interpretation of the fixed effects more accurate. 
+
+| Best Fitting Model |
+|--------------------|
+| <img width="651" height="578" alt="Screenshot 2025-07-21 at 5 48 49 PM" src="https://github.com/user-attachments/assets/3124a5d3-6363-4514-bfe4-9636f98cf979" /> |
+
+#### Visualizing the Conditional Modes
+```
+# Checking random effects
+dotplot(ranef(fm10, condVar=TRUE), strip = FALSE)
+```
+
+Honestly not really sure what the main takeaway from the plots below are besides that it is B:6 that is driving the difference- this is probably a cleaner way to visualize what we noticed in the graph above. 
+
+| Worker Random Effects | Machine:Worker Random Effects |
+|-----------------------|-------------------------------|
+| <img width="482" height="354" alt="Screenshot 2025-07-21 at 5 47 15 PM" src="https://github.com/user-attachments/assets/67fefc91-b20c-443b-a9a0-d1416c2610aa" /> | <img width="482" height="354" alt="Screenshot 2025-07-21 at 5 47 28 PM" src="https://github.com/user-attachments/assets/a7913ee1-7943-4761-8c88-227267f1aa8f" /> |
+
+#### Interpreting the fixed effects
+Now that we discussed the random effects in detail, we can switch over to making sense of the fixed effects. These are interpreted in the same way as they would be in a regular regression. In addition, we can also suppress the y-intercept, however this should be used only to decrease the work load in figuring out what the means are. Ideally we want to include the y-intercept so we can test the effects of the levels of the factors to the reference. 
+
+```
+coef(summary(fm10))
+fm10a <- update(fm10, . ~ . - 1)
+coef(summary(fm10a))
+AIC(fm10a, fm10)
+```
+
+Below we see the intercept (the expected mean of score for MachineA), the effects of MachineB and the effects of MachineC. When we say effects, this is basically the mean difference between this Machine compared to MachineA. We see that the mean score for MachineB is 7.97 units larger than MachineA and that the mean score for MachineC is 13.92 units larger than MachineA. This type of comparison is known as **dummy coding contrast**, meaning two levels are each compared to one reference level and that those two levels are not compared to each other. What is ideal about having your model produced like this are the p-values that correspond to the levels of the factor. These p-values show us whether there is a significant difference between that level of the factor compared to the reference (however, keep in mind these p-values are not adjusted to control for multiple comparison). We can also run a model where we **suppress the y-intercept**. All this does is estimate the mean for each level of the factor while not producing a y-intercept. Notice below that these means are equivalent to adding the effect to the y-intercept above. The downside to this model output is the p-values now represent whether or not the estimates are difference from 0, which for our purposes is not informative.   
+
+The `AIC()` function was used to demonstrate that both approaches produce identical model fits! They are basically the same, one is not better than the other in anyway. 
+
+| Using `coef()` to Show the Fixed Effects |
+|------------------------------------------|
+| <img width="524" height="290" alt="Screenshot 2025-07-21 at 6 08 40 PM" src="https://github.com/user-attachments/assets/9bf51af5-de77-459f-9b26-a8a887a564de" /> |
+
+### ergoStool Dataset (Skipped- not important)
+
+### Classroom Dataset
+
+
+# Chapter 5 (Skipped- not important)
+
+# Chapter 6: Generalized Linear Mixed Models for Binary Responses
