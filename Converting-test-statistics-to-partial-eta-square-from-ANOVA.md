@@ -9,7 +9,7 @@ This is an effect size that measures how much of the variance is explained by a 
 
 ```
 ### How would you calculate partial eta-squared in R?
-You can do it by hand by using the formula from above. When you run an ANOVA model, use the `summary()` function to produce the sum of squares, degrees of freedom, the mean square values, the F statistic and the corresponding p-value of the main/interaction effects. Use that information to calculate eta-squared. If you are scared of making a mistake you could use the `eta_square()` function on the model from the 'effectsize' package. 
+You can do it by hand by using the formula from above. When you run an ANOVA model, use the `summary()` function to produce the sum of squares, degrees of freedom, the mean square values, the F statistic and the corresponding p-value of the main/interaction effects. Use that information to calculate eta-squared. If you are scared of making a mistake you could use the `eta_squared()` function on the model from the 'effectsize' package. By default this function will return partial eta squared. 
 
 ### How to calculate partial eta square from the F-statistic and degrees of freedom?
 In many cases you will not have the information from the sum of squares to calculate partial eta square in the traditional way. Luckily, you can calculate this from the F-statistic and degrees of freedom of the corresponding effect. This is what the equation looks like. 
