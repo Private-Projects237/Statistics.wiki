@@ -80,6 +80,10 @@ Below are descriptions of different statistical approaches and the code for them
 - Here are examples to different cases where linear mixed effects models should be used: [Introduction into when to use Linear Mixed Effects Models](https://github.com/Private-Projects237/Statistics/wiki/Introduction-into-when-to-use-Linear-Mixed-Effects-Models)
 - Pretty in depth look into how to specify linear mixed effects models in R using lme4: [lme4: Mixed-effects modeling in R](https://github.com/Private-Projects237/Statistics/wiki/lme4:-Mixed%E2%80%90effects-modeling-in-R)
 
+## Quadratic Linear Mixed Effects Models
+- Modeling predictors as quadratic: [Quadratic Linear Mixed Effects Models](https://github.com/Private-Projects237/Statistics/wiki/Quadratic-Linear-Mixed-Effects-Models)
+
+
 ## Generalized Linear Mixed Effects Models
 - Intro into linear mixed effects models [GLMM Intro into Linear Mixed Effects Models](https://github.com/Private-Projects237/Statistics/wiki/GLMM-Intro-into-Linear-Mixed-Effects-Models)
 - Intro into generalized linear mixed effects models [Intro into Generalized Linear Mixed Effects Models GLMM](https://github.com/Private-Projects237/Statistics/wiki/Intro-into-Generalized-Linear-Mixed-Effects-Models-GLMM)
