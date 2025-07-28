@@ -108,10 +108,65 @@ ggplot(dummy_data_mixed, aes(x = age_centered, y = income, color = gender)) +
        x = "Centered Age", y = "Income")
 ```
 
-| Linear Data | Quadratic data | Mixed data |
+| Linear data | Quadratic data | Mixed data |
 |-------------|----------------|------------|
 | <img width="539" height="420" alt="Screenshot 2025-07-27 at 7 25 15 PM" src="https://github.com/user-attachments/assets/0d235e56-dcac-4c1b-8643-8a7e62c5d381" /> | <img width="539" height="420" alt="Screenshot 2025-07-27 at 7 25 25 PM" src="https://github.com/user-attachments/assets/47e60d6b-2f07-4765-8f86-999dcbe002d8" /> | <img width="539" height="420" alt="Screenshot 2025-07-27 at 7 25 36 PM" src="https://github.com/user-attachments/assets/fa09454e-79f2-4077-b3c6-377dc2aabb4c" /> |
 
+***Fitting the models***
+Four models are being specified below for each of the three datasets above. These models were chosen on purpose to prove a point, and that is that we can to an extent know what model would best explain our data based on what the graphs show. The following models are specifying and comparing are the following:
+- **Model 1**: Contains three main effects (experience, gender, age_centered) and the random effects (person_id)
+- **Model 2**: Introduces the quadratic version of age_centered (I(age_centered^2))
+- **Model 3**: Introduces the linear version of age and gender interaction
+- **Model 4**: Introduces the quadratic version of age and gender interaction. 
 
+From the plots above we can predict that the following models will best represent the data:
+- **Linear data**: The first model will since the relationship between age and income looks linear for both sexes
+- **Quadratic data**: The second model will since both sexes have a quadratic relationship between age and income. An interaction will not make sense here since this relationship looks constant across the levels of sex.
+- **Mixed data**: The fourth model since we can see that for males there is a quadratic relationship between age and income while for females it is linear. Thus, an interaction on this relationship is needed for the model to test this. 
+
+```
+# Generate the models of interest
+mod1 <- lmer(income ~ (1 | person_id) + experience + gender + age_centered, data = dummy_data_linear)
+mod2 <- update(mod1, . ~ . + I(age_centered^2))
+mod3 <- update(mod2, . ~ . + age_centered * gender)
+mod4 <- update(mod3, . ~ . + I(age_centered^2) *gender)
+
+# Model comparison
+anova(mod1, mod2, mod3, mod4)
+
+
+# Generate the models of interest
+mod1 <- lmer(income ~ (1 | person_id) + experience + gender + age_centered, data = dummy_data_quadratic)
+mod2 <- update(mod1, . ~ . + I(age_centered^2))
+mod3 <- update(mod2, . ~ . + age_centered * gender)
+mod4 <- update(mod3, . ~ . + I(age_centered^2) *gender)
+
+# Model comparison
+anova(mod1, mod2, mod3, mod4)
+
+
+# Generate the models of interest
+mod1 <- lmer(income ~ (1 | person_id) + experience + gender + age_centered, data = dummy_data_mixed)
+mod2 <- update(mod1, . ~ . + I(age_centered^2))
+mod3 <- update(mod2, . ~ . + age_centered * gender)
+mod4 <- update(mod3, . ~ . + I(age_centered^2) *gender)
+
+# Model comparison
+anova(mod1, mod2, mod3, mod4)
+```
+
+| Model Comparison for the Linear data |
+|--------------------------------------|
+| <img width="715" height="287" alt="Screenshot 2025-07-27 at 7 51 47 PM" src="https://github.com/user-attachments/assets/3e691b7c-2ccc-478c-be5a-69c68ac16d1a" />   |
+
+
+| Model Comparison for the Quadratic data |
+|-----------------------------------------|
+| <img width="715" height="287" alt="Screenshot 2025-07-27 at 7 52 10 PM" src="https://github.com/user-attachments/assets/93f4b1a2-9f1c-48e6-9ce1-e78ca5165568" /> |
+
+
+| Model Comparison for the Mixed data |
+|-------------------------------------|
+| <img width="715" height="287" alt="Screenshot 2025-07-27 at 7 52 27 PM" src="https://github.com/user-attachments/assets/43107ead-2320-40f4-a66e-00f26f1a2730" /> |
 
 
