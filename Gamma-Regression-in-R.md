@@ -1,191 +1,194 @@
 # Overview
 
-We will be summarizing information from [Getting Started With Gamma Regression](https://library.virginia.edu/data/articles/getting-started-with-gamma-regression). The goal is to have a deep enough understanding of gamma regression to finish the analysis needed for our master's thesis. 
+We will be summarizing information from [Getting Started With Gamma Regression](https://library.virginia.edu/data/articles/getting-started-with-gamma-regression). However, there will be instances where we divert for a bit. The goal is to have a deep enough understanding of a **gamma regression** to finish the analysis needed for our master's thesis. 
 
-## Background Review
-
-In stats, we covered in great detail the normal distribution curve. The curve is described by the **parameters** mean and standard deviation. In R, we can create a normal distribution curve and set its parameters by using the `dnorm()` and `plot()` functions.
-```
-x <- seq(from = -1, to = 5, by = .15)
-plot(dnorm(x, mean = 2, sd = 1.2))
-```
-We can think of the normal distribution as representing a population. We can use the function `rnorm()`, which selects `n` number of values at random from a population with the desired mean and standard deviation. Since these values are chosen at random, their calculated mean and standard deviation will generally be close to—but not exactly equal to—the mean and standard deviation of the population. 
-
-```
-set.seed(99)
-y <- rnorm(n = 1000, mean = 2, sd = 1.2)
-mean(y)
-sd(y)
-```
-
-### Introduction into Generalized Linear Models
-
-We can now take this information and move to **generalized linear model**. These models build upon the concepts of regular linear regression, but now allow the outcome to use other distributions instead of normal. To use generalized linear models, we need to understand the different types of distributions and what links are. A normal distribution is referred to as guassian, while the link portion indicates if we want the data transformed or not. With this in mind, we can also estimate the mean and standard deviation of a sample by fitting an empty model.
+## Part 1: Linear Model (LM) For Gaussian Distribution
+- Let’s start by understanding what a normal distribution or Gaussian distribution is. This is a shape that looks like a bell curve that can be described with two parameters. One is the **mean**, which is the highest point or hump in the plot and the other is the **standard deviation**, which is the location where the curve changes from concave up to concave down (**inflection point**). 
+- We can use the `dnorm()` and `curve()` function to easily plot a normal distribution curve. 
+- We can generate dummy data (an outcome vector) with a normal distribution using the `rnorm()` function. With this function, we can specify the number of values, the mean, and the standard deviation of the vector we are generating. 
+- We can use commonly known functions like `mean() `and `sd()` to obtain the mean and standard deviation from this vector of values (our outcome).
+- We can then model this outcome using linear models, and in R, that will involve using the `lm()` function. The most common linear models are simple and multiple regression. 
+- When we run the model, we can get the output summary using the `summary()` function. To keep things simple, we can run an empty model where only the intercept is specified. The summary output will then provide:
+    - The ‘call’ of the model that was run.
+    - The unstandardized residuals (equal to the min and max values of the outcome when centered).
+    - The estimated intercept with significance testing (identical to the sample mean).
+    - The residual standard error (the standard deviation of the residuals)
+    - The degrees of freedom (it will be the sample size minus one, since we are estimate the intercept).
+- The symbols used to represent these are μ for the population mean and σ for the population standard deviation. 
 
 ```
-m1 <- glm(y ~ 1, family = gaussian(link = "identity"))
-s1 <- summary(m1)
-s1
+# Visualizing a normal distribution
+curve(dnorm(x, mean = 2, sd = 1), from = -2, to = 6)
+
+# Generate dummy data (normally distributed outcome)
+y <- rnorm(n = 1000, mean = 0, sd = 3)
+
+# Obtaining descriptives
+mean(y); sd(y)
+
+# Run a regular linear model using lm()
+lm_mod <- lm(y ~ 1); summary(lm_mod)
 ```
-|Empty model Output|
+| Normal Distribution | LM Model Output |
+|---------------------|-----------------|
+| <img width="551" height="424" alt="Screenshot 2025-08-15 at 1 29 53 AM" src="https://github.com/user-attachments/assets/add8ce56-febc-4f45-9197-6f93f6bb48d7" /> |  <img width="503" height="300" alt="Screenshot 2025-08-15 at 1 30 26 AM" src="https://github.com/user-attachments/assets/93b4dce4-8c3f-4113-bb71-8aaaa565c719" /> |
+
+## Part 2: Generalized Linear Models (GLM) for Gaussian Distribution
+
+- We can also model a normal distribution outcome using the `glm()` function. This is because linear models (LM) are a special case of generalized linear models (GLM).
+- When specifying a GLM model, we need to also consider the error distribution (basically what the distribution of the outcome/response variable) and the link function (this changes the scale of the ‘linear combination of predictors’ to match the mean of the error distribution). 
+- Therefore, to model a normal distribution using GLM in R, we will need to specify the error distribution as Gaussian (normal) and the link function as identity (keep the scale the same).
+- When we run the empty model using `glm()`and print the summary output, we will see:
+    - The ‘call’ of the model that was run which includes the error distribution and the link function. 
+    - The estimated intercept with significance testing (identical to the sample mean).
+    - The dispersion parameter (ϕ; the variance of the residuals- this is not true for other types of glms).
+    - The residual deviance (this is the sum of squares of the residuals).
+    - The degrees of freedom (it will be the sample size minus one, since we estimated the intercept).
+- One of the biggest differences between the `lm()` and `glm()` models is the introduction of the dispersion (ϕ) parameter. This value differs depending on what error distribution is specified. For the gaussian models, the dispersion value is equal to the variance of the residuals, which just so happens to also equal the variance of the response variable in an empty model. 
+    - Var(Y)=ϕ 
+
+```
+# Run a linear model using glm()
+glm_mod <- glm(y ~ 1, family = gaussian(link = "identity"))
+summary(glm_mod)
+```
+
+| GLM Model Output |
 |------------------|
-|<img width="487" alt="Screenshot 2024-12-17 at 4 18 24 PM" src="https://github.com/user-attachments/assets/641acfc6-45d7-4430-903f-ddc6473cd3fb" />|
-
-- The intercept `1.97108` is identical to the sample mean of vector `y`
-- The dispersion parameter `1.5065` is the 'estimated' variance of the data
-- We can take the square root of the dispersion parameter (= 1.22742) and this will produce the standard deviation of vector `y`.
+| <img width="517" height="332" alt="Screenshot 2025-08-15 at 1 35 33 AM" src="https://github.com/user-attachments/assets/b1ccbfa8-5aaf-40cd-85fb-95ef73bba438" /> |
 
 
-|Equation Notation|
-|-----------------|
-| <img width="706" alt="Screenshot 2024-12-17 at 4 35 19 PM" src="https://github.com/user-attachments/assets/3efa8e3b-889c-43bd-8b26-127182ba0826" />|
+## Part 3: Generalized Linear Models (GLM) for Gamma Distribution
 
-Where
- - $` y_{i}`$ represents each observed value in vector `y`
- - $` \beta_{0}`$ represents the expected value for `y`, in this case its mean of y or `1.97108` 
- - $` \epsilon_{i} `$ represents the difference between the predicted value (y-intercept) and the observed value for *i*
- - $` \sigma^2 `$ represents the variance of the scores and the errors, in this case `1.5065`, which is the dispersion parameter in the model.  
-
-For this particular model, that includes no predictors, we can technically use the errors to obtain the variance and standard deviation of the scores and vice versa. Thus, if we wanted to know the SS, we could calculate them from both scores and the errors. 
-
-### Gamma Distribution
-
-Unlike the normal distribution that contains the parameters mean ($` \mu`$) and standard deviation ($` \sigma`$), the gamma distribution uses the parameters shape ($` \alpha`$) and scale ($` \sigma`$). It is a bit confusing since shape uses the **alpha** greek letter while scale uses **sigma**, both of which already mean different things. One thing to note from gamma distributions is that they can look pretty different from each other.
-
-```
-curve(dgamma(x, shape = 1, scale = 2), from = 0, to = 20, 
-      ylab = "",
-      main = "Two gamma distributions")
-curve(dgamma(x, shape = 7.5, scale = 1), from = 0, to = 20,
-      add = TRUE, col = "red")
-legend("topright", legend = c("shape = 1, scale = 2",
-                              "shape = 7.5, scale = 1"),
-       col = c("black", "red"), lty = 1)
-```
-
-<img width="643" alt="Screenshot 2024-12-17 at 4 53 16 PM" src="https://github.com/user-attachments/assets/abc4b766-fe0b-4a9d-b06c-bf4b04d36a98" />
-
-
-Even though we mentioned that the parameters for gamma distributions are shape and scale, we can modify them to calculate the mean and variance. We can do this with the following notation tricks:
-
-$$mean = \alpha\sigma$$
-$$variance = \alpha\sigma^2$$
-$$\alpha = \frac{mean^2}{variance}$$
-$$\sigma = \frac{variance}{mean}$$
-
-With these notations, we can ***define*** gamma distributions using means and variances (or standard deviations) instead of shapes and scales. With this knowledge, we can create a gamma distribution using the `rgamma()` function, and we can set the mean and standard deviation we want in advance and then calculate them from the distribution.
+- In cases where the distribution of the outcome is not normally distributed, we can use different types of error distributions and link functions to better capture the distribution of our data. In cases where the outcome distribution is positive and skewed to the right, the error distribution would be best captured by the gamma distribution, with either an identity link, inverse link (default), or log link function (natural log). Any of these link functions are appropriate- they just change the scale of the estimated parameters, and the scales can all be converted back into their original units by using different transformations. 
+- In a Gaussian distribution, we discussed that the parameters of interest are the mean and the standard deviation. You need both to generate this plot. However, in a gamma distribution, we use the parameters shape (alpha = α) and scale (sigma = σ). 
+- The gamma distribution is a bit tricky to visualize because there are different ways for this type of distribution to look like. For example, when shape and scale are both equal to 1, the plot will look like an exponential distribution decreasing from left to right. However, as the value of shape increases, the distribution begins to look more like right skewed data, and eventually when shape gets very large, the data will look normally distributed. 
+- Therefore, the main take away from this is that a gamma distribution may or may not be symmetric and may or may not have a hump. Also, it is very tricky to infer what a gamma distribution will look like from shape and scale values. 
+- Additionally, it seems possible for a gamma distribution to also model a normal distribution, but there is no point in doing this.   
+- To plot a gamma distribution, we can use the `dgamma()` function to create a vector of values that follow a gamma distribution and then plot it using `curve()`.
+- Next, it is important to mention that we can convert shape and scale values into the mean and variance of the response variable (the variance part really applies when running an empty model). Here are the formulas to calculate the mean and variance from scale and shape.
+    - mean = ασ
+    - variance = α$`σ^2`$
+- By looking at these formulas, we can see that the mean and variance formulas are pretty similar to each other, so we can see here how having a higher mean value will always produce a larger variance. 
+- We can also take this information and solve for shape (α) and scale (σ) in terms of means and variance.
+    - α=(mean^2)/variance
+    - σ=variance/mean
+- Knowing this can allow us to define gamma distributions using means and variances (or standard deviations) by converting these values into shape and scale that will produce the gamma distribution we want. For example, we can define the mean as (m) and the variance as (v) and then use that to calculate shape (m^2/v) and scale (mv). 
+- Now let’s use the `rgamma()` to generate a right skewed vector. We can specify the skewness by setting both the shape and scale parameter to 1. We can then run a gamma regression on this outcome using an “identity” link function and it will estimate the intercept in the original units and produce a dispersion parameter (ϕ). This dispersion parameter does not represent the variance of the response variable (technically it’s the variance of the residuals from model but in an empty model both variances are identical) like it did in the Gaussian GLM, this is because when using gamma, the dispersion parameter is related to the variance of the outcome, but not equal to it.
+    - Var(Y)=ϕ*μ^2
+- Additionally, we can calculate shape from dispersion by using the formula:
+    - α=1/ϕ
+- Since we now have the value for shape, we can use the formula below to calculate the scale. The mean is the estimated intercept of the model (do not get confused, this symbol represents scale and not the standard deviation of the outcome!). 
+    - σ=mean/α   
+- Finally, the last thing we want to calculate is the variance of the outcome, and we can do this with the formula below (sigma = scale).
+    - Var(Y)=α*σ^2
+- In a quick summary, fitting a gamma distribution allows us to better capture the response variable if it is skewed to the right.  Additionally, we can calculate the shape and scale parameters, which are not directly mentioned in the model output, by using information from the dispersion and the estimated intercept. We do this by calculating shape from dispersion and then scale from the intercept and shape.
 
 ```
-set.seed(999)
-m <- 100 # true mean
-v <- 50  # true variance
-y2 <- rgamma(n = 10000, shape = (m^2)/v, scale = v/m)
-mean(y2)
-var(y2)
+# Visualizing a gamma distribution
+curve(dgamma(x, shape = 1, scale = 1), from = 0, to = 20)
+curve(dgamma(x, shape = 4, scale = 1), from = 0, to = 40)
+curve(dgamma(x, shape = 100, scale = 1), from = 0, to = 200)
+
+# Generate dummy data (gamma distributed outcome)
+y <- rgamma(n = 1000, shape = 1, scale = 1)
+
+# Run a generalized linear model using glm()
+glm_mod2 <- glm(y ~ 1, family = Gamma(link = "identity"))
+summary(glm_mod2) 
 ```
 
-So it seems that we will have the mean and variance available to use from the scores of `y`, and we can use that information to calculate shape and scale from the gamma distribution.
+| Gamma Distribution Ex: 1 | Gamma Distribution Ex: 2 | Gamma Distribution Ex: 3 |
+|--------------------------|--------------------------|--------------------------|
+| <img width="527" height="411" alt="Screenshot 2025-08-15 at 2 26 17 AM" src="https://github.com/user-attachments/assets/49ebf4b8-5992-495d-a999-c916755bce5e" /> | <img width="527" height="422" alt="Screenshot 2025-08-15 at 2 26 35 AM" src="https://github.com/user-attachments/assets/e6972fbd-83c3-4c4d-a519-b9767aa767ff" /> |<img width="551" height="435" alt="Screenshot 2025-08-15 at 2 26 49 AM" src="https://github.com/user-attachments/assets/b4ff0b5b-311f-4036-bd9a-f8061a674f03" /> |
+
+
+| Gamme Model Output |
+|--------------------|
+| <img width="522" height="328" alt="Screenshot 2025-08-15 at 2 28 27 AM" src="https://github.com/user-attachments/assets/f805926c-4b2f-46b7-9373-4bb82abda2e4" /> |
+
+## Part 4: Running a Gamma Model on Income Data (Simple Gamma Regression)
+
+- We will be using the homes dataset which can be read in from statlab in Virginia University. The outcome we are interested in modeling is ‘totalvalue’, which represents the costs of homes within the dataset and yes, this variable is skewed to the right. We will model it using a gamma error distribution and a log link function (natural log). 
+- We first start by fitting an intercept only model, which we can use to calculate the shape and scale of the gamma distribution from the estimated intercept and dispersion information from the model output. When we embed this information on top of our ‘totalvalue’ histogram, we see that it does not fit the data well, which indicates that we need to include more predictors (idk why this is important in all honesty- I think it makes more sense to include predictors and then do model comparison)
+- We will now fit a model that predicts ‘totalvalue’ from ‘finsqft’, which is how many square feet were finished in the house (how big it is). Once we fit this model, we can compare it to the intercept only model (null model) and see that overall, it is much better at explaining out outcome (ex: lower residual deviance, lower AIC, lower BIC, chi-square test was significant). 
+- Interpreting the effect of ‘finsqft’ is very tricky and we will explain in detail why that is the case. The easiest thing to understand is that in our data, there is an effect present from ‘finsqft’ because it is significant. What makes its interpretation difficulty is that it has a multiplicative effect instead of an additive effect. Let’s quickly review what an additive effect means. This is what we see in regular linear models, where a one unit increase in a predictor results in the expected value of the outcome to increase by that beta estimate, aka we are adding that beta estimate to the intercept, it is additive. In our model, we are using a log-link function, which predicts the natural log of the outcome from the linear combination of our predictors, which we can visualize mathematically as:
+    - log⁡(μ)=β_0+β_1 x
+- Basically, all the math (aka the adding is taking place) is occurring in the natural log scale. To convert this information back into the original units (aka original scale), we can exponentiate them, and this is what the formula looks like:
+    - μ=e^(β_0 )×e^(β_1 x)
+- Notice how the exponentiated beta estimates are separated with a multiplication sign and not an addition sign. Therefore, if you exponentiate your predictor, then the interpretation of that predictor, which is a multiplier, is how much the intercept will be multiplied by for every one unit increase in that predictor. We can also gain more information by taking that multiplier, subtracting it by one, and the multiplying it by 100. This will give us the percentage increase in the outcome for every one unit increase in the predictor. 
+- If we want to predict what the outcome would be at a specific level of the predictor, then we would take that value, multiply it by the beta estimate of the predictor, add that to the intercept, and then exponentiate it to get the predicted value. 
+- In R, the functions that will become handy to do this are the `coef()` function which extracts the fixed effects from the model and the `exp()` function that exponentiates them.  
+- Lastly, we can create a scatterplot showing the relationship between ‘finsqft’ and ‘totalvalue’ using the `ggplot()` function. In addition, we can exact the predicted or fitted values from our model using the `fitted()` function and then introduce them into our scatterplot using the `geom_line()` function. 
 
 ```
-# shape
-(mean(y2)^2)/var(y2)
-# scale
-var(y2)/mean(y2)
-```
-
-Interestingly, the parameters we entered to create the gamma distribution for the most part look pretty normally distributed, with maybe slight skew to the right but I think its pretty normal. This is because as the shape ($`\alpha`$) parameter gets bigger, the gamma distribution ***converges*** to a normal distribution. In our example our shape parameter is pretty big (100^2)/50 = 200. 
-
-| Histogram of the scores | QQPlot of the Scores|
-|-------------------------|---------------------|
-| <img width="643" alt="Screenshot 2024-12-17 at 5 06 47 PM" src="https://github.com/user-attachments/assets/4258fbcc-9445-4e5d-9cff-bfeb2b16d2e9" /> | <img width="643" alt="Screenshot 2024-12-17 at 5 07 23 PM" src="https://github.com/user-attachments/assets/b939e70d-df6c-45dc-8422-1e1a0da940dd" /> |
-
-### Running an Empty Gamma Regression
-
-With the knowledge we have now, we can now run a gamma regression by using `glm` and setting the `family` parameter equal to `gamma` with the link equal to identity.
-
-```
-m2 <- glm(y2 ~ 1, family = Gamma(link = "identity"))
-s2 <- summary(m2)
-s2
-``` 
-
-|Empty Gamma model Output|
-|------------------|
-|<img width="470" alt="Screenshot 2024-12-17 at 5 13 34 PM" src="https://github.com/user-attachments/assets/07094a05-d026-4541-8929-eb119256ffae" />|
-
-|Equation Notation|
-|-----------------|
-|<img width="710" alt="Screenshot 2024-12-17 at 5 23 01 PM" src="https://github.com/user-attachments/assets/592ececf-8156-41a3-89e7-0af8f175dcd3" />|
-
-Where
- - $` y_{i}`$ represents each observed value in vector `y`
- - $` \beta_{0}`$ represents the expected value for `y`, in this case its mean of y or `99.95558` 
- - $` \epsilon_{i} `$ represents the difference between the predicted value (y-intercept) and the observed value for *i*
- - $` \phi `$ (phi) represents the variance of the errors, in this case `0.0050971`, which is the dispersion parameter in the model.
-    - This is interesting because running `var(resid(m2))` produces the same dispersion parameter, which differs greatly from var(y2) 
-
-Along with using the fomulas from above to calculate shape, we can also use the dispersion factor (phi) to obtain the same estimate ($`\hat{\alpha} `$) by 1/($` \phi `$). The latter approach becomes the most useful since the former does not work when predictors are added into the model.  
-
-```
-mean(y2)^2/var(y2)
-shape <- 1/s2$dispersion
-shape
-```
-
-To calculate the scale, we can divide the variance of `y2` by its mean or take the intercept (mean) and divide it by the shape. Just like for scale, the latter approach will become the most useful since the former only works for empty models. 
-
-```
-var(y2)/mean(y2)
-scale <- as.numeric(coef(m2))/shape
-scale
-```
-
-Now that we have our scale and shape parameters, we can use that to graph the distribution over the observed data using the `curve()` function. 
-
-| Estimated Gamma Distribution Over the Distribution of Scores|
-|----------|
-| <img width="594" alt="Screenshot 2024-12-17 at 5 53 54 PM" src="https://github.com/user-attachments/assets/4b495080-f915-48d3-a3a0-71f36b86f5d2" /> |
-
-- Notice the created gamma distribution fits the distribution of the outcome pretty well. 
-
-### Running an Empty Gamma Regression With Different Link Settings
-
-```
-m3 <- glm(y2 ~ 1, family = Gamma(link = "inverse"))
-summary(m3)
-
-```
-
-```
-m4 <- glm(y2 ~ 1, family = Gamma(link = "log"))
-summary(m4)
-```
-
-|Empty Gamma model Output (Inverse)| Empty Gamma model Output (Log)
-|------------------|----------------|
-|<img width="470" alt="Screenshot 2024-12-17 at 5 13 34 PM" src="https://github.com/user-attachments/assets/1ca2404c-81d7-49a7-9db7-b94b0e34d944" />| <img width="470" alt="Screenshot 2024-12-17 at 5 13 34 PM" src="https://github.com/user-attachments/assets/2cdb3ad9-6b4a-452a-9e85-862e3767f65e" />     |
-
-- Notice from these empty models the dispersion parameter has not changed compared to the "identity" link. However, what does change is the y-intercept estimate. We can convert these estimates back into the mean by:
-- 1/coef(m3) = `99.95558`
-- exp(coef(m4)) = `99.95558`
-- From this information, we can agree that keeping the link function as "identity" will produce the easiest model to interpret. However, in some cases the fit with this approach may be problematic- thus these alternative link functions can get around this. 
-
-### Real World Example
-
-- We will now deviate from the guide and make a comparison between typical OLS regression vs GLM with gamma distribution and a log link function. We will use the example data they provided.
-
-```
+# Read in income data
 URL <- 'http://static.lib.virginia.edu/statlab/materials/data/alb_homes.csv'
 homes <- read.csv(file = URL)
+
+# Outcome distribution
+hist(homes$totalvalue)
+
+# Running an empty and simple gamma model
+mod0 <- glm(totalvalue ~ 1, family = Gamma(link = "log"), data = homes)
+mod1 <- glm(totalvalue ~ 1 + finsqft, family = Gamma(link = "log"), data = homes)
+
+# Model comparison
+anova(mod0, mod1); AIC(mod0, mod1)
+
+# Obtain the estimates in original units
+exp(coef(mod1)[1])
+exp(coef(mod1)[2])
+
+# Plot the relationship between finsqft and totalvalue
+homes %>%
+  mutate(fitted = fitted(mod1)) %>%
+  ggplot(aes(x = finsqft, y = totalvalue)) +
+  geom_point(alpha = 0.6) +
+  geom_line(aes(y = fitted), color = "red", linewidth = 1) +
+  theme_classic()
 ```
 
-- Our goal will be to create models that can explain the variance of the outcome `totalvalue`. This variable represents the costs of houses. As expected, this variable will have a skewed distribution, with most house costs being at the left of the plot and a few houses being on the right (they are extremely expensive). 
+| Summary Output | Plotted Fitted Values |
+|----------------|-----------------------|
+| <img width="557" height="357" alt="Screenshot 2025-08-15 at 2 31 19 AM" src="https://github.com/user-attachments/assets/da646844-d481-4811-9e91-b3e2eca5c3cb" /> | <img width="546" height="514" alt="Screenshot 2025-08-15 at 2 31 57 AM" src="https://github.com/user-attachments/assets/1acafd17-64bc-4567-85a4-3a55de6610bc" />  |
 
-| Distribution of the Outcome|
-|----------------------------|
-| <img width="642" alt="Screenshot 2024-12-22 at 8 53 17 PM" src="https://github.com/user-attachments/assets/4b4a09b0-c3e7-4d64-ba8e-add074689508" />    |
 
-- Now let's create two empty models with different assumptions for the distribution of the data.
+## Part 5: Running a Gamma Model on Income Data (Multiple Gamma Regression)
+
+- The same logic applies when there are multiple predictors in the model. For this purpose we can also introduce the factor ‘cooling’ (No Central Air vs Central Air) into the model, which will estimate the mean difference between the two levels. We can use model comparison techniques to see whether or not the current model better explains more of the variance than the reduced model, which in our case it does. 
+- When we take the `summary()` of the model output we see three coefficients, one for the intercept, one for the effects of ‘finsqft’ and the non-reference level effect of ‘cooling’. Since this is multiple regression, the effects we see represent the expected change in the outcome in the natural log scale after controlling for the effects of other predictors in the model. That’s why if we compare the estimates for ‘finsqft’ between the two models they are different. 
+- All predictors in the model are still functioning as multiplicative, and that goes back to how the formula looks like when we change the scale back to the original units by exponentiating them:
+    - log⁡(μ)= β_0+β_1 x_1+β_2 x_2
+    - μ=e^(β_0 )×e^(β_1 x_1 )  × e^(β_2 x_2 )
+- Therefore, whatever value you get for the exponentiated predictor (aka not intercept) will represent the multiplicative effect on the expected value. As we mentioned, we can take the multiplicative effect and subtract it by one and then multiple 100 to calculate the percentage effect change. However, if the multiplicative effect is less than 1, then instead subtract it from 1 and then multiply it by 100 to represent the percentage decrease. This is what we will do for ‘cooling’ since it produced a negative effect.
+- We can also plot this information by using the `fitted()` function to produce the fitted values from the model. Then this information can be put into `ggplot()` using the `geom_line()`function. By using `facet_wrap()`, we can see the relationship between ‘finsqft’ and ‘totalvalue’ at both levels of ‘cooling’. 
+
+```
+# Add another predictor into the model (dichotomous factor)
+mod2 <- update(mod1, . ~ . + cooling)
+
+# Model comparison
+BIC(mod1); BIC(mod2)
+
+# Plot the relationship faceted by cooling with three different prediction lines 
+homes %>%
+  mutate(fitted = fitted(mod2)) %>%
+  ggplot(aes(x = finsqft, y = totalvalue)) +
+  geom_point(alpha = 0.6) +
+  geom_line(aes(y = fitted), color = "red", linewidth = 1) +
+  geom_smooth(se = F) +
+  geom_smooth(method = "glm", method.args = list(family = Gamma(link = "log")), color = "green", se = F) +
+  facet_wrap(~cooling, scales = "fixed") +
+  theme_classic()
+```
+
+| Model Summary | Model Plotted Fitted Values (Red) |
+|---------------|-----------------------------------|
+| <img width="620" height="369" alt="Screenshot 2025-08-15 at 2 35 22 AM" src="https://github.com/user-attachments/assets/06909077-f6a9-41ca-a71b-85da1abcc57b" /> | <img width="575" height="527" alt="Screenshot 2025-08-15 at 2 35 45 AM" src="https://github.com/user-attachments/assets/77effb00-553d-474f-9d3b-8446f916cf39" /> |
+
+
+## Extra:
 
 ```
 # Create an empty model
