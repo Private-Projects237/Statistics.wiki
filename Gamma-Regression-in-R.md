@@ -31,37 +31,52 @@ lm_mod <- lm(y ~ 1); summary(lm_mod)
 ```
 | Normal Distribution | LM Model Output |
 |---------------------|-----------------|
-| <img width="551" height="424" alt="Screenshot 2025-08-15 at 1 29 53 AM" src="https://github.com/user-attachments/assets/add8ce56-febc-4f45-9197-6f93f6bb48d7" /> |  <img width="503" height="300" alt="Screenshot 2025-08-15 at 1 30 26 AM" src="https://github.com/user-attachments/assets/93b4dce4-8c3f-4113-bb71-8aaaa565c719" /> |
+| <img width="551" height="424" alt="Screenshot 2025-08-15 at 1 29 53 AM" src="https://github.com/user-attachments/assets/add8ce56-febc-4f45-9197-6f93f6bb48d7" /> | <img width="504" height="243" alt="Screenshot 2025-08-15 at 11 57 49 AM" src="https://github.com/user-attachments/assets/fd56238d-6402-4d9b-86c2-710d940e54b8" /> |
+
+**Model Output Explanation:**
+- We see that our residuals look good based on the min, max, and median values. Since min and max are somewhat equidistant from each other, and the median is very close to 0, this shows we have a normal distribution with the intercept in the middle of the values. 
+- The estimate of our intercept is 0.04838, which in an empty model represents the mean of our outcome. Additionally, the intercept gets estimated, so it provides significance testing. The p-value is 0.607 is not smaller than 0.05, which means it is not significant. For our purposes this test is meaningless since it is just testing whether the intercept is significantly different than 0.
+- The residual standard error is 2.975, which represents the standard deviation of the residuals, or the distance each observation is from the fitted line. Notice this value closely matches the SD that was programed in the `rnorm()` function. 
+- Lastly, we have 999 degrees of freedom (df). This is so because our sample size is 1,000 and we estimated one intercept, so this difference produces the df value. 
 
 ## Part 2: Generalized Linear Models (GLM) for Gaussian Distribution
 
 - We can also model a normal distribution outcome using the `glm()` function. This is because linear models (LM) are a special case of generalized linear models (GLM).
-- When specifying a GLM model, we need to also consider the error distribution (basically what the distribution of the outcome/response variable) and the link function (this changes the scale of the ‘linear combination of predictors’ to match the mean of the error distribution). 
+- When specifying a GLM model, we need to also consider the **error distribution** (basically the distribution of the outcome/response variable) and the **link function** (this changes the scale of the ‘linear combination of predictors’ to match the mean of the error distribution). 
 - Therefore, to model a normal distribution using GLM in R, we will need to specify the error distribution as Gaussian (normal) and the link function as identity (keep the scale the same).
 - When we run the empty model using `glm()`and print the summary output, we will see:
     - The ‘call’ of the model that was run which includes the error distribution and the link function. 
     - The estimated intercept with significance testing (identical to the sample mean).
-    - The dispersion parameter (ϕ; the variance of the residuals- this is not true for other types of glms).
-    - The residual deviance (this is the sum of squares of the residuals).
+    - The **dispersion parameter** (ϕ; the variance of the residuals- this is not true for other types of glms).
+    - The **residual deviance** (this is the sum of squares of the residuals).
     - The degrees of freedom (it will be the sample size minus one, since we estimated the intercept).
-- One of the biggest differences between the `lm()` and `glm()` models is the introduction of the dispersion (ϕ) parameter. This value differs depending on what error distribution is specified. For the gaussian models, the dispersion value is equal to the variance of the residuals, which just so happens to also equal the variance of the response variable in an empty model. 
+- One of the biggest differences between the `lm()` and `glm()` models is the introduction of the **dispersion** (ϕ) parameter. This value differs depending on what error distribution is specified. For the a gaussian model, the dispersion value is equal to the variance of the residuals, which just so happens to also equal the variance of the response variable in an empty model. 
     - Var(Y)=ϕ 
 
 ```
 # Run a linear model using glm()
-glm_mod <- glm(y ~ 1, family = gaussian(link = "identity"))
-summary(glm_mod)
+glm_mod <- glm(y ~ 1, family = gaussian(link = "identity")); summary(glm_mod)
+
 ```
 
 | GLM Model Output |
 |------------------|
-| <img width="517" height="332" alt="Screenshot 2025-08-15 at 1 35 33 AM" src="https://github.com/user-attachments/assets/b1ccbfa8-5aaf-40cd-85fb-95ef73bba438" /> |
+| <img width="520" height="291" alt="Screenshot 2025-08-15 at 12 05 09 PM" src="https://github.com/user-attachments/assets/aec5862d-a0c3-4a66-97d5-f0f85b9637a1" /> |
+
+**Model Output Explanation:**
+- The GLM was used on the same outcome that we ran ML on previously.
+- The call is important because it tells us a gaussian error distribution was used with an identity link function, which is basically what LM does by default. 
+- The intercept produced by this model is identical to the one from ML, same with the p-value.
+- There is no 'Residual standard error', instead the model produces the dispersion parameter, which is the variance of the residuals. Meaning that if we take the square root of this value, it will equal the 'Residual standard error' from the ML output (8.85113^(1/2) = 2.975).
+- The 'Null Deviance' and the 'Residual Deviance' are identical because we are estimating the intercept only model. The value represents the sum of squares of the residuals.
+- There are 999 degrees of freedom because we have 1,000 observations and we estimated one parameter (the intercept). 
+- The AIC is an index of model fit, we can use this value later to see if adding predictors improves the model's predictive properties. 
 
 
 ## Part 3: Generalized Linear Models (GLM) for Gamma Distribution
 
-- In cases where the distribution of the outcome is not normally distributed, we can use different types of error distributions and link functions to better capture the distribution of our data. In cases where the outcome distribution is positive and skewed to the right, the error distribution would be best captured by the gamma distribution, with either an identity link, inverse link (default), or log link function (natural log). Any of these link functions are appropriate- they just change the scale of the estimated parameters, and the scales can all be converted back into their original units by using different transformations. 
-- In a Gaussian distribution, we discussed that the parameters of interest are the mean and the standard deviation. You need both to generate this plot. However, in a gamma distribution, we use the parameters shape (alpha = α) and scale (sigma = σ). 
+- In cases where the distribution of the outcome is not normally distributed, we can use different types of error distributions and link functions to better capture the distribution of our data. In cases where the outcome distribution is **positive and skewed to the right**, the error distribution would be best captured by the **gamma distribution**, with either an **identity link**, **inverse link** (default), or **log link** function (natural log). Any of these link functions are appropriate- they just change the scale of the estimated parameters, and the scales can all be converted back into their original units by using different transformations. 
+- In a Gaussian distribution, we discussed that the parameters of interest are the mean and the standard deviation. You need both to generate this plot. However, in a gamma distribution, we use the parameters **shape** (alpha = α) and **scale** (sigma = σ). 
 - The gamma distribution is a bit tricky to visualize because there are different ways for this type of distribution to look like. For example, when shape and scale are both equal to 1, the plot will look like an exponential distribution decreasing from left to right. However, as the value of shape increases, the distribution begins to look more like right skewed data, and eventually when shape gets very large, the data will look normally distributed. 
 - Therefore, the main take away from this is that a gamma distribution may or may not be symmetric and may or may not have a hump. Also, it is very tricky to infer what a gamma distribution will look like from shape and scale values. 
 - Additionally, it seems possible for a gamma distribution to also model a normal distribution, but there is no point in doing this.   
@@ -73,7 +88,7 @@ summary(glm_mod)
 - We can also take this information and solve for shape (α) and scale (σ) in terms of means and variance.
     - α=(mean^2)/variance
     - σ=variance/mean
-- Knowing this can allow us to define gamma distributions using means and variances (or standard deviations) by converting these values into shape and scale that will produce the gamma distribution we want. For example, we can define the mean as (m) and the variance as (v) and then use that to calculate shape (m^2/v) and scale (mv). 
+- Knowing this can allow us to define gamma distributions using means and variances (or standard deviations) by converting these values into shape and scale that will produce the gamma distribution we want. For example, we can define the mean as (m) and the variance as (v) and then use that to calculate shape (m^2/v) and scale (mv). However, in practice this is more of like a fun skill to know rather than something that is essential to know to understand your models. 
 - Now let’s use the `rgamma()` to generate a right skewed vector. We can specify the skewness by setting both the shape and scale parameter to 1. We can then run a gamma regression on this outcome using an “identity” link function and it will estimate the intercept in the original units and produce a dispersion parameter (ϕ). This dispersion parameter does not represent the variance of the response variable (technically it’s the variance of the residuals from model but in an empty model both variances are identical) like it did in the Gaussian GLM, this is because when using gamma, the dispersion parameter is related to the variance of the outcome, but not equal to it.
     - Var(Y)=ϕ*μ^2
 - Additionally, we can calculate shape from dispersion by using the formula:
@@ -94,8 +109,20 @@ curve(dgamma(x, shape = 100, scale = 1), from = 0, to = 200)
 y <- rgamma(n = 1000, shape = 1, scale = 1)
 
 # Run a generalized linear model using glm()
-glm_mod2 <- glm(y ~ 1, family = Gamma(link = "identity"))
-summary(glm_mod2) 
+glm_mod2 <- glm(y ~ 1, family = Gamma(link = "identity")); summary(glm_mod2) 
+
+# Calculate shape and scale from the model (fun trick)
+shape = 1/summary(glm_mod2)$dispersion
+scale = coef(glm_mod2)[[1]]/shape
+
+# Fitting a gamma on the histogram using calculated shape and scale
+data.frame(y=y) %>%
+  ggplot(aes(x = y)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 30) +
+  stat_function(fun = dgamma, args = list(shape = shape, scale = scale),
+                color = "red", linewidth = 1) +
+  labs(title = "Creating Gamma Distribution Using Calculated Shape and Scale") +
+  theme_classic() 
 ```
 
 | Gamma Distribution Ex: 1 | Gamma Distribution Ex: 2 | Gamma Distribution Ex: 3 |
@@ -103,9 +130,16 @@ summary(glm_mod2)
 | <img width="527" height="411" alt="Screenshot 2025-08-15 at 2 26 17 AM" src="https://github.com/user-attachments/assets/49ebf4b8-5992-495d-a999-c916755bce5e" /> | <img width="527" height="422" alt="Screenshot 2025-08-15 at 2 26 35 AM" src="https://github.com/user-attachments/assets/e6972fbd-83c3-4c4d-a519-b9767aa767ff" /> |<img width="551" height="435" alt="Screenshot 2025-08-15 at 2 26 49 AM" src="https://github.com/user-attachments/assets/b4ff0b5b-311f-4036-bd9a-f8061a674f03" /> |
 
 
-| Gamme Model Output |
-|--------------------|
-| <img width="522" height="328" alt="Screenshot 2025-08-15 at 2 28 27 AM" src="https://github.com/user-attachments/assets/f805926c-4b2f-46b7-9373-4bb82abda2e4" /> |
+| Overlaying Calculated Gamma Distribution Over Outcome | Gamma Model Output |
+|-------------------------------------------------------|--------------------|
+| <img width="631" height="542" alt="Screenshot 2025-08-15 at 12 35 46 PM" src="https://github.com/user-attachments/assets/93e179bd-71f6-4940-ab10-c84582eae140" /> | <img width="522" height="328" alt="Screenshot 2025-08-15 at 2 28 27 AM" src="https://github.com/user-attachments/assets/f805926c-4b2f-46b7-9373-4bb82abda2e4" /> |
+
+
+**Model Output Explanation:**
+- The call tells us we ran a GLM with a gamma error distribution and an identity link function.
+- The intercept gets estimated and we see that it is the same as the sample mean. It also comes with a significance test but it is not important.
+- The dispersion parameter is 1.057288, but it does **not** equal the variance of the residuals as we learned from the gaussian model. 
+
 
 ## Part 4: Running a Gamma Model on Income Data (Simple Gamma Regression)
 
