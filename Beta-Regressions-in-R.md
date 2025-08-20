@@ -13,7 +13,7 @@ The following sections will be summarizing information that was directly mention
 - Using a linear model for this can be problematic, it is better to use beta regression.
 - Beta regression works well with modeling rates, proportions and percentages because it is a continuous distribution that takes numbers between 0 and 1 (it cannot take numbers that are 0 or 1). 
 - The beta distributions takes two parameters, called **shape 1** and **shape 2**. These parameters control the location, spread and skew of the data. These distributions an all look quite different from each other- we can create skewed and normally distributed data just by changing the parameters. Also applies to creating u and inverse u shapes. 
-- What shape parameters are chosen for the model? Well essentially the shape parameters are trying to accurate capture the mean as best as possible. So if we have a dataset where there are 10 possible correct answers and on average students get 6 out of those 10 answers correct, then the shape parameters will be the average correct response value (shape 1  = 6) and the average incorrect response value (shape 2 = 4). 
+- What shape parameters are chosen for the model? Well essentially the shape parameters are trying to capture the mean as best as possible. So if we have a dataset where there are 10 possible correct answers and on average students get 6 out of those 10 answers correct, then the shape parameters will be the average correct response value (shape 1  = 6) and the average incorrect response value (shape 2 = 4). 
     - If mean response is 6 correct trials out of 10 total trials
     - Shape 1 (a) = 6 (success)
     - Shape 2 (b) = 4 (failure)
@@ -52,6 +52,38 @@ The following sections will be summarizing information that was directly mention
 - Now we can do the **simple slopes analysis** using the `avg_slopes()` function from the 'marginaleffects' package. You will need to specify what is the slope variable and what the factor variable is. Then the output will provide a slope for each level of the factor along with a significant test to see if it is statistically different from 0 or not. 
 - We can then use the `ggmeans()` function from the 'ggeffects' package to plot the slopes and standard errors for the levels of the factor- basically we can see our simple slopes accurately and non-linearly. 
 - Lastly, we can use model comparison again with the test_likelihoodratio() function to see how specifying the $`\phi`$ portion of the model can lead to a better fit. 
+
+### Varying Beta Distributions
+```
+# Well Average Performance data
+ggplot() +
+  geom_function(fun = dbeta, args = list(shape1 = 7, shape2 = 3),
+                aes(color = "Beta(shape1 = 7, shape2 = 3)")) +
+  scale_color_viridis_d(option = "plasma", name = "") +
+  theme_classic() + 
+  theme(legend.position = "bottom") 
+
+# Poor Average Performance data
+ggplot() +
+  geom_function(fun = dbeta, args = list(shape1 = 3, shape2 = 7),
+                aes(color = "Beta(shape1 = 3, shape2 = 7)")) +
+  scale_color_viridis_d(option = "plasma", name = "") +
+  theme_classic() + 
+  theme(legend.position = "bottom") 
+
+# Extremely well average performance data
+ggplot() +
+  geom_function(fun = dbeta, args = list(shape1 = 10, shape2 = 1),
+                aes(color = "Beta(shape1 = 10, shape2 = 1)")) +
+  scale_color_viridis_d(option = "plasma", name = "") +
+  theme_classic() + 
+  theme(legend.position = "bottom") 
+```
+
+| Good Average Accuracy | Bad Average Accuracy | Extremely Good Average Accuracy |
+|-----------------------|----------------------|---------------------------------|
+| <img width="408" height="433" alt="Screenshot 2025-08-20 at 4 31 01 PM" src="https://github.com/user-attachments/assets/0af63dd9-ae37-46a0-ba77-28f8e619dd93" />  | <img width="408" height="433" alt="Screenshot 2025-08-20 at 4 31 15 PM" src="https://github.com/user-attachments/assets/9f933c1f-2cf6-43e7-ad46-f6b9dbf2842e" /> |  <img width="408" height="433" alt="Screenshot 2025-08-20 at 4 31 29 PM" src="https://github.com/user-attachments/assets/924cf0b3-18b5-4079-90a8-73d500752425" />  |
+
 
 ### Getting to Know our ReadingSkills Dataset
 
@@ -105,7 +137,7 @@ check_model(mod1_lm)
 
 | Linear Model Comparison | Model Summary |Best Fitting Model Diagnostics Using `check_model()`|
 |-------------------------|-------------|-------|
-| <img width="531" height="211" alt="Screenshot 2025-08-20 at 2 43 08 PM" src="https://github.com/user-attachments/assets/90ee395a-f04a-46bf-a50e-aa230b098666" /> |  <img width="548" height="373" alt="Screenshot 2025-08-20 at 2 46 06 PM" src="https://github.com/user-attachments/assets/ae274ee0-647d-4bd0-9ee1-d721a00a22b3" /> | <img width="500" height="628" alt="Screenshot 2025-08-20 at 2 43 57 PM" src="https://github.com/user-attachments/assets/333a3d03-696d-4f35-bdec-4775b3688eb3" /> |
+| <img width="531" height="211" alt="Screenshot 2025-08-20 at 2 43 08 PM" src="https://github.com/user-attachments/assets/90ee395a-f04a-46bf-a50e-aa230b098666" /> | <img width="605" height="376" alt="Screenshot 2025-08-20 at 4 37 31 PM" src="https://github.com/user-attachments/assets/9e7c534c-d7dd-4bd7-8c37-aac7151e0ea6" /> | <img width="500" height="628" alt="Screenshot 2025-08-20 at 2 43 57 PM" src="https://github.com/user-attachments/assets/333a3d03-696d-4f35-bdec-4775b3688eb3" /> |
 
 - We run three models
     - **Model 1**: Accuracy ~ Dyslexia
