@@ -30,6 +30,9 @@ Below are descriptions of different statistical approaches and the code for them
 ## Gamma Regression
 - Information related to running a Gamma Regression in R: [Gamma Regression in R](https://github.com/Private-Projects237/Statistics/wiki/Gamma-Regression-in-R)
 
+## Beta Regression
+- Information related to running Beta Regressions in R: [Beta Regressions in R](https://github.com/Private-Projects237/Statistics/wiki/Beta-Regressions-in-R)
+
 ## ANOVA
 #### Underlying Math
 - This will produce a step by step guide on what the math behind a one-way ANOVA is: [Math Underlying a one-way ANOVA](https://github.com/Private-Projects237/Statistics/wiki/Math-Underlying-a-one%E2%80%90way-ANOVA)
