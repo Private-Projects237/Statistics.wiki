@@ -389,6 +389,7 @@ sapply(c("logit", "probit", "cloglog", "cauchit", "loglog"),
 - One cool takeaway here is that we can use the `sapply()` function to generate several beta models with different log-link functions and see how that relates to model fit.
 
 # Part 3: Modeling the interpretation of quantifiers using beta regression
-
+- Beta regression are suitable when the response variable has values between 0 and 1 (but excludes 0 and 1). This author is hinting that if you have binary data that it may be better to use logistic regression rather than creating proportions.
+- 
 
 
