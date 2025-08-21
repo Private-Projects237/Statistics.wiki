@@ -55,6 +55,9 @@ The following sections will be summarizing information that was directly mention
 
 ### Varying Beta Distributions
 ```
+# Load in packages
+library(ggplot2)
+
 # Well Average Performance data
 ggplot() +
   geom_function(fun = dbeta, args = list(shape1 = 7, shape2 = 3),
@@ -234,3 +237,33 @@ ggemmeans(mod3_bt, terms = c("iq", "dyslexia")) %>%
 | <img width="606" height="446" alt="Screenshot 2025-08-20 at 4 04 38 PM" src="https://github.com/user-attachments/assets/5e0eb88b-0eb9-42a9-98bd-b1a301c41b83" /> | <img width="606" height="446" alt="Screenshot 2025-08-20 at 4 13 06 PM" src="https://github.com/user-attachments/assets/d00fb270-0a3b-4ca5-859a-93773271c3f2" /> | 
 
 - Here we can see the interaction using the `ggemmeans()` function. Basically we see that iq does influence reading accuracy performance for non dyslexic children but it has no influence on dyslexic children. We can interpret this as dyslexic children having some type of reading problem that affects all children regardless of what their IQ is. 
+
+# Part 2: Beta Regression in R
+
+- If a dependent variable is in the **standard unit interval (0,1)**, then a common way to analyze it in the past was to transform the response by using the logit, this would allow the analyst to use a standard linear regression.
+- The biggest problem with this is that these types of data tend to produce heteroskedasticity, which violates the assumptions of OLS. Basically this means that they display more variation around the mean and less near the lower and upper limits. Also, it looks like the distribution of proportions are asymmetric, basically meaning that it is not common to have normally distributed proportions. 
+- However, this can all be modeled pretty accurate using beta distributions, especially since the parameters of these distributions can allow left and right skewed data and flat shape like in uniform density. 
+- Beta regressions use maximum likelihood and are similar to GLMS because they also include linear predictor, link function, and dispersion parameter, but technically it is separate from it. 
+- In R, we can generate these models using the `betareg()` function from the 'betareg' package. 
+- When specifying this model, we need to specify an equation for the mean and another for the prediction- therefore the model will produce two regression matrices, two linear predictors, two sets of coefficients, etc.
+- When the $`\phi`$ part is not specified in the model, then essentially there is like a '1' there, I guess like it would just use the intercept and do so in the response scale. However, if the model is specified manually to have a '1', then it will incorporate the intercept again but this time it will be in the log scale (yea very weird).
+- The argument 'link.phi' can be used to change the default log link of $`\phi`$ to something else such as "identity" or "sqrt".
+- For the mean ($`\mu`$) equation, any link function from the binomial family can be used: "logit", "probit", "cloglog", "cauchit", "log", and "loglog"
+- When a model is specified, we can use the `summary()` function to obtain results, but we can also use another functions to get result for the main effects such as `coeftest()` and `waldtest()` from the 'lmtest' package and `linear.hypothesis()` from the 'car' package. If we are interested in likelihood ratio tests for **nested models** we can use the `lrtest()` from the 'lmtest' package. 
+- For this section we will be exploring beta regressions using the 'GasolineYield' and the 'FoodExpenditure' datasets.
+- If we were to model food/income (rate outcome) using linear models, then we would have issues because our model diagnostics will have heteroskedasticity and skewness, both of which violate the assumptions. However, these problems can be corrected for (partially or fully) by using a beta regression with a log link function (default). 
+- However, there are cases where just using a beta regression is not enough to fully remove heteroskedasticity- in these cases we can incorporate predictors for the precision parameter $`\phi`$. If the predictor is significant then this means that it overall improved the model (not sure how or why this works). To be more sure that adding a predictor to $`\phi`$ improve model fit, we can compare that model to one without it using the `lrtest()` function, which runs a likelihood ratio test. The output of $`\phi`$ just from the summary test I think relates to Wald test. 
+- To determine what predictors to consider for $`\phi`$, one approach is to look at the plots of the data. For example, in the 'FoodExpenditure' dataset, honestly idk how to explain this, but it seems like we should be able to tell that heteroskedasticity is being caused by the factor persons.  
+- Another important component to consider is how to model the **link-function**. This can have a drastic change on the effects of your predictors and whether the $`\phi`$ part needs to be specified at all. For example, in the 'GasolineYield' dataset, we can generate three models.
+    - **Model 1**: mean ~ batch + temp (log link)
+    - **Model 2**: mean ~ batch + temp (log link) | temp
+    - **Model 3**: mean ~ batch + temp (loglog link)
+- When comparing these models using `AIC()` or `BIC()`, we see that specifying  'temp' in $`\phi`$ produced a better model than not specifying it. However, when we compare these two models with the **loglog link function**, we see that it performed the best overall and it has no need to specify the $`\phi`$ portion (model comparison using LRT with and without $`\phi`$ specification led to same level of fit).  
+- Was the correct link function specified for the model? One approach to generate another model where we include a predictor that is essentially the fitted values of the model in the scale of the link function squared (**not response**). Therefore this model will have one additional degrees of freedom estimated than the previous one. We compare both models using `lrtest()` and if there is no significant difference between the two, then the original model with the specified link function is correct. However, if there is a significant difference between models then that means the link function has been **misspecified**.  
+- Another approach to see if one model can do a better job of explaining the data than another is to extract the raw residuals and plot them as a scatterplot. However it is a bit tricky, the raw residuals can be obtained using the `residuals()` function and the 'type' argument needs to be set to "response" to obtain the difference in the response scale units (probability). Then, we need to obtain the absolute value for these residuals and create the scatterplot from both models. Basically, the best model is the one that has residuals closest to a slope of 1. Another way to think about it is to basically graph the absolute values of the raw residuals from both models and the one with the smallest residuals overall is better.
+- Another approach which is basically similar (or maybe even the same) as above is to plot the predicted values agains the observed values for each model and visually inspect what regression line appears to better explain the data. 
+- This is like a life-hack, I guess. So in the model that we specified a loglog link function, we did not specify anything about $`\phi`$. Therefore, the default phi link function when **it is not specified at all** is in "identity" (or else in the response units). Turns out there are cases where us changing this to "log", which we can do by either writing in `link.phi = "log"` or simply `| 1` in the model will **not change our estimates** but can help with converging issues and/or speed up how long it takes for the model to converge (less iterations).
+- We can also kinda cheese which link function might be the best one for the linear predictors of the mean ($`\mu`$). We can basically use the `sapply()` function to specify the same models with different link functions, and then use `logLink()` to get a metric of how good the model is then visually compare them to each other. So this can be a useful approach for a more exploratory approach- however we should also be mindful to also include the squares of the fitted values to check for misspecification.
+- 
+
+
