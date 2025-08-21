@@ -2,7 +2,7 @@
 Here we will be using information from three guides to run Beta regressions. The guides are the following:
 1. [PSY504-S24-Beta Regression](https://www.youtube.com/watch?v=fCtHNMiTuV4)
 2. [Beta Regression in R](https://topmodels.r-forge.r-project.org/betareg/vignettes/betareg.html)
-3. [Beta Regression for Percent and Proportion Data](https://rcompanion.org/handbook/J_02.html).
+3. [Modeling the interpretation of quantifiers using beta regression](https://lsoenning.github.io/posts/2024-01-11_beta_regression_quantifiers/).
 
 The following sections will be summarizing information that was directly mentioned by each guide- we will be remaining very close to the original source material rather than using our interpretations/approaches.
 
@@ -264,6 +264,131 @@ ggemmeans(mod3_bt, terms = c("iq", "dyslexia")) %>%
 - Another approach which is basically similar (or maybe even the same) as above is to plot the predicted values agains the observed values for each model and visually inspect what regression line appears to better explain the data. 
 - This is like a life-hack, I guess. So in the model that we specified a loglog link function, we did not specify anything about $`\phi`$. Therefore, the default phi link function when **it is not specified at all** is in "identity" (or else in the response units). Turns out there are cases where us changing this to "log", which we can do by either writing in `link.phi = "log"` or simply `| 1` in the model will **not change our estimates** but can help with converging issues and/or speed up how long it takes for the model to converge (less iterations).
 - We can also kinda cheese which link function might be the best one for the linear predictors of the mean ($`\mu`$). We can basically use the `sapply()` function to specify the same models with different link functions, and then use `logLink()` to get a metric of how good the model is then visually compare them to each other. So this can be a useful approach for a more exploratory approach- however we should also be mindful to also include the squares of the fitted values to check for misspecification.
-- 
+- We then go over the same 'ReadingSkills' dataset that was covered in part 1.   Here two models are created, one where the outcome is log transformed and then a linear model is run and another where a beta regression is used modeling both $`\mu`$ and $`\phi`$. We notice that in the first model only 'dyslexia' is significant while in the second all predictors including the interaction are significant. Basically we see visually that the beta regression does a much better job at capturing the relationship between iq and accuracy for children without dyslexia than the linear model can. 
+- A little shortcut if we want to see the estimates for $`\mu`$ and $`\phi`$ as one table and ignoring everything else we can use the `coeftest()` function. 
+- For the following code section we will deviate slightly from the guide by having one section being only for 'GasolineYield' dataset and the other for the 'FoodExpenditure' dataset.
+
+### GasolineYield dataset
+```
+# Load in the packages
+library(betareg)
+library(lmtest)
+
+# Load in the GasolineYield dataset
+data("GasolineYield", package = "betareg")
+
+# Run some beta regression models
+gy_logit <- betareg(yield ~ batch + temp, data = GasolineYield)
+gy_logit2 <- betareg(yield ~ batch + temp | temp, data = GasolineYield)
+
+# Do a model comparison
+lrtest(gy_logit, gy_logit2)
+
+# Introduce a beta model with a loglog link function
+gy_loglog <- betareg(yield ~ batch + temp, data = GasolineYield,
+                     link = "loglog")
+
+# Compare all three models
+AIC(gy_logit, gy_logit2, gy_loglog)
+BIC(gy_logit, gy_logit2, gy_loglog)
+logLik(gy_logit); logLik(gy_logit2); logLik(gy_loglog)
+
+# Check for mispecification of the link function
+lrtest(gy_logit, . ~ . + I(predict(gy_logit, type = "link")^2))
+lrtest(gy_loglog, . ~ . + I(predict(gy_loglog, type = "link")^2))
+
+# Visually check whether loglog produces smaller residuals compare to logit
+plot(
+  abs(residuals(gy_loglog, type = "response")),
+  abs(residuals(gy_logit, type = "response"))
+)
+abline(a = 0, b = 1, col = "black", lty = 2)
+
+# Modifying the phi link function for less iterations
+gy_loglog2 <- update(gy_loglog, link.phi = "log")
+summary(gy_loglog)$iterations
+summary(gy_loglog2)$iterations
+logLik(gy_loglog); logLik(gy_loglog2)
+```
+
+| `coeftest()` of beta model 1 | `coeftest()` of beta model 2 | LRT Model Comparison | 
+|----------|---------|---------|
+| <img width="522" height="348" alt="Screenshot 2025-08-20 at 9 28 35 PM" src="https://github.com/user-attachments/assets/3b1c3d1f-f838-4721-96a1-5600e17056e4" />  | <img width="522" height="348" alt="Screenshot 2025-08-20 at 9 28 51 PM" src="https://github.com/user-attachments/assets/c4d24fd9-6b0e-4159-b7b6-58213ed07b96" /> | <img width="505" height="177" alt="Screenshot 2025-08-20 at 9 29 13 PM" src="https://github.com/user-attachments/assets/c35659f2-9dea-42e4-9225-05807c10f639" /> |
+
+- Above we have the summary outputs (technically the coeftest but it's the same thing) for a model where $`\phi`$ was not specified and for one that it was. Two things to notice from this- the first is that the non $`\phi`$ specified model will still estimate an intercept by default and this estimate will be in the response scale (link = identity). For the second model, the specified estimates by default are in the log link- so this is important to remember and we can clearly see this by how different the estimates are between models.
+- The second important thing is that the temp estimate for $`\phi`$ is significant, which hints that this is a better model and this gets concerned with the likelihood ratio test.
+- Based on this, we are aware that there is **more precision** with each increase in temperature, meaning that there is more heterogeneity for the response variable when the temperature is lower. 
+
+| `coeftest()` of loglog beta model | Model Comparison |
+|-----------------------------------|------------------|
+| <img width="517" height="334" alt="Screenshot 2025-08-20 at 10 57 43 PM" src="https://github.com/user-attachments/assets/8e01149d-548a-4782-9082-5336abf055c7" /> | <img width="465" height="273" alt="Screenshot 2025-08-20 at 10 58 07 PM" src="https://github.com/user-attachments/assets/3ee5850c-74de-49b3-99d2-98f430168660" /> |
+
+- Here we introduce a model that did not have $`\phi`$ specified but instead the link function was specified to **loglog**. Since the estimate for $`\phi`$ is in the response scale, it is comparable to the estimate from first beta model above. We see that this new model has a much higher $`\phi`$ value, showing that there is overall more precision.
+- When we do model comparison across the three models, we see that the best fitting model is the loglog one based on having a lower AIC, BIC and a higher log likelihood value. Also notice that it has 12 degrees of freedom, so it is also parsimonious. 
+- The takeaway from this is that estimating predictors for $`\phi`$ and specifying the link function all directly effect how well your model fits your data, and in some cases specifying the link function alone is good enough and produces a simpler model.
+
+| Investigating Link Function Misspecification |
+|----------------------------------------------|
+| <img width="571" height="346" alt="Screenshot 2025-08-20 at 11 03 54 PM" src="https://github.com/user-attachments/assets/d28b5eba-df59-4771-9264-d0d6c7e458dc" /> |
+
+- When deciding which link function to use, it is important to test whether or not that it is appropriate. One test that was recommended was to obtain the fitted values of the model in the scale of the link function use (this is done by setting type = "link") and squaring them. Afterwards, we introduce these fitted values into the model, which will function as a predictor. If the inclusion of this estimate produces a better fitting model when using likelihood ratio test, then the chosen link function is inappropriate. However, if the newly specified model performs just as well as the reduced model then the link function is okay.
+
+| Scatter Plot of Model Residuals |
+|---------------------------------|
+| <img width="597" height="462" alt="Screenshot 2025-08-21 at 2 30 21 AM" src="https://github.com/user-attachments/assets/fc62b4a9-eba2-4cd5-995d-313d81eb8cf6" /> |
+
+- In the sections above, we did a pretty good job establishing that 'gy_loglog' is the best model for this dataset. We showed that by doing model comparison and reporting on the model fit indices which are overall better compared to the other two and that when compared to a model with its fitted values squared as a predictor, that it performed just as well.
+- However, we can always learn new ways to further support that 'gy_loglog' is better, and this approach involves to extract the response residuals from the model and take the absolute power. We then do the same thing to another model we want to compare it to. Lastly, we generate a scatter plot with both residuals and introduce a 1 slope line. The model that produces residuals closest to the line is the better fitting model.
+
+| Changing $`\beta`$ link function |
+|----------------------------------|
+| <img width="500" height="248" alt="Screenshot 2025-08-21 at 2 37 50 AM" src="https://github.com/user-attachments/assets/9a3b6758-c132-447f-a722-d1cd67581890" /> |
+
+- This next section is to show that we can specify the link function that corresponds to $`\phi`$. In this example, we are changing the link function, which by default when no predictors are specified is "identity" to "log", which is the default when a single predictor is directly specified. Doing this does not in anyway improve the fit of the model as seen by looking at the log likelihood values.
+- However, in this case where changing it was valuable is that it was able to make the model converge in less iterations than the former- it was reduced to w1 from 51. This shows that this can in some cases help by speeding up the model or making it easier to converge. 
+
+### FoodExpenditure dataset
+```
+# Load in packages
+library(betareg)
+library(lmtest)
+
+# Load in the FoodExpenditure dataset
+data("FoodExpenditure", package = "betareg")
+
+# Fit a linear model (rate outcome)
+fe_lm <- lm(I(food/income) ~ income + persons, data = FoodExpenditure)
+
+# Identify heteroskedasticity
+bptest(fe_lm) 
+
+# Fit beta models
+fe_beta <- betareg(I(food/income) ~ income + persons,
+                   data = FoodExpenditure)
+fe_beta2 <- betareg(I(food/income) ~ income + persons | persons,
+                    data = FoodExpenditure)
+
+# Model comparison
+lrtest(fe_beta, fe_beta2)
+
+# Identify model fit by varying log link functions
+sapply(c("logit", "probit", "cloglog", "cauchit", "loglog"),
+       function(x) rbind(
+         logLik(update(fe_beta, link = x)),
+         AIC(update(fe_beta, link = x)),
+         BIC(update(fe_beta, link = x))
+         ))
+
+```
+
+| Model Fit by Varying Log Link Functions |
+|-----------------------------------------|
+| <img width="453" height="87" alt="Screenshot 2025-08-21 at 12 28 22 PM" src="https://github.com/user-attachments/assets/ae3e39b0-bac5-480b-af76-9bdd2e19801a" /> |
+
+- Most of this section is redundant to the previous one.
+- One cool takeaway here is that we can use the `sapply()` function to generate several beta models with different log-link functions and see how that relates to model fit.
+
+# Part 3: Modeling the interpretation of quantifiers using beta regression
+
 
 
