@@ -778,14 +778,76 @@ summary(m4)
 - Both models were specified the same, the only difference is how estimates are being calculate, one using bayesian statistics and the other is using frequentist approach. When comparing the mean ($`\mu`$) estimates, we see that they are identical between the two models. The standard errors for these estimates do differ a little, with the bayesian model producing standard errors that are slightly larger. The estimate for $`\phi`$ is also a bit different, with there being higher precision in the frequentist model than the bayesian (this is not necessarily a good thing). We also see that the standard deviation of the random intercepts is calculate with it being 0.42 in the bayesian model and .389 in the frequentist, so there is some difference. Additionally the bayesian model provides information for the standard error and confidence intervals of the random intercepts and for $`\phi`$, which the frequentist model does not show (however it probably possible to calculate this with additional functions).
 - The main takeaway is that both models are not identical but very similar to each other. However, the bayesian model seems to be the one that is covered in most guides, indicating that it is probably the better approach.
 
+### Extracting The Fitted Values of Fixed and Random Effects Separately
+```
+# Extract fixed effects fitted values (link scale)
+fixed_link <- predict(m4, type = "link", re.form = NA)
+random_link <- rep(ranef(m4)$cond$subject$`(Intercept)`, each = 4)
+full_fitted_link_sum <- fixed_link + random_link
+fitted_link <- predict(m4, type = "link")
+
+# Combine into a dataset
+fitted_values_df  <- data.frame(
+  fixed_link = fixed_link,
+  random_link = random_link,
+  fitted_sum_link = full_fitted_link_sum,
+  fitted_link = fitted_link
+)
+
+# Print out the table
+cbind(
+  subject = d$subject,
+  round(fitted_values_df,2)
+) %>% head(10)
+
+# Print out the table as response
+cbind(
+  subject = d$subject,
+  data.frame(round(sapply(fitted_values_df, function(x) plogis(x)),2))
+) %>% head(10)
+
+```
+
+| Fixed and Random Effects Link Scale | Fixed and Random Effects Response Scale |
+|-------------------------------------|-----------------------------------------|
+| <img width="503" height="214" alt="Screenshot 2025-08-22 at 4 50 56 PM" src="https://github.com/user-attachments/assets/555f13ee-b56a-47e3-a2e0-b992e2f20cfc" /> | <img width="503" height="214" alt="Screenshot 2025-08-22 at 4 51 15 PM" src="https://github.com/user-attachments/assets/e992219d-76a3-46c7-b019-f1f1c36e4920" /> |
+
+- The purpose of this section is to demonstrate that the fitted values from the model includes information from both the fixed effects and the random effects, their sum! We can use the `predict()` function to obtain the fitted values of the fixed effects portion and to get the full fitted values (has both fixed and random effects). We will do this on the same scale as the link function, which is the logit. We can then use the `ranef()` function that will extract the random intercepts, which will also be in the logit scale. To confirm that we are extracting the information correctly and that the full fitted values are the sum of the two, above we show a table of calculated fitted values vs directly extracted fitted values and they are the same!
+- Additionally, since this information is in the logit scale, we can use the `plogis()` function to transform them back into probabilities, making them more interpretable. Just by looking at the random effects between subject 1 and 2, that on average subject 1 tended to score lower than subject 2, by more than half! 
+- Another thing that is interesting is that fitted values are no longer constant as they were when we ran a regular beta regression, this is because we are now including the predictive power of the random intercepts, and since this varies among subjects, we see that now there is more variability in terms of possible fitted values (hope this makes sense).
+
+### Visualizing the random intercepts
+```
+d %>%
+  mutate(random_intercepts = random_intercepts_link,
+         subject_rank = as.numeric(gsub("subj_","",subject))) %>%
+  ggplot(aes(x = subject_rank, y = logit(proportion))) +
+  geom_point(color = "black", size = 2) +  # Original data points
+  geom_line(aes(group = subject_rank), color = "black") +  # Original lines
+  geom_point(aes(y = random_intercepts), color = "lightblue", size = 3) +  # Random intercepts as blue dots
+  geom_segment(aes(x = subject_rank - 1, xend = subject_rank + 1, 
+                   y = random_intercepts, yend = random_intercepts), 
+               color = "lightblue", linewidth = 1) +  # Horizontal lines for intercepts
+  geom_hline(aes(yintercept = 0), linetype = "dashed", color = "red") +
+  labs(title = "Visualizing random intercepts",
+       x = "Subject ID") +
+  theme_clean()
+```
+
+| Plot of the Random Intercepts |
+|-------------------------------|
+| <img width="912" height="518" alt="Screenshot 2025-08-22 at 5 01 51 PM" src="https://github.com/user-attachments/assets/63c4925b-1b3f-435b-baa2-64bf18da7e60" /> |
+
+- This is to further build on the information from the previous section. Here we show the responses for each subject in the logit scale, we did this by just plotting our probabilities and then transforming them with the `logit()` function. In this graph, we can see that modeling this information with a univariate model would not be ideal since there is evidence for correlated responses within subjects (it is more evident in the subject vs residual graph). However, by specifying for random intercepts, essentially each subject now has a new reference, which is sorta like a mean of their responses (marked in light blue). This essentially controls for subject's tendency to respond similarly to each other, which then makes the calculation of the fixed effects more accurate!
+
+
 ### Diagnostics for the Mixed Model
 
 | Mixed Model Diagnostic Plots  |
 |-------------------------------|
-| <img width="1029" height="592" alt="Screenshot 2025-08-22 at 2 04 06 PM" src="https://github.com/user-attachments/assets/1308741a-00e6-4422-ac00-550badaa0426" /> |
+| <img width="1042" height="620" alt="Screenshot 2025-08-22 at 5 30 07 PM" src="https://github.com/user-attachments/assets/e3b38b4b-cef0-4a83-9d52-e14fd70de213" />|
 
-
-
-
-
+- **Plot a**: This is a plot to check for **heteroskedasticity**, which is to see if the spread of the residuals looks different across the levels of the fitted values.  From this graph we see that across the levels of fitted values, which are now much more varied than the fitted values from the unvariate models (this is because it includes the influence of the random intercepts), that the spread of the residuals looks to be similar- thus there is no evidence for heteroskedasticity.
+- **Plot b**: Here we see that the errors look normally distributed, so this is good!
+- **Plot c**: We also see that the inclusion of random intercepts controlled for the correlation of the errors within subjects as the errors are all now both above and below the value 0. 
 
