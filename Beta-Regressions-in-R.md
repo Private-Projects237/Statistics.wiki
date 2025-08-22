@@ -7,6 +7,10 @@ Here we will be using information from three guides to run Beta regressions. The
 The following sections will be summarizing information that was directly mentioned by each guide- we will be remaining very close to the original source material rather than using our interpretations/approaches.
 
 
+This should also be review one day- it is very good and I think a lot of other sources just copied from this one:
+
+- [A guide to modeling proportions with Bayesian beta and zerp=inflated beta regression models](https://www.andrewheiss.com/blog/2021/11/08/beta-regression-guide/)
+
 # Part 1: PSY504-S24-Beta Regression
 - This will only cover the first ~20 minutes, since after that the topic changes to complex beta regression (other types of beta models; ex: ZOIB  and Ordered Data) that are appropriate for datasets that have the values 0 and 1. 
 - The **beta distribution** is good for modeling rates, proportions, and percentages. In psychology this corresponds well with modeling **accuracy**.
@@ -390,6 +394,50 @@ sapply(c("logit", "probit", "cloglog", "cauchit", "loglog"),
 
 # Part 3: Modeling the interpretation of quantifiers using beta regression
 - Beta regression are suitable when the response variable has values between 0 and 1 (but excludes 0 and 1). This author is hinting that if you have binary data that it may be better to use logistic regression rather than creating proportions.
-- 
+- For this section we will be using a dataset where 20 subjects report a proportion that corresponds with their perception of the words: few, some, many, most. Thus this is a nested dataset with one factor of interest and one outcome. 
+- When working with nested data like this, it is typically good to convert it into long format, which makes it easier to plot and to run models.
+- The first thing to plot should be the distribution of proportions for each level of the factor 'quantifier'. Using `ggplot()` with the `facet_wrap()` function works really well with this.
+- Additionally with nested data, it is also advised to plot the response proportion for each level of 'quantifier' while adding lines across points that belong to the same subject. This will instantly inform us if subjects tend to perform similarly to themselves. To do this we can use the 'group' with the `aes()` function in `ggplot()` and set it equal to the subject factor. Then we can use the `geom_line()` function which will add lines for responses that are grouped together. 
+- The goal of this guide is to use **beta regressions** to answer the following three questions:
+    - i. Averaging over the speakers in our sample, what is the typical proportional interpretation of each quantifier?
+    - ii. Seeing that we are dealing with a rather small sample of speakers, what is the statistical uncertainty surrounding these typical values?
+    - iii. How much do speakers vary in their interpretation of the individual expressions, i.e. how dispersed are their perceptions around the typical interpretation?
+- Beta regressions can answer these questions by (i) producing estimates for each level of the quantifier that can be converted into expected probabilities (ii) producing confidence intervals for these estimates and (iii) providing information that can be used to create **convergence intervals**, which is the range of probabilities that make up 50 or 80% of respondents. 
+- The beta distribution is a **probability distribution** and it is between the values 0 and 1 (not including them). There are two shape parameters used to create these distributions named shape1 (a) and shape2 (b). 
+    - Mean of the distribution: $`a/(a+b)`$
+    - Spread of the distribution: $`a+b`$
+- Therefore, we can have two distributions with the same mean (the proportion made from a and  a + b) but with different spreads, with larger values producing a "tighter" or more peaked distribution. 
+- As mentioned before in the previous guides, we can note the beta distribution in terms of **mean** ($`\mu`$) and **precision** ($`\phi`$). Here are the four equations that you should be familiar with:
+     - $`\mu = a/(a+b)`$
+     - $`\phi = a+b`$
+     - $`a = \mu\phi`$
+     - $`b = (1-\mu)\phi`$
+- Since we get $`\mu`$ and $`\phi`$ from the output of our beta regression, we can use this information with the formulas above to generate shape 1 (a) and shape  2 (b). This can be useful when either 1) creating the estimated beta distribution of the model to capture the response data and 2) to obtain convergence intervals, which basically builds off part 1.
+- As of right now, we can basically create three types of beta models:
+    - **Model 1**: Precision is constant and there are no random intercepts
+    - **Model 2**: Precision is **not** constant and there are no random intercepts
+    - **Model 3**: Precision is constant and there are random intercepts
+- If your dataset does have nesting then random intercepts should be used, however for learning purposes we fit several regular beta regressions to identify problems with the **model diagnostics**. 
+- The way this dataset is analyzed is very different from the others since each model is run with the **intercept being suppressed**. Essentially what this does is produce the estimated predicted logits for all levels of a factor, which can then be turned into probabilities using the `plogis()` function. Additionally, we can use the `confint()` function on the model and obtain the estimates plus their **95% confidence intervals**, which we can also transform into probabilities. Since we are not really interested in the additional stats that come with this information (the significant testing is literally just seeing if the means are different than 0, which we don't care for), we can use the `print()` function instead of the `summary()` function to quickly look at our estimates. 
+- After the model is run, we need to look at several diagnostics to see if it is appropriate to interpret. For this dataset we looked at the following (the authors used Std. Weighted Residuals2):
+    - **Plot a (Heteroskedasticity)**: We can investigate this by plotting the fitted values agains the residuals of the model. In this example our predictor is a factor with four levels, therefore we get a spread of residuals for each level. To identify heteroskedasticity, we need to identify if there is more variance in one of the factor levels than another- in our case there appears to be a similar spread of residuals, which supports homoscedasticity.
+    - **Plot b (Normality)**: We want our residuals to look normally distributed and we can do by using QQ-plots. This is basically another way to plotting a histogram- they both give the same information. If the dots are on the black line then that means the residuals are normal, if not then that can be problematic.
+    - **Plot c (Influential Cases)**: Here we are looking for outliers, which are residuals that are pretty far away from everyone else. Mathematically this is telling us that the chance of getting that response is extremely unlikely and the model is doing a bad job at capturing it- additionally there is risk that these outliers could be changing the slope, biasing it. In these cases the easiest thing to do will be to remove it. Since our data is nested but we are not modeling it as such, we can remove the subjects that have bad data, including their good data all together.  
+    - **Plot d (Correlated Errors)**: As mentioned, when we have nested data we should always use a mixed model, however for learning purposes we decided not to and we can see the consequence in this plot. Essentially, here we have the residuals for each subject, and if there is no within subject correlation then we would expect the residuals for each person to be all over the place, basically including above and below zero. However, in our graph we see that participants 1, 4 and 11 all tended to report lower scores for all levels than everyone else, additionally we see that 14 and 19 tended to report higher scores than everyone else for all levels. Seeing this is problematic (however with a mixed model this graphs clears up!).
+- From the dataset we have, we notice that our biggest problems are that we have two influential cases according to cook's distance and the residuals are not independent but correlated with the factor Subject.
+- Since the two outliers are from subject 1, we can drop their data and rerun the model. The model diagnostics show that the outlier issue was resolved, however the correlated residuals still remain.
+- As mentioned before, the model produces information for the mean ($`\mu`$) and precision ($`\phi`$). We can take this information and use it to convert it into shape 1 and shape 2 parameters. This has two usages for us. The first is that we can use this information in combination with `ggplot()`, `geom_function()`, and `dbeta()` to visualize the beta distributions for each level of our predictor- it is pretty cool! 
+- For our first beta regression, $`\phi`$ is not specified to have any predictors with the exception of the default intercept- there this estimate for $`\phi`$ will be the same for every level of the factor.
+- In addition to plotting the beta distributions, we can also obtain the probabilities of these distributions that make up specified quantiles. We can use this information to calculate **coverage intervals** that tell us what probabilities x% of the population is expected to be between. Essentially it is measure of model estimated variance, which is completely different from like an estimate of an average (mean estimate) and its standard errors/95% confidence intervals. To get these probabilities we can use the `qbeta()` function and all we need to do is input the quantiles we want along with the shape parameters of the beta distribution. 
+- The remaining information for the rest of this guide is pretty redundant to things we have already covered. Where it gets more interesting is the beta mixed model but they used bayesian statistics, while we plan to learn and use the frequentist approach- thus a lot of those sections will be glossed over for now. 
+
+
+
+
+
+
+
+
+
 
 
