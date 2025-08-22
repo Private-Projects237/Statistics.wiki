@@ -431,10 +431,358 @@ sapply(c("logit", "probit", "cloglog", "cauchit", "loglog"),
 - In addition to plotting the beta distributions, we can also obtain the probabilities of these distributions that make up specified quantiles. We can use this information to calculate **coverage intervals** that tell us what probabilities x% of the population is expected to be between. Essentially it is measure of model estimated variance, which is completely different from like an estimate of an average (mean estimate) and its standard errors/95% confidence intervals. To get these probabilities we can use the `qbeta()` function and all we need to do is input the quantiles we want along with the shape parameters of the beta distribution. 
 - The remaining information for the rest of this guide is pretty redundant to things we have already covered. Where it gets more interesting is the beta mixed model but they used bayesian statistics, while we plan to learn and use the frequentist approach- thus a lot of those sections will be glossed over for now. 
 
+### Getting to know our data
+```
+# load in packages
+library(tidyverse)
+
+# Generate a dataset
+dat = read.table(header=TRUE, stringsAsFactors=TRUE, text="
+subject	few	some	many	most
+subj_01	5	15.0	30.0	50.0
+subj_02	20	35.0	70.0	80.0
+subj_03	10	27.5	65.0	85.0
+subj_04	8	20.0	51.0	80.0
+subj_05	12	30.0	50.0	75.0
+subj_06	15	35.0	60.0	90.0
+subj_07	25	40.0	67.5	92.5
+subj_08	10	30.0	60.0	80.0
+subj_09	15	33.0	67.0	85.0
+subj_10	10	33.0	67.0	90.0
+subj_11	10	25.0	50.0	75.0
+subj_12	10	40.0	70.0	90.0
+subj_13	7	20.0	60.0	85.0
+subj_14	15	40.0	69.0	90.0
+subj_15	15	30.0	75.0	85.0
+subj_16	6	14.0	75.0	91.0
+subj_17	5	12.5	65.0	80.0
+subj_18	10	25.0	70.0	90.0
+subj_19	15	40.0	75.0	90.0
+subj_20	10	20.0	80.0	90.0
+")
+
+# Converting data into long 
+d <- dat %>%
+  pivot_longer(cols = c(few:most),
+               names_to = "quantifier",
+               values_to = "percentage") %>%
+  mutate(proportion = percentage/100,
+         quantifier = factor(quantifier,
+                             levels = c("few", "some", "many", "most")))
+
+# View our data
+str(d)
+xtabs(~subject + quantifier, d)
+```
+
+| Data Descriptives |
+|-------------------|
+| <img width="512" height="560" alt="Screenshot 2025-08-22 at 11 55 56 AM" src="https://github.com/user-attachments/assets/35a425fe-9d5f-4353-82fb-010445ad111a" /> |
 
 
+### Generating Plots
+
+```
+# Load in packages
+library(ggplot2)
+library(patchwork)
+
+# Aesthetics (Leo version)
+theme_clean <- function() {
+  theme_minimal() +
+    theme(legend.position = "bottom",
+          panel.grid.minor = element_blank(),
+          plot.title = element_text(hjust = 0.5))
+}
 
 
+# (Figure 1 & 2)
+fig1 <- ggplot(d, aes(x = proportion)) +
+  geom_histogram() +
+  facet_wrap(quantifier ~ . , nrow = 4) +
+  labs(title = "Proportion Response Distribution by Quantifier") +
+  theme_clean()
+
+# (Figure 3)
+fig2 <- ggplot(d, aes(x = quantifier, y = proportion, group = subject)) +
+  geom_point() +
+  geom_line() +
+  labs(title = "Subject Proportion Response Across Quantifier") +
+  theme_clean()
+
+# (Figure 4)
+fig3 <- ggplot() +
+  geom_function(fun = dbeta, args = list(shape1 = 3, shape2 = 7),
+                aes(color = "Beta(shape1 = 3, shape2 = 7)"),
+                size = 1) +
+  geom_function(fun = dbeta, args = list(shape1 = 30, shape2 = 70),
+                aes(color = "Beta(shape1 = 30, shape2 = 70)"),
+                size = 1) +
+  labs(title = "Beta Distributions: Same Shape Proportion (Shape1/Shape2)\nbut Different Magnitude",
+       color = NULL) +
+  theme_clean()
+  
+# Print all the plots together
+(fig1 + fig2)/(fig3)
+```
+
+| Data Plots |
+|------------|
+| <img width="999" height="619" alt="Screenshot 2025-08-22 at 12 15 15 PM" src="https://github.com/user-attachments/assets/4d39edc3-82cb-49b0-aa95-56c285c3535e" /> |
+
+- Here we can visualize the distribution of proportions for the levels of 'quantifier'. These responses are coming from the same individuals so it is nested data.
+- On the right we can see lines that represent the same subject's response. We can see consistencies with responses, meaning that some subjects tend to score lower on all categories than everyone else and vice versa. Mathematically, we can say that responses within subjects appear to be correlated. 
+
+| Beta Distribution Properties |
+|------------------------------|
+| <img width="914" height="537" alt="Screenshot 2025-08-22 at 12 15 47 PM" src="https://github.com/user-attachments/assets/e01b854e-dfeb-4e65-abb6-d909d4b0c2c8" /> |
+
+- This graph is showing two beta distributions with the same mean (3/7 and 30/70) but two different distributions. What sets them apart is precision ($`\phi`$), where in one case there is less precision which results in a wider distribution (more variance) and in another there is more precision which results in a narrower and larger peak. 
+
+### Running a Beta Regression (Model 1)
+```
+# Load in packages
+library(betareg)
+
+# Run a frequentist approach beta regression
+m1 <- betareg(proportion ~ -1 + quantifier, data = d, link = "logit")
+
+# Print the model (since we suppressed the intercept we don't need sig testing)
+print(m1)
+```
+
+| Beta Printed Model 1|
+|---------------------|
+| <img width="593" height="205" alt="Screenshot 2025-08-22 at 12 26 11 PM" src="https://github.com/user-attachments/assets/f2eaf00d-b598-4f19-9e1c-dad0c6c98a6d" /> |
+
+- In the printed output (`print()`) we see the call of the model which shows that proportion (response variable) is being predicted by quantifier (factor with 4 levels) while suppressing the y-intercept (-1). This means that the produced estimates will all be the expected logits and there will be no effects reported- therefore the significance testing is not very meaningful to us. These estimates are logits because the default link function for estimating the mean (`\mu`) is the natural log ("log"). We also get information about the precision estimate ($`\phi`$). This value is in its identity scale, indicated by the phi link function and it's fixed, meaning that the same $`phi`$ estimate applies to all the factors in the $`\mu`$ output.
+
+### Diagnostic Plots
+```
+# Create a function that will generate 4 diagnostic plots
+diagnostic_beta_plots <- function(model, data) {
+
+  # Using inputs to generate m_diagnostics
+  m_diagnostics <- data
+  m_diagnostics$subj_index <- as.numeric(factor(data$subject))
+  m_diagnostics$fitted <- qlogis(fitted(model))
+  m_diagnostics$residual <- residuals(model, type = "sweighted2")
+  m_diagnostics$leverage <- hatvalues(model)
+  m_diagnostics$cooks_distance <- cooks.distance(model)
+  
+  # Create a plot looking at fitted vs residuals
+  plot1 <- m_diagnostics %>%
+    ggplot(aes(x = fitted, y = residual, color = quantifier)) +
+    geom_point(size = 2) +
+    labs(title = "(a) Constant variance",
+         x = "Fitted values (logit scale)",
+         y = "Std. weighted residuals 2",
+         color = NULL) +
+    theme_clean() 
+  
+  # Create a plot looking at the normality of the residuals
+  plot2 <- m_diagnostics %>%
+    arrange(residual) %>%
+    mutate(n = n(),  # Number of rows
+           p = (row_number() - 0.5) / n,
+           z_scores = qnorm(p)) %>%
+    ggplot(aes(x = z_scores, y = residual)) +
+    geom_point() +
+    geom_abline(intercept = 0, slope = 1, color = "black", linetype = "dashed") +
+    labs(title = "(b) Normality of residuals",
+         x = "Normal quantities",
+         y = "Std. Weighted residuals 2") +
+    theme_clean() 
+  
+  # Create a plot of influential cases using Cook's Distance
+  y_int <- 0
+  
+  plot3 <- m_diagnostics %>%
+    mutate(x = 1:nrow(.)) %>%
+    ggplot(aes(x = x, y = cooks_distance)) +
+    geom_point() +
+    geom_hline(yintercept = y_int, linetype = "dashed", color = "black") + # reference 
+    geom_segment(aes(x = x, xend = x, y = y_int, yend = cooks_distance), color = "blue", alpha = .7) +
+    geom_hline(aes(yintercept = 4/length(x)), linetype = "dashed", color = "red") +
+    geom_text(aes(label = subj_index), nudge_y = .01, size = 3) +
+    labs(title = "(c) Influential observations",
+         x = "Observation number",
+         y = "Cook's distance") +
+    theme_clean()
+  
+  # Create a plot for correlated errors
+  plot4 <- m_diagnostics %>%
+    ggplot(aes(x = subj_index, y = residual, group = subj_index)) +
+    geom_point() +
+    geom_line() +
+    geom_hline(yintercept = 0, color = "black") + 
+    labs(title = "(d) Correlated errors",
+         x = "Subject ID",
+         y = "Std. weighted residuals 2") +
+    theme_clean()
+  
+  # Showcase all the plots at once
+  (plot1 + plot2)/(plot3 + plot4)
+}
+
+# Obtain diagnostics on our first beta model
+diagnostic_beta_plots(m1, d)
+```
+
+| Four Diagnostic Plots |
+|-----------------------|
+| <img width="1097" height="735" alt="Screenshot 2025-08-22 at 12 36 57 PM" src="https://github.com/user-attachments/assets/4ecc33e1-5632-4da4-ba15-2e87713ec6cd" /> |
+
+- **Plot a**: We can use this plot to detect heteroskedasticity, which means that the variance of residuals is dependent on the level of the full model (fitted values). In other words, when looking at this graph if we see that one area of the graph has more spread out values than another, then this would be a bad thing. In our case we see that the spread of the residuals looks similar across the four levels, so we are okay.
+- **Plot b**: This is seeing whether our residuals are normally distributed. If they are normal, then we would expect all of the dots to be on or very close to the dashed line. In our case we see that this is not fully the case, which can be problematic.
+- **Plot c**: This graph shows cook's distance for each observation in our data. This is a measure to detect outliers, and in our case we see that two observations really stick out as their cook's distance is much larger than the rest.
+- **Plot d**: This graph shows the response for all four levels of 'quantifier' arranged by subject ID. When looking at this graph we see that subject 1, 4, and 11 tended to score lower than the average on all of the quantifiers. Additionally we see that for subject 6, 13 and 19 that they tended to score higher than the average for all quantifiers. This shows that the responses are correlated within subjects and this is very problematic. It can be addressed by using mixed-models, where subjects are given random intercepts that control for this. 
+
+### Running a Beta Regression (Model 1.1)
+```
+# Remove subject 1 for being an outlier
+d_19 <- filter(d, subject != "subj_01")
+
+# Rerun the model
+m1.1 <- update(m1, data = d_19)
+
+# Print the summary 
+print(m1.1)
+
+# Diagnositc plots (again)
+diagnostic_beta_plots(m1.1, d_19)
+```
+ 
+| Comparing Model 1 to Model 1.1 |
+|--------------------------------|
+| <img width="637" height="464" alt="Screenshot 2025-08-22 at 12 49 51 PM" src="https://github.com/user-attachments/assets/7e2c80ab-9b62-4e0a-ba43-4dce32042e6f" /> |
+
+- For this model we just removed the data from Subject 1 since they had two outliers. We can now compare the output of this model to the one with their data. We see that the estimates for $`\mu`$ look very similar between the two, however what is different is the estimate for $`\phi`$. We see that by removing outlier information, which is hard for the model to fully capture, lead to higher precision (23.61 vs 35.28).
+
+
+| Four Diagnostic Plots |
+|-----------------------|
+| <img width="989" height="622" alt="Screenshot 2025-08-22 at 12 53 45 PM" src="https://github.com/user-attachments/assets/a4cf4b84-ab74-440b-94df-606b800ac421" /> |
+
+- We run the same diagnostic plots as before- here we see that the residuals look more normal than before (Plot b) and that the outliers have been taken care of (plot c). The issue with the correlated errors still remains but that is to be expected. 
+
+
+### Plotting the Estimated Beta Distributions From the Model
+
+```
+# Extracting Mu and Phi from the model
+mu_m1 <- round(plogis(coef(m1.1)[1:4]),2)
+phi_m1 <- coef(m1.1)[5]
+
+# We need this function to obtain shape parameters from our model's estimated mu and phi
+muphi_to_shapes <- function(mu, phi) {
+  shape1 <- mu * phi
+  shape2 <- (1 - mu) * phi
+  return(list(shape1 = shape1, shape2 = shape2))
+}
+
+# Calculating shape parameters from model estimates
+shape1_m1 <- muphi_to_shapes(mu_m1, phi_m1)$shape1
+shape2_m1 <- muphi_to_shapes(mu_m1, phi_m1)$shape2
+
+# Ensure quantifier is a factor with the desired order
+d$quantifier <- factor(d$quantifier, levels = c("few", "some", "many", "most"))
+
+# Define the color palette to ensure consistency
+colors <- c("few" = "#F8766D", "some" = "#00BFC4", "many" = "#7CAE00", "most" = "#C77CFF")  # Default ggplot2 colors or customize as needed
+
+# plot the beta distributions
+ggplot(d, aes(x = proportion)) +
+  geom_histogram(aes(color = quantifier, fill = quantifier), alpha = 0.5) +
+  geom_function(fun = dbeta, args = list(shape1 = shape1_m1[1], shape2 = shape2_m1[1]),
+                aes(color = "few"), 
+                linewidth = 1) +
+  geom_function(fun = dbeta, args = list(shape1 = shape1_m1[2], shape2 = shape2_m1[2]),
+                aes(color = "some"), 
+                linewidth = 1) +
+  geom_function(fun = dbeta, args = list(shape1 = shape1_m1[3], shape2 = shape2_m1[3]),
+                aes(color = "many"), 
+                linewidth = 1) +
+  geom_function(fun = dbeta, args = list(shape1 = shape1_m1[4], shape2 = shape2_m1[4]),
+                aes(color = "most"), 
+                linewidth = 1) +
+  scale_color_manual(values = colors, name = "Quantifier") +
+  scale_fill_manual(values = colors, name = "Quantifier") +
+  theme_clean() +
+  labs(title = "Beta Distributions For Each Level of Quantifier (Phi is constant)",
+       x = "Proportion",
+       y = NULL,
+       color = "Quantifier",
+       fill = "Quantifier")
+```
+
+| Estimated Beta Distributions |
+|------------------------------|
+| <img width="911" height="551" alt="Screenshot 2025-08-22 at 1 02 56 PM" src="https://github.com/user-attachments/assets/b4a66cd6-4358-4a9b-834e-544d3e6798a6" /> |
+
+- Above we have a histogram of our responses- they are color coded to represent the levels of the factor 'Quantifier'. Additionally we were able to generate the estimated beta distributions that are being used to represent the mean and variance of the responses for these levels. These distributions were made by converting $`\mu`$ and $`\phi`$, which was produced by the model, into the shape parameters (shape 1, shape 2). Notice that from our model output that $`\phi`$ was modeled to be constant- thus what we see here in terms of different beta distributions is driven solely by the differences in $`\mu`$. Visually this looks sufficient. However, there can be other cases when plotting the estimated distributions does not look the same as our response data- for these cases it would be wise to specify predictors for $`\phi`$.
+- Also the plot above is a bit misleading since there are data points directly stacked on top of each other, making the bars in some regions higher than they should be. 
+
+### Calculating 50 and 80% Coverage Intervals
+
+```
+# Specify quantiles needed to get 50 and 80% interval coverage
+quantiles <- c(.1, .25, .75, .9)
+
+# Make a table with beta quantiles from the specified quantiles above for each shape parameter
+bq_m1 <- data.frame(matrix(NA, nrow = length(shape1_m1), ncol = length(quantiles)))
+for(ii in 1:length(shape1_m1)){
+  bq_m1[ii, 1:ncol(bq_m1)] <- round(qbeta(quantiles, shape1 = shape1_m1[ii], shape2 = shape2_m1[ii]),2)
+}
+
+# Making the beta quartile table pretty
+bq_m1 <- cbind(c("few", "some", "many", "most"), bq_m1)
+colnames(bq_m1) <- c("Quantifier", "[80%", "[50%", "50%]", "80%]")
+bq_m1
+```
+
+| Model Coverage Intervals |
+|--------------------------|
+| <img width="276" height="96" alt="Screenshot 2025-08-22 at 1 10 52 PM" src="https://github.com/user-attachments/assets/4348c827-8533-496b-8d12-e7e8da4bf8f3" /> |
+
+- Here we calculated 50 and 80% coverage intervals. Basically there are range values that represent the proportions that fit 50 or 80% of respondents. This is useful to investigate if this is part of your research question, or if you are interested in seeing whether some types of responses lead to more variability than others. This is a more accurate approach to obtaining this information that relying on direct descriptives from your model. 
+- The way this works is that we specify **quantiles** that we are interested in getting proportions for (ex: .1, .25, .75, .9). This information is then given to `dbeta()`, which generates a beta distribution using shape parameters (shape 1, shape 2), and then returns essentially returns the area under the curve for that quantile, which in statistics is the proportion or probability of something. In this context, we are interpreting this as probability in our response scale to create ranges of responses that correspond with expectations for 50% of subject responses and 80% of subject responses. 
+
+### Incorporating Random Intercepts (Mixed Models)
+```
+# Load in Packages
+library(brms)
+library(glmmTMB)
+
+# Run a bayesian beta mixed effects model
+m3 <- brm(
+  proportion ~ -1 + quantifier + (1|subject),
+  data = d,
+  family = Beta(),
+  chains = 4, iter = 3000, warmup = 1000, cores = 4)
+
+# Run a frequentist beta mixed effects model
+m4 <- glmmTMB(proportion ~ -1 + quantifier + (1|subject), 
+              family = beta_family(),  # Logit link by default
+              data = d)
+
+# Summary outputs of both models
+summary(m3)
+summary(m4)
+```
+
+| Bayesian Model Summary | Frequentist Model Summary |
+|----------------------------------------------------|
+| <img width="618" height="497" alt="Screenshot 2025-08-22 at 1 21 29 PM" src="https://github.com/user-attachments/assets/a70d5d52-d58b-400a-9dd5-48d02c97a103" /> | <img width="561" height="464" alt="Screenshot 2025-08-22 at 1 21 50 PM" src="https://github.com/user-attachments/assets/71d4e694-acf7-4889-8885-f31e17f04e3f" /> |
+
+- Both models were specified the same, the only difference is how estimates are being calculate, one using bayesian statistics and the other is using frequentist approach. When comparing the mean ($`\mu`$) estimates, we see that they are identical between the two models. The standard errors for these estimates do differ a little, with the bayesian model producing standard errors that are slightly larger. The estimate for $`\phi`$ is also a bit different, with there being higher precision in the frequentist model than the bayesian (this is not necessarily a good thing). We also see that the standard deviation of the random intercepts is calculate with it being 0.42 in the bayesian model and .389 in the frequentist, so there is some difference. Additionally the bayesian model provides information for the standard error and confidence intervals of the random intercepts and for $`\phi`$, which the frequentist model does not show (however it probably possible to calculate this with additional functions).
+- The main takeaway is that both models are not identical but very similar to each other. However, the bayesian model seems to be the one that is covered in most guides, indicating that it is probably the better approach.
+
+### Diagnostics for the Mixed Model
+
+| Mixed Model Diagnostic Plots  |
+|-------------------------------|
+| <img width="1029" height="592" alt="Screenshot 2025-08-22 at 2 04 06 PM" src="https://github.com/user-attachments/assets/1308741a-00e6-4422-ac00-550badaa0426" /> |
 
 
 
