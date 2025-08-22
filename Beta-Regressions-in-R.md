@@ -772,7 +772,7 @@ summary(m4)
 ```
 
 | Bayesian Model Summary | Frequentist Model Summary |
-|----------------------------------------------------|
+|------------------------|---------------------------|
 | <img width="618" height="497" alt="Screenshot 2025-08-22 at 1 21 29 PM" src="https://github.com/user-attachments/assets/a70d5d52-d58b-400a-9dd5-48d02c97a103" /> | <img width="561" height="464" alt="Screenshot 2025-08-22 at 1 21 50 PM" src="https://github.com/user-attachments/assets/71d4e694-acf7-4889-8885-f31e17f04e3f" /> |
 
 - Both models were specified the same, the only difference is how estimates are being calculate, one using bayesian statistics and the other is using frequentist approach. When comparing the mean ($`\mu`$) estimates, we see that they are identical between the two models. The standard errors for these estimates do differ a little, with the bayesian model producing standard errors that are slightly larger. The estimate for $`\phi`$ is also a bit different, with there being higher precision in the frequentist model than the bayesian (this is not necessarily a good thing). We also see that the standard deviation of the random intercepts is calculate with it being 0.42 in the bayesian model and .389 in the frequentist, so there is some difference. Additionally the bayesian model provides information for the standard error and confidence intervals of the random intercepts and for $`\phi`$, which the frequentist model does not show (however it probably possible to calculate this with additional functions).
@@ -818,10 +818,11 @@ cbind(
 
 ### Visualizing the random intercepts
 ```
+# Print the Responses by Subjects with Random Intercepts
 d %>%
-  mutate(random_intercepts = random_intercepts_link,
+  mutate(random_intercepts = random_link,
          subject_rank = as.numeric(gsub("subj_","",subject))) %>%
-  ggplot(aes(x = subject_rank, y = logit(proportion))) +
+  ggplot(aes(x = subject_rank, y = boot::logit(proportion))) +
   geom_point(color = "black", size = 2) +  # Original data points
   geom_line(aes(group = subject_rank), color = "black") +  # Original lines
   geom_point(aes(y = random_intercepts), color = "lightblue", size = 3) +  # Random intercepts as blue dots
