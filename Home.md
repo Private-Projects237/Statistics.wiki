@@ -32,6 +32,7 @@ Below are descriptions of different statistical approaches and the code for them
 
 ## Beta Regression
 - Information related to running Beta Regressions in R: [Beta Regressions in R](https://github.com/Private-Projects237/Statistics/wiki/Beta-Regressions-in-R)
+- Implementing a Beta Regression Walkthrough in R: [Beta Regression Analysis in R Walkthrough](https://github.com/Private-Projects237/Statistics/wiki/Beta-Regression-Analysis-in-R-Walkthrough%5D)
 
 ## ANOVA
 #### Underlying Math
