@@ -1,7 +1,7 @@
 # Overview
 The goal of this wikipage is to analyze data using a univariate beta regression model. To do this we will be choosing the 'ReadingSkills' dataset from the 'betareg' package. We will analyze the data using the functions that we think are best, so basically taking the best aspects from the comprehensive [Beta Regression in R](https://github.com/Private-Projects237/Statistics/wiki/Beta-Regressions-in-R).
 
-**Mixed models are not covered here but please do review in the link above since they are mentioned near the bottom!**.
+**Mixed models are not covered here but please do review in the link above since they are mentioned near the bottom!**
 
 ### Part 1: Getting to know our data
 ```
@@ -340,4 +340,77 @@ model_parameters(m3_40_sen_intercept, component = "condition")
 | Sensitivity Analysis Results |
 |------------------------------|
 | <img width="814" height="634" alt="Screenshot 2025-08-22 at 9 30 48 PM" src="https://github.com/user-attachments/assets/f5b0a118-c30f-4720-9a0f-25b773bcc68a" />  |
+
+- Due to the **outliers** that were present in the diagnostic plots of model 3, one thing we can do is to test whether or not they play a role in the significance of our estimates. Essentially, we want to know if their presence in anyway are biasing our results. To investigate this we create two additional models that removed two or all four of the flagged outliers. Then we compared the significance of the fixed effects for the mean ($`\mu`$) across models. 
+- Since we care about the significance of the main effects, we reintroduced the y-intercept for all the models! From the table above we see that the main effect of dyslexia and the interaction remains significant across all three models. However, we do see that when outliers are removed, we get a main effect of 'iq'. 
+- Personally I don't care that much about a main effect of 'iq' since it gets qualified by the interaction regardless, therefore I think it is okay to leave the outliers in the data and chose it as our final model.
+
+### Part 9: Correct $`\mu`$ Link Function Specification
+```
+# Checking if the mu link function is appropriate
+m3_check <- update(m3, . ~ . + I(predict(m3, type = "link")^2) ) 
+lrtest(m3, m3_check)
+```
+
+| Model Comparison to Fitted Values^2 (Link) Model |
+|--------------------------------------------------|
+| <img width="562" height="157" alt="Screenshot 2025-08-22 at 9 54 06 PM" src="https://github.com/user-attachments/assets/ea3f45ac-f242-44e7-8d1d-3e9d78a83444" /> |
+
+- Before we solidify that this is the correct specification of our final model, we need to make sure that the link function chosen for this model is appropriate. The best way to do this is to update the model with a predictor that represents the fitted values of m3 squared in the original link function scale (in our case that's logit).  
+- We can then compare the fit of these two models using a likelihood ratio test (LRT) with the `lrtest()` function. 
+- The table shows that there is no significant difference between the two, which means that the link function specified is appropriate!
+
+### Part 10: Cheesing with the $`\mu`$ and $`\phi`$ links
+```
+# Cheesing to see if changing mu link function improves fit (to model 1)
+mu_links <- c("logit", "probit", "cloglog", "cauchit", "loglog")
+phi_links <- c("identity", "log", "sqrt")
+
+# All models into a list
+all_m <- list(m1, m2, m3)
+mu_model_metrics <- list()
+phi_model_metrics <- list()
+
+for(ii in 1:length(all_m)) {
+  # Identify model fit by varying link functions
+  mu_link_metrics <- sapply(mu_links, 
+         function(x) rbind(
+           logLik(update(all_m[[ii]], link = x)),
+           AIC(update(all_m[[ii]], link = x)),
+           BIC(update(all_m[[ii]], link = x))
+         ))
+  # Save results within a list
+  mu_model_metrics[[ii]] <- cbind(
+    metrics = c("Log-Likehood", "AIC", "BIC"),
+    round(mu_link_metrics,2))
+  
+  if(ii <= 3) {
+    phi_link_metrics <- sapply(phi_links, 
+                              function(x) rbind(
+                                logLik(update(all_m[[ii]], link.phi = x)),
+                                AIC(update(all_m[[ii]], link.phi = x)),
+                                BIC(update(all_m[[ii]], link.phi = x))
+                              ))
+    # Save results within a list
+    phi_model_metrics[[ii]] <- cbind(
+      metrics = c("Log-Likehood", "AIC", "BIC"),
+      round(phi_link_metrics,2))
+  }
+  
+}
+
+# Print out model metrics
+mu_model_metrics
+phi_model_metrics
+```
+
+| $`\mu`$ Link Function Updates Model Fit | $`\phi`$ Link Function Updates Model Fit |
+|-----------------------------------------|------------------------------------------|
+| <img width="586" height="347" alt="Screenshot 2025-08-22 at 10 04 38 PM" src="https://github.com/user-attachments/assets/466c099d-2e76-4f05-8c7f-3a3980f4951e" /> | <img width="526" height="347" alt="Screenshot 2025-08-22 at 10 04 58 PM" src="https://github.com/user-attachments/assets/3906c71b-92fc-4056-8597-5e3a65ddacda" /> |
+
+- This also a bit overkill but we can technically specify all three models (m1, m2, m3) to each one have different link functions for both $`\mu`$ and $`\phi`$. This can be very useful sometimes because it could be possible that specifying for $`\phi`$ may not be needed if a different link function was specified, which could save degrees of freedom.
+- For our purposes, we can see three different model fit indices (Log-likelihood, AIC, BIC) for all models when specified with these different link functions. Overall the impression is that changing these have no meaningful impact on how well our model performs. 
+- With this last check, we can confidently interpret the results of our final model as the best model.
+
+
 
