@@ -52,6 +52,8 @@ Below are descriptions of different statistical approaches and the code for them
 - Effect Coding and Estimated Marginal Means in R: [Effect Coding and Estimated Marginal Means in R](https://github.com/Private-Projects237/Statistics/wiki/Effect-Coding-and-Estimated-Marginal-Means-in-R)
 
 ## Estimated Marginal Means 
+- Information related to using estimated marginal means for any model that contains more than one predictor- very comprehensive: [Comprehensive Introduction into Estimated Marginal Means Using the emmeans Package in R](https://github.com/Private-Projects237/Statistics/wiki/Comprehensive-Introduction-into-Estimated-Marginal-Means-Using-the-emmeans-Package-in-R)
+
 - Information related to estimated marginal means for factors in R: [Estimated Marginal Means in R](https://github.com/Private-Projects237/Statistics/wiki/Estimated-Marginal-Means-in-R)
 - This next section is on estimated marginal means from custom contrasts in R: [Estimated Marginal Means from Custom Contrasts in R](https://github.com/Private-Projects237/Statistics/wiki/Estimated-Marginal-Means-from-Custom-Contrasts-in-R)
 
