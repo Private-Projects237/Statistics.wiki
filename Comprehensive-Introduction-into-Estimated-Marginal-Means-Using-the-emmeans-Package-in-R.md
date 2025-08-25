@@ -259,8 +259,9 @@ m2 <- lm(wage ~ health * age, salary)
 # View the estimated slopes (not through emmeans)
 plot_model(m2, type = "pred", terms = c("age", "health")) + theme_classic()
 
-# Obtain the estimates slopes (using emtrends()) and compare them
-emtrends(m2, pairwise ~ health, var = "age", infer = TRUE) 
+# Obtain the estimates slopes (using emtrends())
+emtrends(m2,~ health, null = 0, var = "age", infer = TRUE, adjust = "mvt") 
+emtrends(m2, pairwise~ health, var = "age", infer = TRUE)$contrast # contrast comparing
 
 # Obtain the mean estimates (using emmeans()) and compare them across different values!!!
 emmeans(m2, pairwise ~ health | age, infer = TRUE, cov.reduce = range) 
@@ -284,8 +285,204 @@ emmeans(m2_non_lin, pairwise ~ health | age, at  = list(age = c(25, 45, 65)))
 
 ```
 
+| Simple Slopes Linear | Simple Slopes Non-Linear |
+|----------------------|--------------------------|
+| <img width="533" height="451" alt="Screenshot 2025-08-24 at 10 11 54 PM" src="https://github.com/user-attachments/assets/439ebae8-cb16-43d2-a1f8-524e83dd9205" /> |  <img width="533" height="451" alt="Screenshot 2025-08-24 at 10 12 06 PM" src="https://github.com/user-attachments/assets/f40d5068-7795-493e-85ac-acaf3d557c83" /> |
 
- 
+- Above we used the `plot_model()` function to basically generate simple slopes, which are the predicted values of wage for every one unit of the continuous variable 'age' for all levels of the factor 'health'.
+- There is something very important here to realize and that is that the model s do exactly what you specify- in one case a linear model was specified, which was inappropriate since we can clearly see that the relationship is non-linear and that this make the most sense with real life (as people get really old wages either stagnate or go back down, it can't keep increasing). 
 
+| Linear Model `emmeans()` | Linear Model `emtrends()` |
+|--------------------------|---------------------------|
+| <img width="666" height="456" alt="Screenshot 2025-08-24 at 10 37 03 PM" src="https://github.com/user-attachments/assets/3a460cbf-9660-4d8f-807a-62f670222fc7" /> | <img width="646" height="250" alt="Screenshot 2025-08-24 at 10 36 41 PM" src="https://github.com/user-attachments/assets/6c507fdf-f898-4a3c-937e-d319e7cba085" /> |
 
+- When doing follow up tests for a categorical x continuous interaction, it looks like we can take both the `emtrends()` `and emmeans()` approach. In the `emtrends()` approach, we can calculate simple slopes **BUT THIS IS VERY TRICKY**. For starters, we need to recall on information we learned, and set 'null = 0', this is because the 'adjust' for the several comparisons will not work without it (still not sure if this is the correct way or not- this is what makes sense to me- should verify by using another simple slopes analysis package). In addition, this code to work we cannot specify 'pairwise' before the '~'. However, if we are interested in the $contrast part, where we pairwise compare slopes to each other, then we will need to respecify `emmeans()` to include the 'pairwise' and remove the 'null' argument. 
+- In the `emmeans()` output, we specified it by inserting 'cov.reduce = range', which makes the output produce 4 means that represent the min and max values for both continuous predictors. If we had no specified this then only two means would be produced, which would have been the average of each predictor. Anyway, with these four means we can do pairwise contrasts to see if there are significant differences between each other.
+- I am not really sure which approach here is the best or if they are both viable. I think in terms of the literature, **simple slopes** would be the way to go, but I can also see how doing mean comparisons between factors of a level at specific locations of the covariate can be useful- it would basically be like comparing adjusted means at (-1 SD, mean, +1 SD) of the covariate- that seems reasonable- but the example with 'cov.reduce = range' does not seem reasonable, it is too extreme. 
+
+| Non-Linear Full `emmip()`| Non-Linear Partial `emmip()` |
+|--------------------------|------------------------------|
+| <img width="505" height="454" alt="Screenshot 2025-08-24 at 10 57 05 PM" src="https://github.com/user-attachments/assets/7b85503c-1327-484b-94b9-b63d21b6aaf4" /> | <img width="505" height="454" alt="Screenshot 2025-08-24 at 10 57 19 PM" src="https://github.com/user-attachments/assets/f65b0d2e-d640-4d61-9c53-c1149a38407d" /> |
+
+- Above we show how we can specify the `emmip()` function to basically reproduce what we created using `plot_model()`, additionally we can also change the specifications to include means of the factor levels at three specific values of the continuous covariate. 
+- The point here is to reiterate that `emmip()` is really just an extension of `emmeans()` but as a plot- so we understand how one works, especially in the context of treating a continuous variable as a 'pseudo-factor', then that can help us understand the different ways we can go about the follow-up analysis.
+- Visually from lookin at the plot, which is specified the same way we will specify the `emmeans()` function for the follow up test, we can clearly see that the interaction between age and health is due to how there is a boost in wages in people with very good health who are 45 years old and 65 years old. This boost is however not present in those who are 25 years old. 
+
+| `emmeans()` analysis approach 1 | `emmeans()` analysis approach 2 |
+|---------------------------------|---------------------------------|
+| <img width="635" height="582" alt="Screenshot 2025-08-25 at 1 37 46 AM" src="https://github.com/user-attachments/assets/dc336591-ce24-4172-b9b1-275af762d996" /> | <img width="641" height="599" alt="Screenshot 2025-08-25 at 1 38 10 AM" src="https://github.com/user-attachments/assets/c23ac0d8-1ef0-4cbb-8722-3074a542bea2" /> |
+
+- In both analysis approaches, which only differ by what the facet factor is, we see that there is a table for the estimated means and another table for the  pairwise comparisons. Both tables produces exactly 6 means, which is in response to using the argument 'at  = list(age = c(25, 45, 65))', essentially turning the continuous covariate into a pseudo factor with three levels- thus 2 x 3 = 6 means. However, the distinction is the nested properties of the 6 emmeans. On the output to the left, age levels are nested within the levels of health (2 of them) and on the output to the right, health levels are nested within the levels of age (3 of them). Therefore the contrasts for the left side produce 6 pairwise comparisons while the contrast to the right produces 3 pairwise comparisons. 
+- From the two approaches, the one that makes the most sense to interpret is that of the output to the right, especially since that was the approach we took when interpreting the plot that was specified the same way using `emmip()`. Therefore, with these results we can state that higher wages are associated with very good health compared to good or less health, but only at ages 45 and 65. This difference is not present in the age of 25.
+
+### Part 3: Numeric x Numeric Interaction (Linear)
+```
+## Part 3: Numeric x Numeric interaction (version 1- linear)
+m3 <- lm(mpg ~ hp * qsec, mtcars)
+
+# Plot the information
+plot_model(m3, type = "pred", terms = c("qsec","hp")) + theme_classic()
+emmip(m3, hp ~ qsec, cov.reduce = FALSE) + theme_classic()
+
+# Make a more meaningful plot by plotting slopes for a few values of the other predictor
+emmip(m3, hp ~ qsec, CIs = TRUE, dodge = 1, 
+      at = list(hp = c(50, 150, 250),
+                qsec = c(14, 17, 20))) + theme_classic()
+
+# Simple slopes Analysis
+library(interactions)
+sim_slopes(m3, pred = qsec, modx = hp, johnson_neyman = FALSE, cond = TRUE)
+emtrends(m3, ~ hp, var = "qsec", 
+         at = list(hp = c(78.12463, 146.68750, 215.25037)), 
+         infer = TRUE)
+emtrends(m3, ~ hp, var = "qsec", 
+         at = list(hp = c(78.12463, 146.68750, 215.25037)), 
+         infer = TRUE, null = 0, adjust = "mvt")
+
+# Pairwise contrasts of slopes
+emtrends(m3, pairwise~ hp, var = "qsec", 
+         at = list(hp = c(78.12463, 146.68750, 215.25037)), 
+         infer = TRUE)$contrasts
+
+# Obtain those few estimates marginal means from both numeric vars to compare
+emmeans(m3, pairwise ~ qsec | hp,
+        at = list(hp = c(50, 150, 250),
+                  qsec = c(14, 17, 20)))$contrasts
+```
+
+| Visualizing **LINEAR** Fitted Values Using `plot_model()` and `emmip()` | 
+|-------------------------------------------------------------------------|
+| <img width="1251" height="650" alt="Screenshot 2025-08-25 at 12 41 31 PM" src="https://github.com/user-attachments/assets/71b07281-d8f1-4a4a-9e5c-45c6b6f5a3ef" /> |
+
+- Above we see three different graphs that are essentially saying the same information. As always, it is just good to graph your model before getting into specifying `emmeans()` directly. These are all outputs of a continuous x continuous interaction. Essentially, the numeric variable specified first is what goes on the x-axis, the y-axis is obviously the the outcome, and then slopes are calculated for different values of the other continuous predictor.
+- For our plot to the left, we see three slopes with their 95% confidence interval. It is quick, easy to generate and easy to interpret. Additionally, it mentions the hp values used to generate the slopes- these are values (-1SD, mean, +1SD). 
+- The second plot is a **misspecified** `emmip()` plot, where it calculates a slope between 'qsec' and `mpg` for all values of the other covariate, creating a bunch of lines.
+- The third plot is a mixture of the two, and will guide how we will specify our `emmeans()` part. Here we see that we are interested in generating **9 means**, and most likely interpret a) simple slopes and b) if the means are significantly different from each other.
+
+| Simple Slopes `sim_slopes()` | Simple Slopes `emtrends()` | Simple Slopes `emtrends()` with adjustments |
+|------------------------------|----------------------------|---------------------------------------------|
+| <img width="517" height="424" alt="Screenshot 2025-08-25 at 3 30 04 PM" src="https://github.com/user-attachments/assets/f16d0b01-ac3a-4f19-be23-48edaf8a0c1c" /> |  <img width="503" height="143" alt="Screenshot 2025-08-25 at 1 32 16 PM" src="https://github.com/user-attachments/assets/d1f0318d-8d42-4a96-8d85-4460e2aa2d1e" /> |  <img width="529" height="213" alt="Screenshot 2025-08-25 at 1 32 36 PM" src="https://github.com/user-attachments/assets/9593cc6b-7f44-4640-87a0-ada839388632" /> |
+
+- Above we have a simple slope analysis using three different approaches. Simple slopes analysis mean we are testing whether the slopes, which express the relationship between one numeric predictor and the outcome, are significantly different from 0 at specified values of the other continuous predictor. By tradition, the specified values should be -1 SD, mean and + 1 SD values of the other continuous predictor. The output of interest to us are the estimate, which is the slope, and the p-value that corresponds to it. 
+- From all three approaches, we see that the estimates are identical, indicating that we specified the information correctly. By far the easiest way to specify this is by using `sim_slopes` from the 'interactions' package, so I recommend that. It also has a 'cond' argument that when set to true will also provide the intercepts for each slope! Which can be very useful too. 
+- However, using `emtrends()`, we can also specify a multiple comparison adjustment, which we used "mvt" for- however, I am still not sure if this is necessary or not. 
+
+| Slope Pairwise Comparisons | Emmeans Nested Pairwise Comparisons |
+|----------------------------|-------------------------------------|
+| <img width="644" height="211" alt="Screenshot 2025-08-25 at 2 51 36 PM" src="https://github.com/user-attachments/assets/0be4d5f0-11fb-4389-bebe-c8d0377befc5" /> | <img width="602" height="422" alt="Screenshot 2025-08-25 at 2 51 53 PM" src="https://github.com/user-attachments/assets/38c2120d-736e-4d9d-bec7-00250de2cabc" /> |
+
+- These are additional statistical approaches that can be done, however the results look better and cleaner when the slopes are **non-linear**. For the `emtrends()` slope pairwise comparisons, we see that the slopes are all significantly different from each other. In the context of this data, this really does not make much sense to interpret I don't think, like we don't gain much value from this. 
+- For the pairwise comparisons of the 9 means we specified (-1 SD, mean, +1 SD for both continuous variables), we can see that at hp 150 and hp 250 the means become significantly different from each other. This information does seem useful since it shows how we start to see a difference in 'mpg' between hp at 17 and 20 qsec, but not at 14 qsec!
+
+### Part 3: Numeric x Numeric Interaction (Non-Linear)
+```
+## Part 3: Numeric x Numeric interaction (version 2- non-linear)
+m3_non_linear <- lm(mpg ~ poly(hp,2) * poly(qsec,2), mtcars)
+
+# model comparison
+anova(m3, m3_non_linear) # not significant
+
+# Plot the information
+plot_model(m3_non_linear, type = "pred", terms = c("qsec","hp")) + theme_classic()
+emmip(m3_non_linear, hp ~ qsec, cov.reduce = FALSE) + theme_classic()
+
+# Make a more meaningful by plotting slopes for a few values of the other predictor
+emmip(m3_non_linear, hp ~ qsec, CIs = TRUE, dodge = 1, 
+      at = list(hp = c(50, 150, 250),
+                qsec = c(14, 17, 20))) + theme_classic()
+
+# Obtain those few estimates marginal means from both numeric vars to compare
+emmeans(m3_non_linear, pairwise ~ qsec | hp,
+        at = list(hp = c(50, 150, 250),
+                  qsec = c(14, 17, 20)))
+```
+
+**Disclaimer- this part needs work but it is still present to make a point**
+
+| Visualizing **NON-LINEAR** Fitted Values Using `plot_model()` and `emmip()` | 
+|-------------------------------------------------------------------------|
+| <img width="1251" height="674" alt="Screenshot 2025-08-25 at 4 29 18 PM" src="https://github.com/user-attachments/assets/f7248d20-8475-4ce4-9177-732976063b57" /> |
+
+- Here we see different approaches to visualize the model. The first is the one that I like the best, which is the `plot_model()` function from the 'sjPlots' package. The other plots are from the `emmip()` function. In the middle plot, there are several slopes because the code was not specified correctly, which resulted in a slope for every unique value of the second continuous predictor. In the third plot, we are basically plotting means with 95% confidence intervals at specified locations for both continuous predictors. Essentially, this is how we can visualize using `emmeans()` instead of `emtrends()` to analyze the data. Notice how we did something similar in the linear section and the p-values were identical in the contrasts within the levels of the second predictor. Since we are now modeling non-linear relationships, this will not be the case.
+- I cannot confirm or deny if this is the best way to analyze non-linear models, nor do I can to learn at the moment in depth. This is more for educational purposes rather than a strong protocol to follow when doing follow-up tests on significant non-linear interactions.
+
+| Non-linear Pairwise Comparisons Using `emmeans()` |
+|---------------------------------------------------|
+| <img width="591" height="420" alt="Screenshot 2025-08-25 at 4 34 11 PM" src="https://github.com/user-attachments/assets/cc88218d-6cd2-4f7c-bbbf-1342fb644713" /> |
+
+- Here we see something very interesting. We basically took two continuous predictors and converted them into 9 slopes, each a combination of -1SD, mean, +1SD of both predictors. We then did pairwise comparisons between the means from qsec within the specified levels of hp. We see now that we can get different p-values for these contrasts, due to the fact that it is non-linear. There are no significant findings because technically modeling 'qsec' and 'hp' was not correct to do- the model comparison showed doing that did not increase model fit in anyway.
+- However, it was done so because the author of the video did so.
+
+### Part 4: Three-way interactions
+```
+## Part 4: Three way interactions
+m4 <- lm(wage ~ poly(age, 2) * jobclass * health, Wage)
+ref_grid(m4)
+ref_grid(m4) @ grid
+
+# Plot the model (plot_model and emmip; both are good)
+plot_model(m4, type = "pred", terms = c("age", "jobclass", "health")) + theme_classic()
+emmip(m4, health ~ age | jobclass, CIs = TRUE, cov.reduce = FALSE) + theme_classic()
+emmip(m4, health ~ age | jobclass, CIs = TRUE,
+      at = list(age = c(25, 45, 65)), dodge = 5) + theme_classic()
+
+# Example on how we can extend the grid by supplying ourown values to continuous predictors
+ref_grid(m4, at = list(age = c(25, 45, 65))) 
+ref_grid(m4, at = list(age = c(25, 45, 65))) @ grid
+
+# Do some pairwise contrasts (approach 1- both equivalent)
+emmeans(m4, pairwise ~ jobclass | health, by = "age",
+        at = list(age = c(25, 45, 65)))$contrasts
+emmeans(m4, pairwise ~ jobclass | health + age,
+        at = list(age = c(25, 45, 65)))$contrast
+
+# Do some pairwise contrasts (approach 2)
+emmeans(m4, pairwise ~ age | jobclass, by = "health", 
+        at = list(age = c(25, 45, 65)))$contrasts
+```
+
+| Visualizing a Three Way Interaction |
+|-------------------------------------|
+| <img width="1405" height="625" alt="Screenshot 2025-08-25 at 4 46 53 PM" src="https://github.com/user-attachments/assets/74d1810b-8634-469e-985e-86a7ba3cc1d3" />|
+
+- Again before we start any of the follow up tests, it is good to get a visualization of what our model's fitted values look like, the one that we specified to have a 3-way interaction. Above we visualized the model using three different approaches. One is to use the `plot_model()` function which is the easiest to code for. Then we recreated the same information using the `emmip()` function. Lastly, we changed up the output from `emmip()` to instead show means for three specified values of the continuous covariate (age). 
+- This is setting up that the analysis for the follow-up tests will involve means and not slopes- by producing 12 means (2 from health x 2 from job class x 3 from age), where we will pairwise compare them nested within one or even two of the factors we choose. 
+
+| Pairwise Comparisons for Jobclass | Pairwise Comparison for Age |
+|-----------------------------------|-----------------------------|
+| <img width="559" height="480" alt="Screenshot 2025-08-25 at 4 59 30 PM" src="https://github.com/user-attachments/assets/c0a533a2-9db6-46fe-9c88-343f9e6377e9" /> | <img width="581" height="515" alt="Screenshot 2025-08-25 at 4 59 56 PM" src="https://github.com/user-attachments/assets/b60fbe40-cc03-4680-926c-4a6dc3709aa3" /> |
+
+- Here we have pairwise comparisons, but the way the `emmeans()` was specified has a direct influence in how the pairwise comparisons function and how many are generated. In the first example we specified to generate 12 means, but to do pairwise comparisons within the levels of health and age, therefore the factor that was chosen to have their levels compared was jobclass, which has two levels. Therefore, one contrast was calculated for all level combination of the other two predictors, which equals 6 total pairwise comparisons.
+- For the second results, we specified age as the factor to do pairwise comparisons to, within the level combinations of health and jobclass, for a total of 4 level combinations. Since there are three means for age, then that means there will be three pairwise comparisons from the three means for each of the 4 level combination producing 12 pairwise contrasts! This is just to show how you specify emmeans can lead to different types and different numbers of pairwise contrast.
+- From these two approaches, the first one seems to make the most sense. However, please note we did nothing to compare for multiple comparison, it does not seem right to run these comparisons without modifying the p-value, not sure just yet how to account for this but there is always the option of extracting the p-values into a vector and doing it there.
+
+### Part 5: Many Levels Within a Factor
+```
+## Part 5: Categorical x Categorical (Many levels)
+m5 <- lm(wage ~ education * jobclass, salary)
+ref_grid(m5)
+ref_grid(m5) @ grid
+
+# Minimizing results by using pwpm()
+emm <- emmeans(m5, ~ education | jobclass)
+pwpm(emm, reverse  = TRUE)
+
+# Plot the contrasts
+plot(emm, comparisons = TRUE) + theme_classic()
+plot_model(m5, type = "pred", terms = c("education","jobclass")) + coord_flip() + theme_classic()
+emmip(m5, jobclass ~ education | jobclass, CIs = TRUE) + coord_flip() + theme_classic() 
+```
+
+| Using `pwpm` to visualize pairwise comparisons |
+|------------------------------------------------|
+| <img width="770" height="428" alt="Screenshot 2025-08-25 at 5 07 11 PM" src="https://github.com/user-attachments/assets/dd0ff916-a247-49ab-ab71-8fbb2af94e5f" /> |
+
+- This is another way to visualize pairwise comparisons if you have many levels that you are trying to investigate differences for. We can do this by using the `pwpm` function. Above, you are visualizing 20 pairwise comparisons, 10 that look at the levels of education towards each other in one level of jobclass, and another 10 in the other level of jobclass. 
+- This is a little tricky at first to make sense of, but essentially the difference is shown on the bottom left part of the triangle, the p-values indicating significance are on the right part of the triangle, and the estimated means themselves are on the diagonal. I think the trickiest part is corresponding the significant p-values with the pairwise contrast, but looking at the row and column labels does help (ex: College Grad vs < Hs Grad is significant). 
+
+| Visualizing the Estimated Means and Their 95% CI |
+|--------------------------------------------------|
+| <img width="1347" height="456" alt="Screenshot 2025-08-25 at 5 14 52 PM" src="https://github.com/user-attachments/assets/3e28fb43-bb19-4523-93f0-6367fd1ef87d" /> |
+
+- The three graphs above are all showcasing the same information. Here we see that there are 5 levels for education and 2 levels for jobclass, therefore generating 10 means along with their 95% CI.
 
