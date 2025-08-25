@@ -163,6 +163,129 @@ emmeans(m5, pairwise ~ wt | hp, cov.reduce = range)
 
 # Part 2: Don’t Ignore Interactions - Unleash the Full Power of Models with {emmeans} R-package
 
+- In this section we will be showing how `emmeans()` can be very useful when investigating **interaction effects**. We will be using data from two different datasets to do this, one is a modified version of the 'Wage' dataset from the 'ISLR' package and the other is the 'mtcars' dataset. The emphasis here is mostly restricted for follow-up analyses, so there will be important steps that are intentionally missing such as exploring the data, graphing relationship between variables, model comparison, interpretation of model estimates, model diagnostics, etc. 
+- All of the following information is in the context of having a significant interaction effect- this information will not work if there is not one (or it would be pointless). 
+- **Model with two factors**: You can specify 'specs' in the following two ways: 'pairwise ~ factor1 + factor2' or 'pairwise ~ factor1 | factor2'. This distinction is important because it sets up how your estimated means will be compared to each other in the pairwise comparison. For example, in the former, `emmeans()` produces estimated means for all level combinations of the two factors. The contrast section (which was specified by 'pairwise~') will be the size of this fomula: $`k(k-1)/2`$, where $`k`$ is the total number of means
+     - So essentially if I have Factor 1 (3 levels) X Factor 2 (2 levels), this will equal 6 means, which will result in 15 pairwise comparisons (6*(6-1)/2 = 15), which is a lot!
+     - On the other hand, if we use 'pairwise ~ factor 1 | factor 2', then that will produce the same number of 6 means, but these means would only be compared within the respective levels of the second factor, in other words there will be three pairwise contrasts within one level of factor 2 and another three pair pairwise contrasts within the second level of factor 2, for a total of 6!
+- If we find the direction of the comparison (aka the mean difference) to be confusing, we can not specify the 'pairwise~' part and instead run the `emmeans()` output through `pairs(reverse = TRUE)`.
+- It is highly recommended once you generate your estimated marginal means, to save them into an object (ex: emm) and then use the `plot()` function on it. This will plot all the marginal means and they 95% confidence intervals, which makes it easier to see how they compare to each other. You can also set the argument 'comparisons = TRUE' within `plot()`.
+- Another approach that you can use instead of `plot()` is to use the `plot_model()` function from the 'sjPlot' package. I do like the output, it's the same information as above for the most part.
+- **Model with One Factor and One Continuous Covariate**: The first thing you should do is use the `plot_model()` function. It easily shows you the slopes for each level of the factor. 
+    - Next, we can use the `emtrends()` function, to obtain the slope estimates for all the levels of the factor. Additionally, we can run pairwise comparisons on these slopes to see if they significantly differ from each other. 
+    - Another approach is to use `emmeans()` instead. While you wont be able to estimate slopes like we can when using `emtrends()`, we can instead get means for the level of the factor at specific values of the covariate, almost as if we turned the continuous covariate into a factor. An easy example of doing this would be add the 'cov.reduce = range' argument, which will produce means for the levels of the factor at the min and max values of the continuous covariate. 
+    - If we want to be more specific in terms of what values on the continuous covariate we want factor means to be produced, we can use the argument 'at' at specify a list that contains a vector with values of the covariate that will be used to produce estimates. This closely follows the principle that we have discussed about extending the reference grid.
+    - What has been mentioned so far also equally applies to models where a predictor was specified non-linearly (ex: poly(predictor, 2)). 
+    - While `plot_model()` from the 'sjPlots' is powerful, we can also use the 'emmeans' package version which is called `emmip()`. This function is really good because we can specify if we want to see the slopes for all values of the covariate or for some of them- this can be useful if that is the analysis that ends up occurring- so this plot helps visualize that nicely.
+- **Model with Two Continuous Predictors**: Just like before, it is always good to start by using the `plot_model()` function to get a feel for what is going on. When we have two continuous predictors, the function will treat one of them as a factor (kinda) with three levels (-1 SD, mean, + 1 SD) and calculate slopes for those levels. This makes sense and it is pretty efficient. On the other hand, using the `emmip()` function, which is 'emmeans' version is a bit more dangerous since if specified incorrectly will produce slopes for EVERY value of the other continuous predictor- so use with caution. 
+    - Obvious when plotting with `emmip()`, we can use the same technique as before to specify the 'at' argument with a list, this time the **list will contain a few values for both continuous predictors** and then plot those values- again it is similar to like plotting information from running `emmeans()` directly instead of `emtrends()`.
+    - The author analyzed this information by just using `emmeans()` only and not `emtrends()`, unsure if he forgot to cover it or if its not allowed. With the help of Grok I was able to figure out how to do this analysis using `emtrends()`, so maybe either are appropriate. 
+- **Model with a Three Way Interaction**: Just like before, it is very easy to just use the `plot_model()` function directly after creating the model to get a feel about what is going on. We can then follow this up by using `emmip()`, which will require careful specification so we can view the means (with their 95% CI) at specific values of the continuous predictor (x-axis). 
+- After that we can run `emmeans()` on the model object and specify it in an interesting way. This time we introduce the argument 'by', which essentially is the same as extending the faceting factor. An equivalent way to specifying this is by using 'pairwise ~ factor 1 | factor2 + continuous'. However, when you have a continuous variable using `emmeans()`, you have to remember to specify 'at' with a list of values for the continuous predictor. This must be done for all continuous predictors specified in the interaction!
+- As mentioned in the previous section, if you are working with several levels, which will lead to many pairwise comparisons, we can simply the output by using the `pwpm()` function.
+
+### Part 1: Categorical x Categorical Interaction
+```
+library(ISLR)
+library(emmeans)
+library(tidyverse)
+library(sjPlot)
+
+# Change the data a bit
+set.seed(1)
+salary <- Wage %>%
+  mutate(age_cat = case_when(
+    age < 40 ~ "1. young",
+    TRUE ~ "2. old"
+  )) %>%
+  group_by(education) %>%
+  sample_n(40) # Pick 40 samples from each level of education
+
+# Get to know our data
+dim(salary)
+xtabs(~education, salary)
+
+# Data cleaning
+salary$age_cat <- factor(salary$age_cat)
+salary$jobclass <- factor(salary$jobclass)
+
+## Part 1: Categorical x Categorical
+
+# Generate a model
+m1 <- lm(wage ~ age_cat + jobclass, salary)
+m1_int <- update(m1, .~ . + age_cat*jobclass)
+
+# Model comparison
+anova(m1, m1_int)
+
+# Obtain the estimated marginal means
+ref_grid(m1_int)
+ref_grid(m1_int) @ grid
+emmeans(m1_int, pairwise ~ age_cat + jobclass, infer = TRUE)
+emmeans(m1_int, pairwise ~ age_cat | jobclass, infer = TRUE)
+pairs(emmeans(m1_int, ~ age_cat | jobclass, infer = TRUE), reverse = TRUE) # flips mean subtraction
+
+# Plot the estimated marginal mean comparisons
+plot(emmeans(m1_int, pairwise ~ jobclass + age_cat, infer = TRUE), 
+     comparisons = TRUE) + theme_classic()
+
+# Plot the estimated marginal means (not using emmeans) and their 95% CI
+plot_model(m1_int, type = "pred", terms = c("age_cat", "jobclass")) + coord_flip() + theme_classic()
+```
+
+| Pairwise Comparisons Between All Level Combinations | Pairwise Comparisons Nested Within Levels of a Factor |
+|----------|------------|
+| <img width="848" height="432" alt="Screenshot 2025-08-24 at 9 31 19 PM" src="https://github.com/user-attachments/assets/817f15a6-99ed-4928-90e8-7bd00e9a2700" /> | <img width="569" height="467" alt="Screenshot 2025-08-24 at 9 32 51 PM" src="https://github.com/user-attachments/assets/5697a57a-aa57-4b4f-897a-9410d039e786" /> |
+
+- Above we can see the difference between the 'spec' argument as '+' and '|'. In the former pairwise comparisons are carried out between all level combinations of both factors. In the latter, we see pairwise comparisons are done strictly between the means within the levels of a factor. Thus in most cases it would make sense to use the latter than the former- but it really depends (don't know more to say than that). 
+
+| plot() the `emmeans()` object | using `plot_model()` |
+|-------------------------------|----------------------|
+| <img width="437" height="407" alt="Screenshot 2025-08-24 at 9 37 44 PM" src="https://github.com/user-attachments/assets/f1b756c4-35c8-44ec-a9e4-61fadc63a94b" /> | <img width="437" height="445" alt="Screenshot 2025-08-24 at 9 37 58 PM" src="https://github.com/user-attachments/assets/949e1450-69ee-4972-ae47-3d84e2c0fe34" /> |
+
+- Both plotting approaches above are doing the same thing but **they are both independent of each other**. In one approach, we are directly calculating marginal means using the emmeans() function plus specifying pairwise comparison and then plotting that with `plot()`. In the other we are just using `plot_model()` on the model, completely ignoring any functions attributed to the 'emmeans' package. Regardless, both are good and give you good information about how the means relate to one another plus their 95% confidence intervals. Technically with the `plot()` version you can also tell which means are significantly different from each other- not yet clear on how this works.
+
+### Part 2: Categorical x Numeric Interaction
+```
+# Specify the data
+set.seed(1)
+salary <- Wage %>%
+  group_by(education) %>%
+  sample_n(100)
+
+# Specify a model with a categorical x numeric interaction
+m2 <- lm(wage ~ health * age, salary)
+
+# View the estimated slopes (not through emmeans)
+plot_model(m2, type = "pred", terms = c("age", "health")) + theme_classic()
+
+# Obtain the estimates slopes (using emtrends()) and compare them
+emtrends(m2, pairwise ~ health, var = "age", infer = TRUE) 
+
+# Obtain the mean estimates (using emmeans()) and compare them across different values!!!
+emmeans(m2, pairwise ~ health | age, infer = TRUE, cov.reduce = range) 
+
+# Create a new model with age being non-linear
+m2_non_lin <- lm(wage ~ health * poly(age,2), salary)
+
+# Model comparison
+anova(m2, m2_non_lin)
+
+# View the estimated slopes (not through emmeans)
+plot_model(m2_non_lin, type = "pred", terms = c("age", "health")) + theme_classic()
+
+# We can also view this information using emmip() function; from emmeans() package
+emmip(m2_non_lin, health ~ age , CIs = TRUE, cov.reduce = FALSE) + theme_classic()
+emmip(m2_non_lin, health ~ age, CIs = TRUE, at = list(age = c(25, 45, 65)), dodge = 5) + theme_classic()
+
+# Get the emmeans contrast of the categorical x numeric interaction
+emmeans(m2_non_lin, pairwise ~ age | health, at  = list(age = c(25, 45, 65)))
+emmeans(m2_non_lin, pairwise ~ health | age, at  = list(age = c(25, 45, 65)))
+
+```
+
+
+ 
 
 
 
