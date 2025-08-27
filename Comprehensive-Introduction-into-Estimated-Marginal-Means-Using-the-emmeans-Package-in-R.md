@@ -3,6 +3,11 @@ This following guide will be using information from several different sources to
 
 1. [{emmeans} Game Changing R Package Squeezes Hidden Knowledge Out of Models](https://www.youtube.com/watch?v=_okuMw4JFfU)
 2. [Don’t Ignore Interactions - Unleash the Full Power of Models with {emmeans} R-package](https://www.youtube.com/watch?v=cqmMNR6x73g&t=189s)
+3. [Basics of Estimated Marginal Means](https://cran.r-project.org/web/packages/emmeans/vignettes/basics.html)
+4. [Comparisons and contrasts in emmeans](https://cran.r-project.org/web/packages/emmeans/vignettes/comparisons.html)
+5. [Interaction analysis in emmeans](https://cran.r-project.org/web/packages/emmeans/vignettes/interactions.html)
+6. [Transformations and link functions in emmens](https://cran.r-project.org/web/packages/emmeans/vignettes/transformations.html)
+7. [Sophisticated models in emmeans](https://cran.r-project.org/web/packages/emmeans/vignettes/sophisticated.html#lmer)
 
 Additionally, we will use default (aka simple and ugly) plotting functions for now. Just because these functions do work and will give you accurate information. You can use your own skills with `ggplot()` to make something more aesthetic in the future but that is not the priority of this wiki page. 
 
@@ -485,4 +490,246 @@ emmip(m5, jobclass ~ education | jobclass, CIs = TRUE) + coord_flip() + theme_cl
 | <img width="1347" height="456" alt="Screenshot 2025-08-25 at 5 14 52 PM" src="https://github.com/user-attachments/assets/3e28fb43-bb19-4523-93f0-6367fd1ef87d" /> |
 
 - The three graphs above are all showcasing the same information. Here we see that there are 5 levels for education and 2 levels for jobclass, therefore generating 10 means along with their 95% CI.
+
+# Part 3: Basic of estimated marginal means
+- Estimated marginal means (EMMs) are more appropriate for **experimental** data than for **observational** data. We say this because the `emmeans()` function averages groups together with equal weights, which is similar to how experiments are analyzed (but not observational data). 
+- The example to better illustrate this is a Latin square experimental design, where we create 4 x 4 grid, which produces 16 plots. We then use four different fertilizers (treatment), to test which one might be the best one. We have so many plots so we can space out the fertilizer so that it appears only once in one row and one column, which controls for spatial effects. Thus, when we want to test for treatment effects, we just take the average and everything is weighted the same, because why would there be a reason to weight it differently- this is the mathematical logic behind `emmeans()`.
+- The 'emmeans' package requires you to fit a model, all of the calculations from `emmeans()` are from the model bot your real data. **Predictions** from the model are used to calculate the EMMs. From this information, we can come to these two conclusions:
+    1. If you change the model, that changes the EMMs
+    2. If the model fits poorly, the EMMs represent the data poorly (garbage in and garbage out principle).
+- To obtain EMMs, use the `emmeans()` function and specify the model you fitted and what factor you are interested in investigating. The factor can be specified as '~factor' or directly as "factor" in the second argument option. The EMMs provided will be in the scale of the response variable, so if in anyway it has been transformed (within the model code line), then that will be mentioned in the `emmeans()` output. 
+- We need to make a quick distinction between EMMs and ordinary marginal means (OMMs). While the former represent means that are calculated from predicted values of your model, the OMMs are calculated directly from your real data- so there will be discrepancies between the two. One example of a discrepancy between the two is when there are **uneven** sample sizes among the level combination of the factors. 
+    - For example: In the 'pigs' dataset, there are 2-3 pigs in each combination of percent (9, 12, 15, 18) and source (fish, you, skim) groups with the exception of soy-18 (1 pig) and skim-18 (1 pig). The issue is that since there are 3 pigs in fish-18, the calculated cell mean gets weighted as 3/5 while the other two as 1/5, respectively. So when we calculate the OMM, aka the marginal mean, the one with the larger sample size biases the results a bit. This is known as **Sympson's paradox**. However, when we calculate EMMs, this should not occur since they are a result from predicted values of the model. 
+- EMMs are derived from the number of factors in your model. The keyword in EMM is **marginal**, which corresponds to the mean of the means. In this case, it is the means of cell means- therefore your EMMs are dependent on the number of factors in your model, since their levels contribute to the calculate of the EMMs. To remind ourselves what these cell means are, we can use the `ref_grid()` function. Notice that for continuous covariates, only their sample mean will be present, but we can extend this to other values if we wanted to (works best with non-linear functions).
+- When either running `emmeans()` or before doing it, it is really good and advisable to use `emmip()`, which is a function that contains the same information but displays it as a plot. This is like a prettier version of just using `plot()`, and within `emmip()` we can make customizations to change/expand the reference grid, which then influences the plot. 
+- We can do something cool where we can a) be selective about the levels of the factors we want to estimate (influencing how many pairwise comparisons get generated) and how we want to extend/change our continuous covariate (to either create more means for each level of the specified covariate or just change the mean to be calculated at a non-mean point of the covariate). This is done using the 'at' argument where we generate a list and within that list (element names must match predictor names) we specify the levels or values we want the means to be account for. This makes sense, this is literally modifying the **reference grid** to produce the EMMs we want. 
+- If the response variable has been transformed, then all calculations for generating the EMMs and their pairwise comparison will be on that same transformation scale- additional the output will remind you of it. If you want to see the EMMs or the comparisons in a non-transformed state, you can specify 'type = "response"' and it will back transform the information. This can be useful when writing up the results. 
+- **Note of caution**, if your model includes a covariate plus a transformation of that covariate, make sure on `ref_grid()` that the means correspond to the transformation (some cases it does not)- this is important because failing to do so will result in EMMs calculated in the incorrect spot of covariates, producing unintended estimates and pairwise comparisons that would differ at the mean of all covariates. Again, this can be corrected for using using the 'at' argument by using a `list()` with the names and intended means of the covariates. 
+- You have to be careful when using `emmeans()` on a model that was partially specified using information from objects outside the model. `emmeans()` will cause errors unless it is specifically told this. 
+- To view your EMMs and their 95% CIs, it is recommended to use the plot() function with 'comparisons = TRUE' argument. As mentioned, `emmip()` is also pretty good too. 
+- "It is usually reasonable to regard each "by" groups as a **separate family of tests** for purposes of adjustments". 
+- Quick Summary: 
+    - EMMs are derived from a model. A different model for the same data may lead to different EMMs. 
+    - EMMs are based on a **reference grid** consisting of all combinations of factor levels, with each covariate set to its average (by default)
+    - For purposes of defining the reference grid, dimensions of a multivariate response are treated as levels of a factor
+    - EMMs are then predictions of this reference grid, or marginal averages thereof (equally weighted by default)
+    - Reference grids may be modified using 'at' or other arguments
+    - Reference grids and `emmeans()` results may be plotted via `plot()` or `emmip()`
+    - Be cautious with the terms "significant" and "nonsignificant", and don't even interpret a "nonsignificant" result as saying that there is no effect. 
+    - Follow good statistical practices such as getting the model right first, and using adjusted P values appropriately chosen families of comparisons or contrasts. 
+
+```
+# Load in packages
+library(tidyverse)
+library(emmeans)
+library(ggplot2)
+
+# Specify the models
+m1 <- lm(conc ~ source * factor(percent), data = pigs)
+m2 <- update(m1, . ~ source + factor(percent)) # no interaction
+
+# We see that modeling the outcome linearly is problematic in resid vs fitted plots
+plot(m2, which = 1)
+
+# Specify models with inverse() for the outcome
+m3 <- update(m1, inverse(conc) ~ .)
+m4 <- update(m2, inverse(conc) ~ .) 
+m5 <- update(m4, inverse(conc) ~ source + percent) 
+
+# Obtain estimated marginal means for source and percent (separately)
+(EMM.source <- emmeans(m4, "source"))
+(EMM.percent <- emmeans(m4, "percent"))
+
+# Below we will calculate ordingal marginal means to show SIMPSONS PARADOX
+# Comparing with ordinary marginal means (OMMs) on inverse(conc) (Data Descriptives)
+library(psych)
+aggregate(inverse(conc) ~ source, pigs, mean)$`inverse(conc)` # OMM for source
+aggregate(inverse(conc) ~ percent, pigs, mean)$`inverse(conc)` # OMM for percent
+
+# Sample size and means of group cells (Data Descriptives)
+xtabs(~ source + percent, pigs)
+cell_means <- aggregate(inverse(conc) ~ source + percent, pigs, mean)
+pivot_wider(cell_means, names_from = percent, values_from = "inverse(conc)")
+```
+
+| Ordinary Marginal Means (OMMs) | Estimated Marginal Means (EMMs) |
+|--------------------------------|---------------------------------|
+| <img width="399" height="255" alt="Screenshot 2025-08-27 at 3 09 13 PM" src="https://github.com/user-attachments/assets/59c47d06-61bb-47b6-911f-465e8065bf58" />  |  <img width="500" height="327" alt="Screenshot 2025-08-27 at 3 09 51 PM" src="https://github.com/user-attachments/assets/7eaa646c-0c47-4642-a4fd-a727ee68f186" /> |
+
+- Above we can visualize the difference in calculating **marginal means** from the ordinary approach vs the estimated approach. We first need to discuss our data, which has uneven sample sizes, where soy-18 and skim-18 have 1 pig each while fish-18 has 3. This imbalance changes the weight of each cell mean, so that when the marginal mean is calculated, it is biased. For example, we see that the marginal mean of percent (0.03146170 0.02700341 0.02602757 0.02659336), slightly increases from 15th to 18th, even though the overall trend across cell means is to decrease. This is known as **Sympsons paradox**. In the EMMs approach, all cell means are weighted in the same way, therefore the EMMS calculated follow the downward trends for the marginal means of percent that we would except (0.0322, 0.0270, 0.0263, 0.0241). 
+
+```
+# Reference grid
+ref_grid(m4)
+ref_grid(m4) @ grid # short cut to code below + adds sample size
+RG <- expand.grid(source = levels(pigs$source), 
+                  percent = unique(pigs$percent))
+# Reference grid
+(RG4 <- ref_grid(m4))
+ref_grid(m5)
+
+# Basically convert m5 into m4 kinda, by extending values for the covariate
+(RG5 <- ref_grid(m5, at = list(percent = c(9, 12, 15, 18))))
+
+# Let's compare them by plotting each of the reference grids
+emmip(RG4, source ~ percent, style = "factor") + theme_classic() # Factors shown
+emmip(RG5, source ~ percent, style = "factor") + theme_classic() # Straight line shown
+```
+
+| Real Factor vs Forcing Covariate to be a Factor |
+|-------------------------------------------------|
+| <img width="1204" height="588" alt="Screenshot 2025-08-27 at 3 23 35 PM" src="https://github.com/user-attachments/assets/197b8fe6-29e6-4ed5-ac22-ec31f46b5120" /> |
+
+- As mentioned, we can use the 'at' argument to change the reference grid, which then influences the EMMs calculated. In the example above, we have the plotting of EMMs from two different models, one where 'percent' was modeled as a factor and the other where it was modeled as a covariate. For the latter, we used the 'at' argument to force it into a pseudo factor, which then generates the EMMs at the values 9, 12, 15, and 18 for 'percent'. When we compare the two, we see that there are clear differences- the model with 'percent' as a factor has accurate EMMs while for the other model they still follow a linear prediction path. 
+
+```
+# Transformations
+emmeans(RG4, "source", type = "response")
+emmip(RG4, source ~ percent, type = "response") + theme_classic()
+
+# Plotting model as transformed
+library(sjPlot)
+plot_model(m4, type = "pred", terms = c("percent","source")) + theme_classic()
+emmip(RG4, source ~ percent) + theme_classic()
+emmip(RG4, source ~ percent, type = "response") + theme_classic() # back-transformed
+```
+
+| `emmip()` to plot back-transformation of EMMs |
+|-----------------------------------------------|
+| <img width="1190" height="538" alt="Screenshot 2025-08-27 at 3 37 45 PM" src="https://github.com/user-attachments/assets/8ccc0142-9b12-4ae9-8aa8-3c7c4079c1ec" /> |
+
+- For this model, the outcome was specified with a transformation, so that it looked like this `inverse(source)`. As mentioned, `emmeans()` does all of its calculations within the transformed scale of the outcome, which also extends to how it is plotted. 
+- We recommended to using `plot_model()` from the 'sjPlot' package, which is accurate in showing the fitted values of the model- however it's limitation is that it does so within the transformed scale. An advantage that 'emmip()' has is that it is able to plot the response variable after being transformed back into its original scale, which is seen above (right plot).
+
+```
+# Fitting a model with a quadratic term (non-linear)
+m1 <- lm(mpg ~ factor(cyl) + disp + I(disp^2), data = mtcars)
+mtcars <- mutate(mtcars, dispsq = disp^2)
+m2 <- lm(mpg ~ factor(cyl) + disp + dispsq, data = mtcars)
+
+# Are these models equivalent
+AIC(m1, m2) # I think so
+
+# HOWEVER THE EMMS ARE DIFFERENT
+emmeans(m1, "cyl"); emmeans(m2, "cyl")
+
+# WHICH ONE IS CORRECT? LET'S LOOK AT ref_grid
+ref_grid(m1)
+ref_grid(m2)
+
+230.72^2  # Not equal to 68113
+
+# Basically, we need to manually fix the avg for emmeans(m2), since the avg for dispsq is wrong
+ref_grid(m1)
+
+# Fixing m2
+emmeans(m2, "cyl", at = list(disp = 230.7, dispsq = 230.7^2))
+``` 
+
+| Problematic EMMs in 'm2' | Corrected EMMs in 'm2' |
+|--------------------------|-------------------------|
+| <img width="353" height="407" alt="Screenshot 2025-08-27 at 3 44 06 PM" src="https://github.com/user-attachments/assets/593aa298-0c1a-46b9-938c-8c93d9e3e976" /> | <img width="507" height="158" alt="Screenshot 2025-08-27 at 3 45 51 PM" src="https://github.com/user-attachments/assets/69df6a25-8172-44d2-a69c-7da187928fcc" /> |
+
+- Above we demonstrate a very specific problem that occurs when we model the same predictor twice except in one instance it has been transformed in some way (ex: the square of the predictor). We need to be careful with this because sometimes the square root of the sample mean of the squared predictor will **deviate** from the regular non-squared mean predictor. This is bad because EMMs are calculated properly when everything it as its mean, and since the covariate is the same in a sense, they need to homogenize, and by that the square predictor must correspond to that of its non-transformed self. We did that above by using 'at' and it fixed the issue. 
+
+```
+# Graphical displays
+m3 <- lm(mpg ~ disp * cyl, data = mtcars)
+ref_grid(m3)
+EMM3 <- emmeans(m3, ~ cyl | disp, 
+                at = list(cyl = c(4,6,8), disp = c(100, 200, 300)))
+
+# Plotting the EMMS with their 95% CI
+plot(EMM3, comparisons = TRUE, xlab = "Estimated Miles Per Gallon (MPH)") + theme_classic()
+```
+
+| Visualizing EMMS, heterogeneity in their 95% CI, and Comparisons Conditional on Displacement |
+|-----------|
+| <img width="962" height="466" alt="Screenshot 2025-08-27 at 3 52 07 PM" src="https://github.com/user-attachments/assets/11883978-8fa2-49e4-b1b8-9e5a58e88b5e" />  |
+
+- The plot above are not pairwise comparisons but they can give us an idea of what they would be like. What we have are EMMs for the factor 'cyl' conditional on levels of displacement that we specified. Displacement is a continuous variable, so we used it to generate EMMs for cyl by modifying and extending it to function as a factor with three levels (100, 200, 300).
+
+# Part 4: Comparisons and contrasts in emmeans
+- The **most common follow up test with factors** is to calculate their estimated marginal means (EMMs) and then compare them to each other. The 'emmeans()' package basically does this, and there are different ways to write the code but the output is always going to be the same (ex: `pairs()` vs 'specs = pairwise~'. 
+- As mentioned, there are a lot of arguments once can specify within `emmeans()`, `pairs()`, or within `summary()`. In many cases it does not matter at which step the arguments get specified. Common arguments to use would be 'infer', 'adjust', 'null', 'reverse', 'level'. 
+- When you generate EMMs or the next step which is a table of pairwise comparisons, you can visualize your results by using the `plot()` function. When doing this it is also recommended to change the 'comparisons' argument to TRUE. 
+- We can view the EMMs, pairwise comparison, and p-values within a matrix instead of separate tables using the `pwpm()` function, which can be useful when there are many levels within one or two factors.
+- Within `pwpm()`, you can also run non-inferiority tests using the 'delta' argument- this is more for clinical trials so we will not cover that here.
+- We can calculate **effect sizes** using `emmeans()` (not sure if this is helpful since there are other functions available to do this), using the `eff_size()` function, however you will need to specify the EMMs, the **standard error** of the model, which is very similar to the standard deviation of the residuals, and the error degrees of freedom to the F-statistic of the lm model (it's a bit of work and not very intuitive).
+- Aside from that there is not much in this section that we did not already cover in others.
+
+```
+# Specify the model
+m1 <- lm(log(conc) ~ source + factor(percent), data = pigs)
+EMM.source <- emmeans(m1, "source")
+pairs(EMM.source, infer = TRUE, type = "response")
+
+# Matrix display of the pairwise contrasts
+pwpm(EMM.source, flip = TRUE)
+
+# Effect size (Cohen's d) of pairwise comparison 
+eff_size(EMM.source, sigma = sigma(m1), edf = 23) # edf = degrees of freedom from model
+
+# Graphin the EMMS (red overlap means non-significant! default Tukey adjusted)
+plot(EMM.source, comparisons = TRUE, xlab = "Estimated log(concentration)") + theme_classic()
+
+# using a new plot approach with p-values associated with pairwise comparison
+pwpp(EMM.source) + theme_classic()
+
+# These graphs can get cluttered tho
+m2 <- lm(log(conc) ~ source * factor(percent), data = pigs)
+EMM.source.percent <- emmeans(m2,  ~ source + percent)
+pwpp(EMM.source.percent, type = "response") + theme_classic()
+
+# Visualize this by source to declutter - additionally now it is doing percent pairwise comparisons nested within source!
+# Notice the p-values are now stronger!
+pwpp(EMM.source.percent, by = "source", type = "response") + theme_classic()
+```
+
+# Part 5: Interaction Analysis in Emmeans
+
+```
+# Check the data
+str(auto.noise)
+xtabs(~ size + type + side, auto.noise)
+
+# Quickly view the data
+auto.noise %>%
+  ggplot(aes(x = size, y = noise, color = type)) +
+  facet_wrap(~side) +
+  geom_jitter(width = .2, size = 3, alpha = .7) +
+  theme_classic()
+
+# Specify a model
+noise.lm <- lm(noise/10 ~ size * type * side, data = auto.noise)
+anova(noise.lm)
+Anova(noise.lm, type = "III")
+
+# This is bad (misleading results); however, technically this isn't always bad to do- but it is in this case
+one.emms <- emmeans(noise.lm, pairwise ~ size)
+plot(one.emms, xlab = "Estimated Noise/10") + theme_classic()
+
+# Visualize the data using emmip() - this is estimated data not raw data
+# What do we see? Medium is not always louder!
+emmip(noise.lm, type ~ size | side, CIs = TRUE) + theme_classic()
+
+# Calculating emmeans for the two-way interaction
+two.emms <- emmeans(noise.lm, pairwise ~ size | type)
+two.emms
+
+# plot this
+plot(two.emms, comparisons = TRUE) + theme_classic()
+```
+
+| Data Plot vs Model Plot (Visualizing the Interaction) |
+|-------------------------------------------------------|
+| <img width="1236" height="609" alt="Screenshot 2025-08-27 at 4 27 41 PM" src="https://github.com/user-attachments/assets/be4a5671-ea6a-497f-9a61-ce37c6dceb1f" /> |
+
+- Above we can see the distinction between plotting the raw data vs what the model looks like. Both plots capture a pretty strong interaction between 'type' and 'size', where medium size cars that are Std type are much loud than those that are Octel, however, this loudness from Std is not really present in size S and L cars. 
+
+```
+
+```
+
+
 
