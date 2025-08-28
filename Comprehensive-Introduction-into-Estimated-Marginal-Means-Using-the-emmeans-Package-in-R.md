@@ -656,7 +656,7 @@ plot(EMM3, comparisons = TRUE, xlab = "Estimated Miles Per Gallon (MPH)") + them
 - We can view the EMMs, pairwise comparison, and p-values within a matrix instead of separate tables using the `pwpm()` function, which can be useful when there are many levels within one or two factors.
 - Within `pwpm()`, you can also run non-inferiority tests using the 'delta' argument- this is more for clinical trials so we will not cover that here.
 - We can calculate **effect sizes** using `emmeans()` (not sure if this is helpful since there are other functions available to do this), using the `eff_size()` function, however you will need to specify the EMMs, the **standard error** of the model, which is very similar to the standard deviation of the residuals, and the error degrees of freedom to the F-statistic of the lm model (it's a bit of work and not very intuitive).
-- Aside from that there is not much in this section that we did not already cover in others.
+- A very power function that is explore here but not in depth (but it really should), is the `contrast()` function. This makes follow-up tests much more flexible, since we can do analyses outside of just pairwise comparisons. For example, we can specify the argument 'method' to 'pairwise' comparisons if that is what we want to do, but we can also specify it to consecutive contrasts ("consec"), effect coding ("eff"), dummy coding ("trt.vs.ctrl"), polynomial ("poly"), and much more. This is something that we should really follow up on in our own guide. 
 
 ```
 # Specify the model
@@ -728,8 +728,107 @@ plot(two.emms, comparisons = TRUE) + theme_classic()
 - Above we can see the distinction between plotting the raw data vs what the model looks like. Both plots capture a pretty strong interaction between 'type' and 'size', where medium size cars that are Std type are much loud than those that are Octel, however, this loudness from Std is not really present in size S and L cars. 
 
 ```
+# Simple contrasts
+noise.emm <- emmeans(noise.lm, ~ size * side * type)
+ref_grid(noise.lm)
+ref_grid(noise.lm) @ grid
+
+# These are equivalent
+pairs(noise.emm, simple = "size")
+pairs(noise.emm, by = c("side", "type"))
+
+# Running simple contrasts - pairwise contrasts while removing one factor
+contrast(noise.emm, "consec", simple = "each", combine = TRUE, adjust = "mvt")
+
+# Running interaction contrasts (contrast of contrasts); Skipping section
+contrast(two.emms[[1]], "poly")
+IC_st <- contrast(two.emms[[1]], interaction = c("poly","consec"), by = NULL)
+IC_st
+
+# What contrast is being tested
+coef(IC_st)
+
+# Skipped some important stuff related to contrasts and interpreting them
+# Ex: Testing Linear vs Quadratic Contrast As Main Effects and Interactions
+```
+
+| Three Factor EMMs Reference Grid | `contrast()` for simple consecutive pairwise comparisons | Consecutive Simple Pairwise Contrasts |
+|--------------------------|--------|------------------------------------------|
+| <img width="271" height="368" alt="Screenshot 2025-08-28 at 1 01 45 PM" src="https://github.com/user-attachments/assets/f0736ea3-b61a-46fb-acaa-089c210bd399" /> | <img width="790" height="517" alt="Screenshot 2025-08-28 at 1 12 21 PM" src="https://github.com/user-attachments/assets/1b73482c-ec10-411a-bcf6-7b2fe5b7063e" /> |<img width="639" height="462" alt="Screenshot 2025-08-28 at 1 02 18 PM" src="https://github.com/user-attachments/assets/78bf5ce0-4a89-4581-b8f2-9aa4bdf03b25" /> |
+
+- Here is an example of how to analyze a three-way interaction with three factors. This is not absolute, there can be other courses that the analyst can take. First we start by printing out the reference grid for the model we specified. We see that there are three factors: size (three levels), type (two levels), and side (two levels), thus, there are 3 x 2 x 2 = 12 cell means that will be calculate, and those means will be used to generate the marginal means. Additionally we see that three observations for each level combination of size, type and size.
+- In the middle table we use the `contrast()` function, which is a very important function within the 'emmeans' package that also takes in several arguments. What makes it unique is that we can use this extend our EMMs comparisons past pairwise. On the left side of the middle table we specified the 'simple' argument, which is not unique to `contrast()`, but what it does is organize the EMMs so that the ones that correspond to 'size' are conditional on the other two factors- aka EMMs are calculated for all level combinations of the other two factors. On the right side of the middle table we specified the argument 'method = "consec"', which basically creates **consecutive comparisons**. This only compares the EMMs of levels that are adjacent to each other- so we see in our output that there are no S-L comparisons. This is ideal if your factor is ordinal in some way and can help with power by not including calculations for comparisons we don't care for. 
+- The table to the right is the most comprehensive- here we do **simple consecutive comparisons** for all factors in the three-way interaction, adjust for multiple comparison using "mvt", and then combine the three list into one nice table. This is very useful to get the most information we need from a three-way interaction. 
+- Additionally, there is more information that should be covered about the `contrast()` function and how it relates to polynomial and polynomial interaction contrasts, but we will be skipping that for now. 
 
 ```
+fiber.lm <- lm(strength ~ diameter*machine, data = fiber)
+
+# Create an aggregate dataset
+fiber.agg <- fiber %>%
+  group_by(machine) %>%
+  summarise(mean_diameter = mean(diameter),
+            mean_strength = mean(strength))
+
+# View the data as descriptives
+ggplot() +
+  geom_point(data = fiber, aes(x = diameter, y = strength, color = machine)) +
+  geom_point(data = fiber.agg, aes(x = mean_diameter, y = mean_strength, color = machine),
+             size = 5, shape = 2) +
+  geom_smooth(data = fiber, aes(x = diameter, y = strength, color = machine),
+              method = "lm", se = F, linewidth = .5) +
+  facet_wrap(~machine) +
+  theme_classic()
+
+# Compare slopes
+emtrends(fiber.lm, pairwise~ machine, var = "diameter")
+
+# Visualize the model estimated slopes (trends)
+emmip(fiber.lm, machine ~ diameter, cov.reduce = range) + theme_classic()
+```
+
+| Visualizing the Data vs the Model  | Slope Contrasts (Not Simple Slopes) |
+|------------------------------------|-------------------------------------|
+| <img width="1091" height="535" alt="Screenshot 2025-08-28 at 5 39 54 PM" src="https://github.com/user-attachments/assets/9fb8c0b3-760e-46b3-bc06-53f35cb2b4d3" /> | <img width="574" height="312" alt="Screenshot 2025-08-28 at 5 45 48 PM" src="https://github.com/user-attachments/assets/7b01a0d9-f331-41f9-8e68-9650af17f443" /> |
+- The plot on the left side is comparing the descriptive data information to that of the model. For the descriptive part, we generated slopes using OLS within `ggplot()`, additionally we plotted the means of each factor to also compare for the effect of machine rather than just look at slopes. For the model plot, it is just showing the slopes overlap each other, and not surprisingly they look to be very similar. 
+- We can confirm they are similar by doing a pairwise comparisons of the slopes with a Tukey adjustment and see that there are no significant p-values.
+
+```
+# Specify three complicated models
+org.quad <- lm(cbind(sales1, sales2) ~ poly(price1, price2, degree = 2) + day + store, data = oranges)
+org.int <- lm(cbind(sales1, sales2) ~ price1 * price2 + day + store, data = oranges)
+org.add <- lm(cbind(sales1, sales2) ~ price1 + price2 + day + store, data = oranges)
+
+# Let's view these models (Creates a Plot for Each Outcome)
+emmip(org.quad, price2 ~ price1 | variety, mult.name = "variety", cov.reduce = FALSE) + theme_classic()
+emmip(org.int, price2 ~ price1 | variety, mult.name = "variety", cov.reduce = FALSE) + theme_classic()
+emmip(org.add, price2 ~ price1 | variety, mult.name = "variety", cov.reduce = FALSE) + theme_classic()
+
+# Which model to use?
+nrow(coef(org.add)); nrow(coef(org.int)); nrow(coef(org.quad)); 
+anova(org.add, org.int, org.quad) # it doesn't matter; we will use middle one
+
+# Emtrends (price1 slopes)
+emtrends(org.int, pairwise ~ variety, var = "price1", mult.name = "variety", infer = TRUE)
+emtrends(org.int, pairwise ~ variety, var = "price1", mult.name = "variety", infer = TRUE,
+         at = list(price2 = c(65))) # Increase price2 from mean changes results (weakens them)
+emtrends(org.int, pairwise ~ variety, var = "price1", mult.name = "variety", infer = TRUE,
+         at = list(price2 = c(33))) # Decreasimg price2 from mean changes results (strengthens them)
+
+# Emtrends (price2 slopes; similar results as above)
+emtrends(org.int, pairwise ~ variety, var = "price2", mult.name = "variety", infer = TRUE)
+```
+
+| Specifying Non-Linear Multivariate Models |
+|-------------------------------------------|
+| <img width="1390" height="581" alt="Screenshot 2025-08-28 at 5 50 33 PM" src="https://github.com/user-attachments/assets/2b7298d4-2d1f-46f8-b06d-579ed3b52f15" /> |
+
+- Here we specified three different multivariate models. This can be done using the `lm()` function by having two vectors `cbind()` in the response variable part of the model. The models differ because in one the predictors price where modeled as polynomial (I think quadratic), in another there is an interaction specified between the two continuous covariates, and in the third model it is just main effects. Visually we can see how these different specifications produce different looking lines, where in the first we see the lines are allowed to curve, in the second we see the slope are allowed to differ, and in the third the slopes are the same but the intercepts are different. 
+- The code here talks about how to interpret the results from a multivariate model- this can be further expanded upon later.
+
+# Part 6: Transformations and link functions in emmeans
+
+
 
 
 
