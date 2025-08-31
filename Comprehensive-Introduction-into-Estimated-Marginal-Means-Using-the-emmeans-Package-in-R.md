@@ -920,4 +920,31 @@ plot(neur.Tret.emm, type = "response") +
 
 - More information on plotting but honestly I don't think it is that important. 
 
+```
+# Model having both a response transformation and a link function
+warp.glm <- glm(sqrt(breaks) ~ wool*tension, family = Gamma(link = "inverse"), data = warpbreaks)
+ref_grid(warp.glm)
+ref_grid(warp.glm) @ grid
+
+# Calculate predicted means in the transformed scale (sqrt() + inverse())
+emmeans(warp.glm, ~ tension | wool)
+
+# Calculated predicted means conditional on wool (undo both transformations)
+emmeans(warp.glm, ~ tension | wool, type = "response")
+
+# Calculate predicted means condition on wool (undo link transformation, still sqrt transformed)
+emmeans(warp.glm, ~ tension | wool, type = "unlink")
+```
+
+| Transformation of Response Variable Across Factors With Link Transformation Included | Predicted Cell Means At Different Back Transformation States |
+|-------|-------------|
+| <img width="1097" height="503" alt="Screenshot 2025-08-30 at 10 28 02 PM" src="https://github.com/user-attachments/assets/782b51b0-e6cf-464b-b708-3f17ba12a142" /> | <img width="538" height="616" alt="Screenshot 2025-08-30 at 10 58 53 PM" src="https://github.com/user-attachments/assets/e56accab-4890-4e3b-b352-37b041c8ea7f" /> |
+
+- In the plot to the left we see the response scale 'breaks' in its original units (10-70), when transformed with a square root (3.16-8.37), and when transformed with the inverse of the square root (0.119 - 0.312). We are showing this because the model we fit to the outcome 'breaks' from the warpbreaks dataset is a Gamma regression with an inverse link function and a `sqrt()` transformed response. Thus the math that will be taking place in the model will be on this transformed scale of both the response and the link function. 
+- This becomes very apparent when we print out the estimated cell means for level combinations of tension and wool. On the top table (right side), we see that the means are ranging from 0.153 - 0.232, this is because the math is being done on the inverse scale with a square root response variable. In the middle table we have undone the link function and only the link function, which was the inverse, so the predicted means are the square root of the response. The last table shows the means when both the link function and the square root transformation are removed. As mentioned multiple times, all of the math is done on the square root transformed + link function inverse scale, therefore the t.ratios and p.values will be identical across the tables (not shown here).
+
+```
+
+```
+
 
