@@ -827,8 +827,97 @@ emtrends(org.int, pairwise ~ variety, var = "price2", mult.name = "variety", inf
 - The code here talks about how to interpret the results from a multivariate model- this can be further expanded upon later.
 
 # Part 6: Transformations and link functions in emmeans
+- When working with a transformed response variable, such as when you use `invert()`, `log()` or some other transformation within the call line of the model, that information about its transformation will be saved. For example, you will be able to see it in the call line of the model and when you run `emmeans()` on the model, the scale of the response variable will be presented at the bottom.
+- This is very important because the math that is taking place, such as generating the estimated marginal means from the cell means of the factors in your model and the average of the covariates, is all being done in the transformed scale. Thus, the estimates that you see from the EMMs, their standard errors, and the 95% CI are all in this transformed scale.
+- If we want to see this information back into the units of the response variable, we can use the argument 'type' and set it equal to "response". Now the output will represent EMMs, their standard errors, and the 95% CI in the original units of the response variable. However, it is very important to remember that regardless that math was still done in the transformed scale- therefore the linear relationship between the predictors and the outcome only applies in that scale and not that of the response! (I think!)
+ - So basically, any t tests or p-values that you report all represent math done in the transformed scale, whether or not your back-transform the EMMs.
+
+```
+pigs.lm <- lm(log(conc) ~ source + factor(percent), data = pigs)
+
+# Get the estimated marginal means
+emm.src <- emmeans(pigs.lm, "source")
+ref_grid(pigs.lm)
+str(emm.src) # it's like ref_grid but for an emmGrid object
+
+# Run summary on emmeans; almost like re-specifying what was coded for emmeans()
+summary(emm.src, infer = TRUE, null = log(35)) # Basically comparing against a specified mean
+summary(emm.src, infer = TRUE, null = log(35), type = "response") # Converts it back to 'conc' units
+```
+
+| EMMs Output In Transformed and Back-Transformed Table |
+|-------------------------------------------------------|
+| <img width="533" height="327" alt="Screenshot 2025-08-29 at 1 42 50 PM" src="https://github.com/user-attachments/assets/383a3070-a935-4b49-946c-214f22f4a29f" /> |
+
+- Above are two tables showing the output of EMMs for the factor "source" that was specified in the 'pigs.lm' model. We see from the model specification that the outcome 'conc' was transformed into the natural log using the `log()` function. On the top table we see EMMs that range from 3.39-3.80, this is because they are in the natural log scale and that is reminded to us by the bottom output part that states 'Results are given on the log (not the response) scale.' The table below shows the EMMs in their original units of percentages (back transformed) and this is more obvious considering their range (29.8 - 44.6). Additionally we see the message 'Intervals are back-transformed from the log scale'. 
+- The next important thing to notice is the 't.ratio' and the 'p.value', they are identical between tables. This is because the math itself is being done in the transformed scale and that information is left alone when EMMs are back transformed. 
+
+```
+# Explore neuralgia dataset
+str(neuralgia)
+
+# Generate contingency tables (see the interaction effect)
+addmargins(xtabs(~ Pain + Treatment + Sex , neuralgia))
+round(addmargins(prop.table(xtabs(~ Pain + Treatment + Sex , neuralgia), margin = 3)),2)
+
+# Specify the model
+neuralgia.glm <- glm(Pain ~ Treatment * Sex + Age, family = binomial(), data = neuralgia)
+Anova(neuralgia.glm, type = "III")
+
+# Obtain the EMMs
+ref_grid(neuralgia.glm)
+neuralgia.emm <- emmeans(neuralgia.glm, "Treatment", type = "response")
+str(neuralgia.emm)
+neuralgia.emm
+pairs(neuralgia.emm, reverse = TRUE, infer = TRUE)
+
+# Always plot the emms
+plot(neuralgia.emm, comparisons = TRUE, xlab = "Estimated Pain (Probabilities)") + theme_classic()
+```
+
+| Back-Transformed Logit Pairwise Comparisons (OR) | Estimated Probabilities Plot |
+|--------------------------------------------------|------------------------------|
+| <img width="602" height="212" alt="Screenshot 2025-08-30 at 7 02 27 PM" src="https://github.com/user-attachments/assets/86cfeda7-0511-4c94-bd14-0c6fcbbce3a0" /> | <img width="470" height="429" alt="Screenshot 2025-08-30 at 7 02 57 PM" src="https://github.com/user-attachments/assets/0908f674-fd18-4694-a390-5584a87cae19" /> |
+
+- The table to the left is the pairwise comparison of back transformed logits. Since it is not possible to subtract proportions from each other, instead we obtain an output of odds ratios (OR). Interestingly, the `pairs()` function for some reason produces OR regardless of whether the EMMs were specified as 'type = "response"', however specifying 'specs' to 'pairwise~' will produce logit differences. The table shows that by default Tukey method for multiple comparison was sone. Additionally, comparing the z.ratio and the p.value to a table of logit differences will be identical to that of the ORs because the math is done on the logit scale. 
+- We can also plot the back transformed probabilities if we want to. 
+
+```
+# Address the interaction
+neuralgia.emm2 <- emmeans(neuralgia.glm, ~ Treatment | Sex)
+
+# Plot the interaction
+plot(neuralgia.emm2, comparisons = TRUE)
+emmip(neuralgia.emm2, Sex ~ Treatment) + theme_classic()
+
+# Investigate the interaction with pairwise comparisons
+pairs(neuralgia.emm2, infer = TRUE)
+```
+
+| Plotting the Estimated Cell Means of Two Factors To Investigate an Interaction |
+|-------------------------------------------|
+| <img width="1181" height="583" alt="Screenshot 2025-08-30 at 7 33 49 PM" src="https://github.com/user-attachments/assets/77a95e1b-14d6-4a8b-9a63-e6b543c597d3" /> |
+
+- Above we are not plotting **estimated marginal means** because that only applies to when we plot the predicted means of one factor which happens to be calculated by averaging across the predicted means of the levels of another factor (whatever is specified in the original model). Instead we are plotting the predicted means for the level combinations of 'Sex' and 'Treatment' to visualize if there is an interaction effect. Instead, it looks like there is clear evidence for the main effects of Treatment and for Sex, but no interaction appears to be present. 
+- Interestingly, there technically is an interaction taking place because while not very noticeable in the graph, in females there is no significant difference between treatment A and treatment P, but that difference is present in males. 
+
+```
+# Different ways to plot what we covered above (idk about scale approach)
+neur.Tret.emm <- suppressMessages(emmeans(neuralgia.glm, "Treatment"))
+plot(neur.Tret.emm, xlab = "Estimated Pain (Logit)", comparisons = TRUE) + theme_classic()
+plot(neur.Tret.emm, type = "response", xlab = "Estimated Pain (Proportion)") + theme_classic()
+plot(neur.Tret.emm, type = "scale", xlab = "Estimated Pain (Portion)- calculated in Logit Scale", comparisons = TRUE) + theme_classic()
+plot(neur.Tret.emm, type = "scale", breaks = seq(0.10, 0.90, by = 0.10),
+     minor_breaks = seq(0.05, 0.95, by = 0.05)) + theme_classic()
+
+# Plotting but incorporating ggplot() functions
+plot(neur.Tret.emm, type = "response") +
+  ggplot2::scale_x_continuous(trans = scales::asn_trans(),
+                              breaks = seq(0.10, 0.90, by = 0.10)) +
+  theme_classic()
+```
 
 
-
+- More information on plotting but honestly I don't think it is that important. 
 
 
