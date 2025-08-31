@@ -944,7 +944,39 @@ emmeans(warp.glm, ~ tension | wool, type = "unlink")
 - This becomes very apparent when we print out the estimated cell means for level combinations of tension and wool. On the top table (right side), we see that the means are ranging from 0.153 - 0.232, this is because the math is being done on the inverse scale with a square root response variable. In the middle table we have undone the link function and only the link function, which was the inverse, so the predicted means are the square root of the response. The last table shows the means when both the link function and the square root transformation are removed. As mentioned multiple times, all of the math is done on the square root transformed + link function inverse scale, therefore the t.ratios and p.values will be identical across the tables (not shown here).
 
 ```
+# Standardized response
+fiber.lm <- lm(scale(strength) ~ machine * scale(diameter), data = fiber)
+emmeans(fiber.lm, "machine")   # on the standardized scale
+emmeans(fiber.lm, "machine", type = "response")   # strength scale (undo the scale)
 
+# Plotting the predicted means
+emmip(fiber.lm, machine ~ diameter, cov.reduce = F, CIs = TRUE)
+plot_model(fiber.lm, type = "pred", terms = c("diameter", "machine"))
+
+# Now let's try emtrends
+emtrends(fiber.lm, "machine", var = "diameter") # scale(machine)/diameter (partially standardized)
+emtrends(fiber.lm, "machine", var = "diameter", regrid = "response") # removes all scaling (not standardized)
+mean(fiber$diameter) ; sd(fiber$diameter)
+emtrends(fiber.lm, "machine", var = "scale(diameter, 24.133, 4.323)") # scale(machine)/scale(diameter) - dumbbb
 ```
 
+| 4 Plots Showing Regular Scale, Partially Standardized, and Fully Standardized OMMs |
+|------------------------------------------------------------------------------------|
+| <img width="1379" height="709" alt="Screenshot 2025-08-31 at 2 31 15 AM" src="https://github.com/user-attachments/assets/04a9f859-bad5-47b1-9b5b-0818dbf9b64e" /> |
+
+- Above we have four plots that show the same information, just that in some plots one or both of the variables (diameter and strength) were standardized using the `scale()` function. It is important to mention that the `scale()` was used on the variables before grouping them by machine- had this step be missed then every standardized variable would have a mean of 0, which is not the case. 
+- The coordinates are showing the OMM for each level of machine, which is similar but not the same as the EMMs that are generated from the model using the `emmeans()` function. The reasoning for standardizing the variables is to get an overall feeling of the effect size, which is a standardized measure of how strong an effect is, aka a standardized mean difference.
+
+| Predicted Standardized Values of Strength |
+|-------------------------------------------|
+| <img width="975" height="567" alt="Screenshot 2025-08-31 at 3 47 37 AM" src="https://github.com/user-attachments/assets/ffe4d232-3b86-4979-9bf0-e8fec7240c4b" /> |
+
+- These are the predicted means from the model using `emmip()` and `plot_model()`. An interesting thing to note is that (to the best of my knowledge) the outcome will remained standardized but the 'diameter' predictor will be back transformed into its original units for some reason. The perk of the `emmip()` plot is that it also informs us where there are values for the data (the horizontal rectangles) while the `plot_model` plot ignores that information and makes it appear like there is data across the whole range of 'diameter', which is not the case.
+
+| Machine EMMs | Estimated Linear Trends |
+|--------------|-------------------------|
+| <img width="571" height="311" alt="Screenshot 2025-08-31 at 11 49 53 AM" src="https://github.com/user-attachments/assets/57bab410-c09e-4d57-83bc-64b292d9a8fa" /> | <img width="629" height="482" alt="Screenshot 2025-08-31 at 11 51 19 AM" src="https://github.com/user-attachments/assets/9da6b959-c415-4a63-b877-5e54011eb4a6" /> |
+
+- When looking at the EMMs, it is mentioned that they may be misleading due to the interaction. This because 'scale(diameter)' is also included in the model. I don't think this is a bad thing at all and what we are seeing are literally adjusted means, which is very reasonable to report. On the top we see the results as effect sizes, due to both the predictor and outcome being standardized within the model. We can also use the 'type = "response' to essentially remove the scale transformation, which will return the EMMs into the original units. Notice how this information from the table closely matches the OMMs from the plots above. 
+- In the second table we see the results from the estimated linear trends, so these are slopes- technically simple slopes. The results are incomplete, there really should be a p-value, which we could have obtained by including 'infer = TRUE'. Anyway, we are most interested in the beta coefficients themselves. For the table on the top, we can see the fully standardized beta coefficients, which represent the expected change of the outcome in standard units for every one standard unit increase in the predictor. Since the slopes (0.960, 0.745, 0.751) are fully standardized, then they are comparable to each other, meaning that the slope for A is the largest. However, without doing pairwise comparisons on these slopes we won't know for sure. To confirm that these are standardized we can compare them to the model output slopes at the very bottom of the table (0.960, 0.960 - 0.215, 0.960 - 0.209). Also, as we can see from the code in `emtrends()`, simply using `scale()` on diameter is not enough, you also need to include its mean (24.133) and standard deviation (4.323) to get it to work. The middle table, when the `scale()` does not get specified shows you a partial standardized output and lastly to have it in the original units we can specify 'regrid = "response"'. 
 
