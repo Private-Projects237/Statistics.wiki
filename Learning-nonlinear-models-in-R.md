@@ -133,8 +133,9 @@ fit.nl <- nls(circumference ~ SSlogis(age, Asym, xmid, scal),
 
 ```
 # Fitting a model that accounts for changes in variance with x
+library(nlme)
 fit.gnls <- gnls(circumference ~ SSlogis(age, Asym, xmid, scal),
-                  data = Orange, weights = varFixed(~age))
+                 data = Orange, weights = varFixed(~age))
 ```
 
 - When we fit the model above, we see that the errors do improve a bit- not perfect but it is better. 
@@ -152,7 +153,8 @@ fit.gnls <- gnls(circumference ~ SSlogis(age, Asym, xmid, scal),
 
 ```
 #### Option 1: bootstrapping
-
+library(nlraa)
+library(ggplot2)
 prd_fun <- function(x) predict(x, newdata = data.frame(age = 100:1600))
 system.time(fit.gnls.bt <- boot_nlme(fit.gnls, prd_fun, R = 1e3))
 
