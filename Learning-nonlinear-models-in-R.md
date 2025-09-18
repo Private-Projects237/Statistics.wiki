@@ -179,7 +179,7 @@ ggplot(plot_data, aes(x = age, y = median)) +
 
 | Nonlinear Model Using Bootstrapping to Plot 95% CI across Age |
 |---------------------------------------------------------------|
-| <img width="602" height="475" alt="Screenshot 2025-09-18 at 5 31 21 PM" src="https://github.com/user-attachments/assets/a0d6d4f1-9c31-4a7a-aa71-c83d7aea2736" /> |
+| <img width="500" height="350" alt="Screenshot 2025-09-18 at 5 31 21 PM" src="https://github.com/user-attachments/assets/a0d6d4f1-9c31-4a7a-aa71-c83d7aea2736" /> |
 
 #### Option 2: NL Quantile Regression
 
