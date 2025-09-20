@@ -115,9 +115,58 @@ summary(fit2)
 
 
 ## Method 2: `nlraa`
+- Another approach is to use "self-start" function that are provided by the 'nlraa' package. There are three functions available, but "one with 4 parameters seems to have issues" (idk what that means). The `SSquadp3()` was designed to parameterized the quadratic term, but since we care more about the joint point, we will use the `SSquadp3xs()` function. 
 
+- This approach literally does all the work for us and we see that the estimates from the model are basically identical to the output of the previous two models. However I did notice that it took an extra iteration to converge. 
 
+```
+# Using nlraa; just fit the model
+fit3 <- nls(formula = y ~ SSquadp3xs(x, a, b, jp),
+            data = cotton)
 
+summary(fit3)
+```
 
+## Method 3: Convoluted way
+- This is pretty cool, basically the authors created a function called `quad_plateau()`, where all you need to do is specify the dataset, the x and y predictors, and then it runs a quadratic plateau model on your data and returns the estimated beta coefficients along with other model fit related indices. Additionally this function has an argument called plot where if you set it to true it will plot the model.
+
+```
+# Use the convoluted approach
+devtools::source_url("https://raw.githubusercontent.com/austinwpearce/SoilTestCocaCola/main/quad_plateau.R")
+
+# Run a quadratic to plateau model using quad_plateau
+quad_plateau(cotton, x, y)
+
+# use the same function to plot 
+quad_plateau(cotton, x, y, plot = TRUE) + theme_classic()
+```
+
+| Model Output | Plotting the data |
+|--------------|-------------------|
+| <img width="343" height="267" alt="Screenshot 2025-09-20 at 5 03 19 PM" src="https://github.com/user-attachments/assets/aa354133-f110-4f29-b81e-5191927942e8" /> | <img width="617" height="476" alt="Screenshot 2025-09-20 at 5 03 43 PM" src="https://github.com/user-attachments/assets/14e22f70-efc0-48de-a181-63b30dab6319" /> |
+
+## Bonus: Quick figure with QP line
+- Here is the authors approach to fitting the model line into `ggplot()`. Might as well mention it just in case there are some discrepancies between this approach and using `plot_model()` instead. 
+
+```
+cotton %>% 
+  ggplot(aes(x, y)) +
+  geom_point(size = 3,
+             alpha = 0.5) +
+  geom_line(stat="smooth",
+            method = "nls",
+            formula = y ~ SSquadp3xs(x, a, b, jp),
+            se = FALSE,
+            color = "#CC0000") +
+  labs(title = paste(
+    "Soil test correlation with quadratic plateau for", nrow(cotton), "cotton trials"),
+    y = "Relative yield (%)",
+    x = "Soil Test K (mg/kg)")
+```
+
+| Plotting the Fitted Line using `geom_line()` and `SSquadp3xs()`|
+|----------------------------------------------------------------|
+| <img width="500" height="350" alt="Screenshot 2025-09-20 at 5 12 25 PM" src="https://github.com/user-attachments/assets/5a40e67f-cde2-4c8d-9b48-96912949b9b0" /> |
+ 
 
 
