@@ -77,7 +77,7 @@ plot_model(fit1, type = "pred", terms = c("x")) +
   labs(title = paste(
     "Relative yield and soil potassium for", nrow(cotton), "cotton trials"),
     y = "Relative yield (%)",
-    x = "Soil Test K (mg/kg)")=
+    x = "Soil Test K (mg/kg)")
 ``` 
 - How to interpret the parameters from the model?
 - Well 'a' represents the y-intercept, 'b' is the linear slope (not quadratic), which is 1.191, and the 86.197 is the joint point ('jp'). However, notice that the model does not tell you what the quadratic slope is. We can derive that tho, by taking the linear slope (1.91) and dividing it by the joint point (86.197) and multiplying that by -0.5, which is -0.5 * 1.91/86.197 = -0.011. 
