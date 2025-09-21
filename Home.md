@@ -89,7 +89,7 @@ Below are descriptions of different statistical approaches and the code for them
 ## Nonlinear Models
 - Three video introduction to nonlinear models from Fernando Miguez that is references in the nlraa Github: [Learning nonlinear models in R](https://github.com/Private-Projects237/Statistics/wiki/Learning-nonlinear-models-in-R)
 - A guide in R to fit quadratic-plateau models in R: [Fit quadratic-plateau models in R](https://github.com/Private-Projects237/Statistics/wiki/Fit-quadratic%E2%80%90plateau-models-in-R)
-- Another guide to using quadratic-plateau models in R except this one uses bootstrapping approaches: [Quadratic-plateau response](https://cran.r-project.org/web/packages/soiltestcorr/vignettes/quadratic_plateau_tutorial.html)
+- Another guide to using quadratic-plateau models in R except this one uses bootstrapping approaches: [Quadratic-plateau response](https://github.com/Private-Projects237/Statistics/wiki/Quadratic%E2%80%90plateau-response)
 
 ## Quadratic Linear Mixed Effects Models
 - Modeling predictors as quadratic: [Quadratic Linear Mixed Effects Models](https://github.com/Private-Projects237/Statistics/wiki/Quadratic-Linear-Mixed-Effects-Models)
