@@ -170,7 +170,7 @@ model_plot + cstv1_plot + plat1_plot
 
 | Comprehensive Visualization of the Model and 95% CI from Bootstrapping |
 |------------------------------------------------------------------------|
-| <img width="895" height="511" alt="Screenshot 2025-09-22 at 2 17 00 AM" src="https://github.com/user-attachments/assets/33de3cb0-8642-4d96-9541-a32b77ba0960" /> |
+| <img width="800" height="400" alt="Screenshot 2025-09-22 at 2 17 00 AM" src="https://github.com/user-attachments/assets/33de3cb0-8642-4d96-9541-a32b77ba0960" /> |
 
 #### Approach 2
 
