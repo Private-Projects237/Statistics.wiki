@@ -1,6 +1,8 @@
 # Overview
 Disclaimer! The following guide was created using simulated data and was not following any specific guide on the internet. In other words, this is something that I came up with that makes sense to me at face value, but since there is no specific guide to tie it back to, there is some uncertainty on whether the following information is fully accurate. Regardless of this limitation, the information has very good face validity- feel free to judge if you agree. Anyway, the goal will be to generate some dummy data and use bootstrapping to investigate whether or not the estimated parameters between two groups, specifically for the plateau and the value of x at the plateau, are different from each other using 95% confidence intervals. These confidence intervals represent the **difference**, they are not 95% confidence intervals of the estimates themselves.
 
+**Disclaimer:** Unsure if any of the bootstrapping results still hold if there group sizes are different from each other. For this example our groups have the same sample size!
+
 ## Part 1: Generating the data
 
 - I usually get annoyed with simulated data because it takes several lines of code to do it, luckily this did not come out that bad!
@@ -116,8 +118,15 @@ model_plot <- ggplot(corr_df2, aes(x = STV, y = RY, color = group)) +
 
 ## Part 4: Hypothesis Testing with Bootstrapping Estimate Differences and 95% Confidence Intervals 
 
+- There are two approaches laid down below. From the two, it seems that approach 2 is probably the best way to go. However, both approaches produced nearly the same results, so it really might not matter that much on which one is chosen. 
+
 
 #### Approach 1
+
+- The first approach is pretty straight forward, we separate the datasets by group and then we run the `boot_quadratic_plateau()` function on the dataset and the predictors of interest. Notice we are not using a model object as an input into this function. The output then a row of estimates from the model of each bootstrapped dataset that was specified in the 'n' argument. 
+- After this is done, we take the corresponding estimates between the groups and take their difference, basically creating a vector of estimate differences, we do this for both the join point and the plateau.
+- We then use the `quantile()` function on the difference and generate the values at the 5th and 95th percentile, essentially creating a 95% confidence interval. If the value 0 is not within this range, then we can say there is a significant difference!
+
 ```
 # Approach 1, bootstrapping separately then taking the mean difference
 boot_qp1 <- boot_quadratic_plateau(filter(corr_df2, group == "group1"), STV, RY, n=10000)
@@ -149,9 +158,27 @@ cstv1_plot <- data.frame(ctsv=cstv_diff_opt1) %>%
 library(patchwork)
 model_plot + cstv1_plot + plat1_plot 
 ```
+- We can see from the output below that there is **no significant difference**  in 'CSTV' between groups but there is **a significant difference** between the plateau level! 
 
+| 95% Quantile Results |
+|----------------------|
+| <img width="300" height="110" alt="Screenshot 2025-09-22 at 2 14 01 AM" src="https://github.com/user-attachments/assets/23af95c6-356e-4946-8207-bd10d929a93f" /> |
+
+
+- Below is a plot if we want to visualize everything all at once as a plot rather than a table. This is good for educational purposes but overall a bit too much.
+
+
+| Comprehensive Visualization of the Model and 95% CI from Bootstrapping |
+|------------------------------------------------------------------------|
+| <img width="895" height="511" alt="Screenshot 2025-09-22 at 2 17 00 AM" src="https://github.com/user-attachments/assets/33de3cb0-8642-4d96-9541-a32b77ba0960" /> |
 
 #### Approach 2
+
+- As mentioned, this approach is likely to be more accurate but it does require a bit of work. Essentially what we are doing is creating a custom function called `boot_diff()`, where we are splitting the data by two groups and then in those groups running a separate quadratic to plateau model using `nls()` with `SSQuadp3xs()`, obtaining the estimates, calculating the join point and the level of plateau, and then taking the difference.
+
+- Honestly looking at the code I am having a hard time seeing what makes this so special lol- I think I need to revisit this on a later date. 
+
+
 ```
 # Approach 2, bootstrapping the whole dataset together
 library(boot)
@@ -196,15 +223,15 @@ boot_diff <- function(data, indices) {
 }
 
 # Run bootstrapping
-boot_result <- boot(data = corr_df2, statistic = boot_diff, R = 1000)
+boot_result <- boot(data = corr_df2, statistic = boot_diff, R = 10000)
 
 # Save the information of each model iteration into an object
 plateau_diff_opt2 <- boot_result$t[,2]
 cstv_diff_opt2 <- boot_result$t[,1]
 
 # Create 95% confidence intervals from the output
-quantile(cstv_diff_opt2, c(.05, .50, .95))
-quantile(plateau_diff_opt2, c(.05, .50, .95))
+quantile(cstv_diff_opt2, c(.05, .50, .95), na.rm = T)
+quantile(plateau_diff_opt2, c(.05, .50, .95), na.rm = T)
 
 # Create a plots from the distribution of the bootstrapping
 plat2_plot <- data.frame(plateau=plateau_diff_opt2) %>%
@@ -218,5 +245,6 @@ cstv2_plot <- data.frame(ctsv=cstv_diff_opt2) %>%
 
 # Create one comprehensive plot
 model_plot + cstv2_plot + plat2_plot 
+
 ```
 
