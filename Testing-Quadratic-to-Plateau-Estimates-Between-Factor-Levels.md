@@ -1,7 +1,6 @@
 # Overview
-Disclaimer! The following guide was created using simulated data and was not following any specific guide on the internet. In other words, this is something that I came up with that makes sense to me at face value, but since there is no specific guide to tie it back to, there is some uncertainty on whether the following information is fully accurate. Regardless of this limitation, the information has very good face validity- feel free to judge if you agree. Anyway, the goal will be to generate some dummy data and use bootstrapping to investigate whether or not the estimated parameters between two groups, specifically for the plateau and the value of x at the plateau, are different from each other using 95% confidence intervals. These confidence intervals represent the **difference**, they are not 95% confidence intervals of the estimates themselves.
+We are using an already existing dataset 'data_set' from the 'soiltestcorr' package and modifying it a bit to basically generate a two level factor within the dataset. After this we will be using different approaches that are covered in [Running Nonlinear Models with a Two Level Factor](https://github.com/Private-Projects237/Statistics/wiki/Running-Nonlinear-Models-with-a-Two-Level-Factor) to do hypothesis testing. The goal is to create a guide that we can use to help understand how to compare estimates, specifically from the Quadratic to Plateau model, between the levels of a factor. Additionally we will explore bootstrapping options since [Quadratic-plateau response](https://cran.r-project.org/web/packages/soiltestcorr/vignettes/quadratic_plateau_tutorial.html) states that the standard Wald standard errors provided by the model are not accurate. 
 
-**Disclaimer:** Unsure if any of the bootstrapping results still hold if there group sizes are different from each other. For this example our groups have the same sample size!
 
 ## Part 1: Generating the data
 
@@ -80,6 +79,9 @@ grp2_plateau <- quad_plat_fun(grp2_mod)$plateau_val
 summary(grp1_mod); quad_plat_fun(grp1_mod)$quad_term; grp1_plateau; 
 summary(grp2_mod); quad_plat_fun(grp2_mod)$quad_term; grp2_plateau
 ```
+
+
+
 
 - The output below shows estimates from the model and we are also showing in addition to that the calculated slope of the quadratic term and the level for the plateau. We did this for both groups and visually we can see that the join point seems to be the same between the two groups but the level of the plateau is worth investigating!
 
