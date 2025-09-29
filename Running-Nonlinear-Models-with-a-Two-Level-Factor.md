@@ -67,6 +67,7 @@ summary(Puromycin.m5)
 
 ```
 # Compare to fitting two models separately (incorrect approach)
+library(tidyverse)
 Puromycin.m1.treat <- nls(rate ~ Vm * conc / (K + conc),
                           data = filter(Puromycin, state == "treated"),
                           start = list(Vm = 200, K = 0.1)) # starting values
@@ -146,7 +147,7 @@ summary(Puromycin.m4)
 | <img width="480" height="300" alt="Screenshot 2025-09-28 at 9 03 39 PM" src="https://github.com/user-attachments/assets/998ca8c3-7fb8-4561-b99e-994d914ead9d" /> |
 
 ```
-# Plot the data without fitted values
+library(ggplot2)
 P <- Puromycin %>%
   ggplot() +
   geom_point(aes(x = conc, y = rate, color = state)) +
@@ -155,11 +156,11 @@ P
 
 # Genereate the fitted values 
 new.data <- data.frame(conc = seq(from = 0,  to = 1.12, length.out = 200),
-                        state = factor(rep(c("treated","untreated"), each = 200)))
+                       state = factor(rep(c("treated","untreated"), each = 200)))
 new.data$fit <- predict(Puromycin.m1, newdata = new.data)
 
 # Plot the fitted values
-P1 + geom_line(data = new.data, aes(x = conc, y = fit, color = state))
+P + geom_line(data = new.data, aes(x = conc, y = fit, color = state))
 ```
 
 - We see the lines fit the data pretty nicely!
