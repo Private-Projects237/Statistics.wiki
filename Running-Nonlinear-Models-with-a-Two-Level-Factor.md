@@ -88,6 +88,11 @@ summary(Puromycin.m1.treat); summary(Puromycin.m1.untreat)
 
 ### Specifying the models with a factor (correctly!)
 
+- Below we are specifying the nonlinear model with the factors using three different functions: `nls()`, `gls()`, `nlsList()`, and four different approaches (with or without `groupedData()` for `nlsList()`)
+- The first approach is using base R, where we specify the factor by using brackets (`[ ]`) for each variable that we are trying to specify. This is pretty straight forward, we also tell the model what the starting values are with the 'start' argument and we need to specify this for all levels of the factor.
+- The second approach is using a nonlinear model using a generalized least squares or `gls()`. In this approach the factor is **not** specified within the linear combination, instead that is done in the 'params' argument. Additionally, we include minus one (`- 1`), which I think is the same as suppressing the intercept which will produce mean estimates for each level of the factor instead of differences. Honestly, I think by removing the minus one, this would allow you to test parameter differences which is actually what we want to do to begin with!! I am surprised this got skipped over in the chapter. 
+- The third and fourth approach involves using the `nlsList()` function. For these lines of code, we use the `SSmicmen()` starting values function, but I am pretty sure this function would work with the other approaches (not sure so don't quote me on that). In the third approach we easily specify the factor by including `| state` when setting up the linear combination of predictors. For the fourth approach we have to create a `groupedData()` dataset, and then use that in the model and it does literally the same thing as above. Based on this, I think the 3rd approach is the best one. 
+
 ```
 # Model 1: Base R approach
 Puromycin.m1 <- nls(rate ~ Vm[state] * conc/(K[state] + conc),
@@ -122,3 +127,7 @@ summary(Puromycin.m3)
 summary(Puromycin.m4)
 ```
 
+
+| M1 Summary | M2 Summary | M3 Summary | M4 Summary |
+|------------|------------|------------|------------|
+| <img width="511" height="200" alt="Screenshot 2025-09-28 at 9 50 50 PM" src="https://github.com/user-attachments/assets/bb8f2484-97ae-4b4a-ace7-5a9607b867be" /> | <img width="476" height="380" alt="Screenshot 2025-09-28 at 9 51 17 PM" src="https://github.com/user-attachments/assets/8f2bfe18-f8fe-4ad8-951b-9d6469917e23" /> | <img width="473" height="200" alt="Screenshot 2025-09-28 at 9 51 39 PM" src="https://github.com/user-attachments/assets/85eb5307-5544-4be6-a82c-072a797c6771" /> | <img width="473" height="200" alt="Screenshot 2025-09-28 at 9 51 56 PM" src="https://github.com/user-attachments/assets/59f2332a-68b5-48e9-9e57-00162463a6f8" /> |
