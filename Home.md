@@ -90,8 +90,9 @@ Below are descriptions of different statistical approaches and the code for them
 - Three video introduction to nonlinear models from Fernando Miguez that is references in the nlraa Github: [Learning nonlinear models in R](https://github.com/Private-Projects237/Statistics/wiki/Learning-nonlinear-models-in-R)
 - A guide in R to fit quadratic-plateau models in R: [Fit quadratic-plateau models in R](https://github.com/Private-Projects237/Statistics/wiki/Fit-quadratic%E2%80%90plateau-models-in-R)
 - Another guide to using quadratic-plateau models in R except this one uses bootstrapping approaches: [Quadratic-plateau response](https://github.com/Private-Projects237/Statistics/wiki/Quadratic%E2%80%90plateau-response)
-- Data simulation example where we use bootstrapping to do hypothesis testing on the estimates, specifically for Quadratic to Plateau models: [Using Bootstrapping for Hypothesis Testing in R With Simulated Data](https://github.com/Private-Projects237/Statistics/wiki/Using-Bootstrapping-for-Hypothesis-Testing-in-R-With-Simulated-Data)
 - Running nonlinear models with the inclusion of a factor with two levels: [Running Nonlinear Models with a Two Level Factor](https://github.com/Private-Projects237/Statistics/wiki/Running-Nonlinear-Models-with-a-Two-Level-Factor)
+- Data simulation example where we test Quadratic to Plateau estimates between the levels of a factor: [Testing Quadratic to Plateau Estimates Between Factor Levels](https://github.com/Private-Projects237/Statistics/wiki/Testing-Quadratic-to-Plateau-Estimates-Between-Factor-Levels)
+
 
 ## Quadratic Linear Mixed Effects Models
 - Modeling predictors as quadratic: [Quadratic Linear Mixed Effects Models](https://github.com/Private-Projects237/Statistics/wiki/Quadratic-Linear-Mixed-Effects-Models)
