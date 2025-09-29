@@ -17,6 +17,7 @@ Below are descriptions of different statistical approaches and the code for them
 ## Regression
 
 - Overview of Regression: [Regression Overview](https://github.com/Private-Projects237/Statistics/wiki/Regression-Overview)
+- Brief look into simple and multiple regression using matrix algebra. This will include how to calculate the beta coefficients, fitted values, errors, sigma^2, and the standard errors for the betas: [Simple and Multiple Regression Using Matrix Algebra](https://github.com/Private-Projects237/Statistics/wiki/Simple-and-Multiple-Regression-Using-Matrix-Algebra)
 
 ## Regression and Effect Size 
 
