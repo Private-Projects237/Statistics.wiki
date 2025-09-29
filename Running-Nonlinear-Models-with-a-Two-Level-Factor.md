@@ -170,3 +170,124 @@ P1 + geom_line(data = new.data, aes(x = conc, y = fit, color = state))
 
 
 # Part 3: Model reduction and parameter models
+- This part is pretty straightforward but the name of the section is tricky. Essentially (according to the textbook), there are two approaches to testing whether the estimates are different between the levels of the factor. The first approach is comparing the entire group, which parallels that of doing an omnibus test, where basically it tells you that at least one of the estimates differ. The second approach involves testing each parameter separately to investigate which parameter differs between the groups, which kinda parallels post hoc test. 
+- To do this, we will be comparing models generated using the `nls()` approach, which is basic R. We do this because it is the easiest to compare using the `anova()` function in R, which will run a F test between them. 
+- It is likely that model comparison can also be done between `gls()` and `nlsList()`, but that was not covered in this guide.
+- Basically, to run that 'omnibus' test where we see if at least one of the estimates differs between groups, we specify a model with no factor and another with the factor and then do a model comparison. If the `anova()` functions shows that they are significantly different then we interpret the more complicated model, which is the one that includes the factor. 
+- The comparison of specific parameters is more tedious to find out. Essentially in our example we are estimating two parameters for each group- therefore what we can do is specify three models, one where we let 'Vm' vary, the other where we let 'K' vary, and the last one that let's both vary. We have already created the last one from our initial model comparison so that is good. What we do next is compare the models that we let one of the parameters vary by group to the more complicated model. If the model comparison **is significant**, then that indicates the estimate that was fixed is actually important! However, if the model comparison is **not significant**, then we keep the simpler model that let one estimate vary between groups and interpret that one- it is a bit tricky but it makes sense.
+- Additionally, I think I found a better way to go about this using `gls()` which will be mentioned down below. 
+- Lastly, just like before it is good to visualize the predicted values of the fitted model just to make sure we did everything correctly. 
+
+#### Conducting the 'Omnibus' Test
+
+- As mentioned we are using the base R approach to fit the nonlinear models using the `nls()` function. Notice in both models we manually specified the starting values, however, for both the starting values were specified the same. 
+
+```
+# Specify a model with no factor and one with the factor
+Puromycin.m5 <- nls(rate ~ Vm * conc / (K + conc),
+                    data = Puromycin,
+                    start = list(K = 0.1, Vm = 200)) # starting values
+
+Puromycin.m1 <- nls(rate ~ Vm[state] * conc/(K[state] + conc),
+                    data = Puromycin,
+                    start = list(K = c(0.1, 0.1),
+                                 Vm = c(200, 200)))
+
+# We need to compare a model with a factor to one without the factor
+anova(Puromycin.m5, Puromycin.m1) # This is an F test
+
+``` 
+
+- Below we use the `anova()` function to do the model comparison. Here we see the simpler model on the top (Model 1) followed by the more complicated model at the bottom (Model 2). We can confirm this by the number of residual degrees of freedom, aka how many degrees of freedom are left to spend (19 = more complex). Because the comparison was significant, this means the more complicated models significantly explains more of the variance than the simpler model- we can also confirm this by looking at the decrease in the residual sums of squares (7276.5 to 2055.1). 
+- Thus, these results indicate that at least one of the estimated parameters between groups is significantly different. 
+
+| Model Comparison Results (F test) |
+|-----------------------------------|
+| <img width="424" height="190" alt="Screenshot 2025-09-29 at 12 38 26 AM" src="https://github.com/user-attachments/assets/9a74058a-4317-4758-948e-3abc083bded8" />  |
+
+#### Comparing Specific Parameters Between Groups
+
+- So here we specify two additional models, in this case however we only let one of the parameters to vary between groups instead of both. We then take these models and compare them to the more complicated model that allows for both estimates to vary between groups. 
+
+```
+# We need to create a model where we allow only one parameter to be estimated by both groups
+Puromycin.m6 <- nls(rate ~ Vm * conc/(K[state] + conc), data = Puromycin,
+                    start = list(K = c(0.1, 0.1), Vm = 200))
+Puromycin.m7 <- nls(rate ~ Vm[state] * conc/(K + conc), data = Puromycin,
+                    start = list(K = 0.1, Vm = c(200, 200)))
+
+# Compare this model to the more complicated model
+anova(Puromycin.m6, Puromycin.m1); anova(Puromycin.m7, Puromycin.m1) # Failed to reject, simpler model is the best model
+```
+
+- Below are the results between the two model comparison. On top, we are comparing the model where we let 'K' be estimated by group but fixed 'Vm'. We see that the output favors the more complex model, indicating that letting 'Vm' vary is important. At the bottom, we compare the model where we fixed 'K' but let 'Vm' vary between group. We see that this comparison did not produce a significant result, indicating the more complex model that let 'K' vary is **not important**. Therefore, to save a degree of freedom we go with the simpler model where only 'Vm' varies- thus this becomes our **final model**.
+
+| Model Comparison Results (Individual Parameters) |
+|--------------------------------------------------|
+| <img width="505" height="302" alt="Screenshot 2025-09-29 at 12 46 14 AM" src="https://github.com/user-attachments/assets/e44ecbb0-d1e2-492c-a24c-4bf7cc11c603" /> |
+
+#### Comparing the Final Model to our Original Model
+
+- We can see minor differences between the two- overall they both seem to fit the data well, however the one on the right does it while saving a degree of freedom, therefore we can visually see that it is the better model!
+
+| Original Fitted Values | Parsimonious Fitted Values |
+|------------------------|----------------------------|
+| <img width="519" height="330" alt="Screenshot 2025-09-29 at 12 51 57 AM" src="https://github.com/user-attachments/assets/9b8c4ca2-1f90-4a65-b514-41e3d5dde82f" /> |  <img width="511" height="332" alt="Screenshot 2025-09-29 at 12 52 27 AM" src="https://github.com/user-attachments/assets/d6be9f9f-5536-4c4c-9e3c-51c6bd96a9e4" /> |
+
+#### Comparing Specific Parameters Between Groups Using `gls()`
+
+- Below we are doing the same as above except this time we are using the `gls()` function. It does seem like a bit more work initially when doing the 'omnibus' test but I think it pays off for the individual parameter test. 
+
+```
+# Try this using gls() approach
+Puromycin.m2 <- gnls(rate ~ Vm * conc/(K + conc),
+                     data = Puromycin,
+                     start = list(Vm = c(200, 200),
+                                  K = c(0.1, 0.1)), 
+                     params = list(Vm ~ state - 1, K ~ state - 1))
+
+Puromycin.m2.1 <- update(Puromycin.m2,
+                         start = list(Vm = 200, K = 0.1),
+                         params = NULL)
+
+# Model comparison
+anova(Puromycin.m2.1, Puromycin.m2)
+```
+
+- Below we see that the more complicated model explains the data better than the simpler one- additionally we can see this in several different model fit indices (AIC, BIC, loglik). My suspicion is we are doing likelihood ratio tests for the model comparison. 
+
+| Omnibus Test |
+|--------------|
+| <img width="611" height="59" alt="Screenshot 2025-09-29 at 1 10 39 AM" src="https://github.com/user-attachments/assets/bacf58ab-3dbe-4f10-8052-cc49ac1d93c1" /> |
+
+- The next part is literally the comparison between the estimates for each group, and as we can see this is so much simpler. Additionally, this also would seem to work if there are more than one level of the factor! Like if we go by dummy coding. 
+
+```
+# Comparing parameters between groups
+Puromycin.m2.2 <- update(Puromycin.m2,
+                         params = list(Vm ~ state, K ~ state))
+summary(Puromycin.m2.2)
+```
+
+- Here we can see that there is a significant difference in 'Vm' between groups but not in 'K'. This finding mirrors what we found above using the model comparison approach- except this feels more natural. 
+
+| Parameter Comparison Output |
+|-----------------------------|
+| <img width="450" height="231" alt="Screenshot 2025-09-29 at 1 12 55 AM" src="https://github.com/user-attachments/assets/fd40402c-0b32-4b2f-b37f-c8d783027261" /> |
+
+- Below is basically the equivalent to the estimates we got from the models specified above!
+
+```
+# Cool trick
+Puromycin.m2.3 <- update(Puromycin.m2, 
+                         start = list(Vm = c(200, 200), K = 0.1), 
+                         params = list(Vm ~ state - 1, K ~ 1))
+
+Puromycin.m2.4 <- update(Puromycin.m2, 
+                         start = list(Vm = 200, K = c(0.1, 0.1)), 
+                         params = list(Vm ~  1, K ~ state - 1))
+
+# Get the summaries
+Puromycin.m2.3; Puromycin.m2.4
+```
+
