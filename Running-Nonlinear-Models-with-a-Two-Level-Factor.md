@@ -127,7 +127,46 @@ summary(Puromycin.m3)
 summary(Puromycin.m4)
 ```
 
+- When comparing the different approaches below, we see that the model summaries are all basically identical. The first one requires some mental transformation by considering the scientific notation part. Also, notice that the fourth approach, which we already established is not as good as the third, also produces 'a' and 'b' coefficients, which is also confusing- but that's because the authors input these coefficients into the `SSmicmen()` function, so it has nothing to do with `groupedData()`.  
 
 | M1 Summary | M2 Summary | M3 Summary | M4 Summary |
 |------------|------------|------------|------------|
-| <img width="511" height="200" alt="Screenshot 2025-09-28 at 9 50 50 PM" src="https://github.com/user-attachments/assets/bb8f2484-97ae-4b4a-ace7-5a9607b867be" /> | <img width="476" height="380" alt="Screenshot 2025-09-28 at 9 51 17 PM" src="https://github.com/user-attachments/assets/8f2bfe18-f8fe-4ad8-951b-9d6469917e23" /> | <img width="473" height="200" alt="Screenshot 2025-09-28 at 9 51 39 PM" src="https://github.com/user-attachments/assets/85eb5307-5544-4be6-a82c-072a797c6771" /> | <img width="473" height="200" alt="Screenshot 2025-09-28 at 9 51 56 PM" src="https://github.com/user-attachments/assets/59f2332a-68b5-48e9-9e57-00162463a6f8" /> |
+| <img width="511" height="150" alt="Screenshot 2025-09-28 at 9 50 50 PM" src="https://github.com/user-attachments/assets/bb8f2484-97ae-4b4a-ace7-5a9607b867be" /> | <img width="476" height="310" alt="Screenshot 2025-09-28 at 9 51 17 PM" src="https://github.com/user-attachments/assets/8f2bfe18-f8fe-4ad8-951b-9d6469917e23" /> | <img width="473" height="150" alt="Screenshot 2025-09-28 at 9 51 39 PM" src="https://github.com/user-attachments/assets/85eb5307-5544-4be6-a82c-072a797c6771" /> | <img width="473" height="150" alt="Screenshot 2025-09-28 at 9 51 56 PM" src="https://github.com/user-attachments/assets/59f2332a-68b5-48e9-9e57-00162463a6f8" /> |
+
+# Part 2: Prediction (Our version)
+- We are going to skip to this part because I think it is important, we need to know if our models are doing what we think they are doing, and the best way to do that is by plotting the predicted or fitted values. We can do this using the `predict()` function from base R in conjunction with `ggplot()` from the 'ggplot2' package.
+- To get this to work, first we should create a plot that shows the relationship between our predictor ('conc') and outcome ('rate') and then color code them by group ('state'). We can do this by using `ggplot()` and keeping it blank, then all the information mentioned before will be saved within `geom_point()`, which will create a color coded scatter plot. We can save that into an object that we will call 'P'.
+- Then we need to create a new dataset that contains essentially the units of the predictors we are trying to predict. For example, since we have two predictors in our model that stem from our dataset ('conc' & 'state'), they need to be included in this new dataset as variable names. For a continuous predictor, like we have for 'conc', we need to specify a fine range of values that fit our min and max values of our data. By fine grain that means we need a lot of values, maybe like 100, so when we plot this vector it looks like a smooth line. We can manage this by using the `seq()` function and specifying the 'from', 'to', and 'length.out' arguments. Additionally since we have a factor, we will need to have the same number of values (100) for each level of the factor- that way multiple lines can be showed on the plot. 
+- Once this dataset is finalized, we can use the `predict()` function and input the name of the model and the dataset with the values that we want to predict from. The output will be a vector of predicted values, which we can save back into the dataset we generated.
+- After the dataset is complete with the predicted values in it, we can input this information into `geom_line()` and this will display the fitted values on the plot. 
+- This approach will work with any of the four models we generated in the previous model. 
+
+| Scatter Plot | 
+|--------------|
+| <img width="480" height="300" alt="Screenshot 2025-09-28 at 9 03 39 PM" src="https://github.com/user-attachments/assets/998ca8c3-7fb8-4561-b99e-994d914ead9d" /> |
+
+```
+# Plot the data without fitted values
+P <- Puromycin %>%
+  ggplot() +
+  geom_point(aes(x = conc, y = rate, color = state)) +
+  theme_classic()
+P 
+
+# Genereate the fitted values 
+new.data <- data.frame(conc = seq(from = 0,  to = 1.12, length.out = 200),
+                        state = factor(rep(c("treated","untreated"), each = 200)))
+new.data$fit <- predict(Puromycin.m1, newdata = new.data)
+
+# Plot the fitted values
+P1 + geom_line(data = new.data, aes(x = conc, y = fit, color = state))
+```
+
+- We see the lines fit the data pretty nicely!
+
+| Scatterplot with Fitted Values |
+|--------------------------------|
+| <img width="510" height="320" alt="Screenshot 2025-09-28 at 10 22 26 PM" src="https://github.com/user-attachments/assets/5bc66228-7f5e-439a-9f28-6658ddb698a9" /> |
+
+
+# Part 3: Model reduction and parameter models
