@@ -158,3 +158,132 @@ summary(mod1)
 |---------------------------------|
 | <img width="499" height="326" alt="Screenshot 2025-09-29 at 9 36 17 PM" src="https://github.com/user-attachments/assets/dbb64634-cfdf-43c0-968d-52fbd988f4e3" /> |
 
+# Part 2: Multiple Regression
+
+- All of the information mentioned in **part 1** nicely transfers over to multiple regression. The only thing that changes is the **design matrix**, it now has three or more columns which then means when we solve for the beta estimates that it will match the same number of columns as the design matrix. 
+- Literally the code below is identical to the code above with some minor changes to paste the additional estimates, but that's it. 
+
+### Running a Multiple Regression in R Using Matrix Algebra
+
+```
+# Set up matrices of interest
+n <- rep(1, nrow(mtcars))
+X <- cbind(n, mtcars$disp, mtcars$hp) 
+Y <- mtcars$mpg
+
+# Solve for the beta estimates
+invXtX <- solve(t(X) %*% X)
+b.hat <- invXtX %*% (t(X) %*% Y)
+
+# Calculate the fitted values and the errors
+Y.hat <- X %*% b.hat
+e <- Y - Y.hat
+
+# Calculate sigma^2 (scalar)
+df <- nrow(X) - ncol(X)
+s2 <- as.numeric(t(e) %*% e / df)
+s <- sqrt(s2)
+
+# Calculate the variance-covariance matrix
+vcov_mat <- invXtX * s2
+se_mat <- sqrt(vcov_mat) # standard errors
+
+# Calculating t statistics and corresponding p values (two-tailed)
+tval_1 <- b.hat[1,1]/se_mat[1,1]; p1 <- 2 * (1 - pt(abs(tval_1), df))
+tval_2 <- b.hat[2,1]/se_mat[2,2]; p2 <- 2 * (1 - pt(abs(tval_2), df))
+tval_3 <- b.hat[3,1]/se_mat[3,3]; p3 <- 2 * (1 - pt(abs(tval_3), df))
+
+# Print out the information that is relative
+msg1 <- paste0("Beta estimates are: B0 = ", round(b.hat[1,1],3),
+                                 "; B1 = ", round(b.hat[2,1],3),
+                                 "; B2 = ", round(b.hat[3,1],3))
+msg2 <- paste0("The error variance is = ", round(s2,2))
+msg3 <- paste0("The residual standard error = ", round(s,2))
+msg4 <- paste0("The standard errors for the betas are: B0 = ", round(se_mat[1,1],2),
+                                                     "; B1 = ", round(se_mat[2,2],4),
+                                                     "; B2 = ", round(se_mat[3,3],4))
+msg5 <- paste0("The t-statistics and p values are: B0 (t = ", round(tval_1,2), "; p = ",round(p1,5),"); ",
+                                                  "B1 (t = ", round(tval_2,2), "; p = ",round(p2,5),"); ",
+                                                  "B2 (t = ", round(tval_3,4), "; p = ",round(p3,5),")")
+msg1; msg2; msg3; msg4; msg5
+
+```
+
+| Estimate Calculations Using Matrix Algebra |
+|--------------------------------------------|
+| <img width="964" height="96" alt="Screenshot 2025-09-29 at 11 12 41 PM" src="https://github.com/user-attachments/assets/ebc9a113-f85c-45c5-8e0e-16e549e786cf" /> |
+
+
+### Running a Multiple Regression in R Using `lm()`
+
+```
+# Run a regression using mtcars data
+mod2 <- lm(mpg ~ disp + hp,  mtcars)
+summary(mod2)
+
+```
+
+| Summary Model Output for `lm()` |
+|---------------------------------|
+| <img width="508" height="347" alt="Screenshot 2025-09-29 at 11 13 21 PM" src="https://github.com/user-attachments/assets/dc4cd2a3-73ad-48fc-aae4-743184100bab" /> |
+
+
+
+# Part 3: Run a Simple Regression with a Factor of 2 Levels
+- Literally, the code below is identical to the code from **part1**, again nothing changes. The only thing that needs to be checked is that the predictor which is a factor only contains 0's and 1's. If this was a factor with three levels, then that information would need to be inserted into the model as two columns instead of three, indicating the effect for one level and the effect of the other level while the 0's represent the intercept. 
+
+
+### Running a Simple Regression in R with a 2 Level Factor Using Matrix Algebra
+
+```
+# Set up matrices of interest
+n <- rep(1, nrow(mtcars))
+X <- cbind(n, mtcars$am)  
+Y <- mtcars$mpg
+
+# Solve for the beta estimates
+invXtX <- solve(t(X) %*% X)
+b.hat <- invXtX %*% (t(X) %*% Y)
+
+# Calculate the fitted values and the errors
+Y.hat <- X %*% b.hat
+e <- Y - Y.hat
+
+# Calculate sigma^2 (scalar)
+df <- nrow(X) - ncol(X)
+s2 <- as.numeric(t(e) %*% e / df)
+s <- sqrt(s2)
+
+# Calculate the variance-covariance matrix
+vcov_mat <- invXtX * s2
+se_mat <- sqrt(vcov_mat) 
+
+# Calculating t statistics and corresponding p values (two-tailed)
+tval_1 <- b.hat[1,1]/se_mat[1,1]; p1 <- 2 * (1 - pt(abs(tval_1), df))
+tval_2 <- b.hat[2,1]/se_mat[2,2]; p2 <- 2 * (1 - pt(abs(tval_2), df))
+
+# Print out the information that is relative
+msg1 <- paste0("Beta estimates are: B0 = ", paste0(round(b.hat,3), collapse = "; B1 = "))
+msg2 <- paste0("The error variance is = ", round(s2,2))
+msg3 <- paste0("The residual standard error = ", round(s,2))
+msg4 <- paste0("The standard errors for the betas are: B0 = ", round(se_mat[1,1],2), "; B1 = ", round(se_mat[2,2],4))
+msg5 <- paste0("The t-statistics and p values are: B0 (t = ", round(tval_1,2), "; p = ",round(p1,5),"); ",
+               "B1 (t = ", round(tval_2,4), "; p = ",round(p2,5),")")
+msg1; msg2; msg3; msg4; msg5
+```
+
+| Estimate Calculations Using Matrix Algebra |
+|--------------------------------------------|
+| <img width="734" height="100" alt="Screenshot 2025-09-29 at 11 22 25 PM" src="https://github.com/user-attachments/assets/131c9ca1-bea8-4290-b978-3efd720b0e1d" />|
+
+### Running a Simple Regression in R with a 2 Level Factor Using `lm()`
+
+```
+# Run a regression using mtcars data
+mod3 <- lm(mpg ~ am,  mtcars)
+summary(mod3)
+```
+
+| Summary Model Output for `lm()` |
+|---------------------------------|
+| <img width="498" height="327" alt="Screenshot 2025-09-29 at 11 23 02 PM" src="https://github.com/user-attachments/assets/6b6b7681-b3d9-4111-9af8-fcd7e599eeee" /> |
