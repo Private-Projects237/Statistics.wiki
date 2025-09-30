@@ -14,7 +14,7 @@ This wikipage is going to cover how to run a simple and multiple regression in R
     7. **Inverse of the Design Matrix Cross-Product:** This part gets a bit tricky but basically, we are using information from the the outcome and our design matrix to come up with or **solve** the beta coefficients. We can think of this algebraically as $`\hat{\mathbf{b}} = \frac{\mathbf{y}}{\mathbf{X}}`$. But we see that there is a huge problem, and that is that we **cannot divide matrices**. Instead, we can use a shortcut, which is to find the inverse of the matrix and multiply it by that. In scalar terms, the inverse of like taking the value 5, dividing it from 1 (aka 1/5) and then multiplying by that. However, the catch is that this needs to be done to the cross-product of the design matrix and not the design matrix itself. So we end up doing the following: $`\mathbf{X}'\mathbf{y} = \mathbf{X}'\mathbf{X}\hat{\mathbf{b}}`$, which then turns into  $`\hat{\mathbf{b}} = (\mathbf{X}'\mathbf{X})^{-1} \mathbf{X}'\mathbf{y}`$. Essentially we are like dividing the $`\mathbf{X}'\mathbf{y}`$ from the side where the beta estimates are, which is why it appears on the other side of the equal sign with an exponent to the negative 1. 
 
 
-- Now that we have familiarized ourselves with the process of matrix algebra, we can discuss how to use it to run a simple regression. First we need to learn the simple equation that the outcome is equal to the design matrix times the beta coefficients (that we need to solve for) plus error. So the first that we need to do is solve for the beta coefficients, which we can by basically taking our original equation and algebraically isolating the beta estimates, which involves taking the inverse of the cross-product of the design matrix to get it on the other side of the equal sign. After the betas are solved for, we can premultiply them to the design matrix to get our fitted values. The difference between our original outcome and the predicted values produces the residual vector. We can calculate the sum of squares of the residuals by post multiplying the transpose of the residuals by itself and then divide it by the degrees of freedom (number of observations - number of estimated parameters, aka 2). This will produce the error variance which we can take the square root of to calculate the residual standard error. Once we have the error variance, we can post multiply it to the inverse of the cross-product of the design matrix, which basically calculates the variance of the estimates (**variance-covariance matrix**). Finally, taking the square root of this matrix produces standard errors of the beta estimates on the diagonals. 
+- Now that we have familiarized ourselves with the process of matrix algebra, we can discuss how to use it to run a simple regression. First we need to learn the simple equation that the outcome is equal to the design matrix times the beta coefficients (that we need to solve for) plus error. So the first that we need to do is solve for the beta coefficients, which we can by basically taking our original equation and algebraically isolating the beta estimates, which involves taking the inverse of the cross-product of the design matrix to get it on the other side of the equal sign. After the betas are solved for, we can premultiply them to the design matrix to get our fitted values. The difference between our original outcome and the predicted values produces the residual vector. We can calculate the sum of squares of the residuals by post multiplying the transpose of the residuals by itself and then divide it by the degrees of freedom (number of observations - number of estimated parameters, aka 2). This will produce the error variance which we can take the square root of to calculate the residual standard error. Once we have the error variance, we can post multiply it to the inverse of the cross-product of the design matrix, which basically calculates the variance of the estimates (**variance-covariance matrix**). Finally, taking the square root of this matrix produces standard errors of the beta estimates on the diagonals. After we get the standard errors of the beta estimates, we divide them from the corresponding betas, which give us **t-statistics**. We then use these t-statistics with the degrees of freedom to calculate p-values!! 
 
 
 **Equation 1: The regression equation**
@@ -71,7 +71,7 @@ Where:
 **Equation 5: Calculating the error variance and the residual standard error**
 
 ```math
-\hat{\sigma^2} = \frac{\mathbf{e}'\mathbf{e}}{df - 2}
+\hat{\sigma^2} = \frac{\mathbf{e}'\mathbf{e}}{n - 2}
 ```
 ```math
 \hat{\sigma}= \sqrt{\sigma^2}
@@ -96,5 +96,65 @@ Where:
 - $\mathrm{Var(\hat{\mathbf{b}})}$ = The **variance-covariance matrix** of the beta estimates, where on the diagonal are the variances and off the diagonal the covariances.
 - $\mathrm{SE(\hat{\mathbf{b}})}$ = The **standard errors** of the beta estimates (on the diagonal)
 
+**Equation 7: Calculating t-statistics and corresponding p-values **
 
+
+
+### Running a Simple Regression in R Using Matrix Algebra
+
+```
+# Generate a regression using regular and matrix algebra
+# Set up matrices of interest
+n <- rep(1, nrow(mtcars))
+X <- cbind(n, mtcars$disp) 
+Y <- mtcars$mpg
+
+# Solve for the beta estimates
+invXtX <- solve(t(X) %*% X)
+b.hat <- invXtX %*% (t(X) %*% Y)
+
+# Calculate the fitted values and the errors
+Y.hat <- X %*% b.hat
+e <- Y - Y.hat
+
+# Calculate sigma^2 (scalar)
+df <- nrow(X) - ncol(X)
+s2 <- as.numeric(t(e) %*% e / df)
+s <- sqrt(s2)
+
+# Calculate the variance-covariance matrix
+vcov_mat <- invXtX * s2
+se_mat <- sqrt(vcov_mat) # standard errors
+
+# Calculating t statistics and corresponding p values (two-tailed)
+tval_1 <- b.hat[1,1]/se_mat[1,1]; p1 <- 2 * (1 - pt(abs(tval_1), df))
+tval_2 <- b.hat[2,1]/se_mat[2,2]; p2 <- 2 * (1 - pt(abs(tval_2), df))
+
+# Print out the information that is relative
+msg1 <- paste0("Beta estimates are: B0 = ", paste0(round(b.hat,3), collapse = "; B1 = "))
+msg2 <- paste0("The error variance is = ", round(s2,2))
+msg3 <- paste0("The residual standard error = ", round(s,2))
+msg4 <- paste0("The standard errors for the betas are: B0 = ", round(se_mat[1,1],2), "; B1 = ", round(se_mat[2,2],4))
+msg5 <- paste0("The t-statistics and p values are: B0 (t = ", round(tval_1,2), "; p = ",round(p1,5),"); ",
+                                                  "B1 (t = ", round(tval_2,4), "; p = ",round(p2,5),")")
+msg1; msg2; msg3; msg4; msg5
+```
+
+| Estimate Calculations Using Matrix Algebra |
+|--------------------------------------------|
+| <img width="698" height="99" alt="Screenshot 2025-09-29 at 9 55 35 PM" src="https://github.com/user-attachments/assets/753a4bad-3d6c-49d7-8532-19cf7feec9c8" /> |
+
+
+### Running a Simple Regression in R Using `lm()`
+
+```
+# Check againts the model
+# Run a regression using mtcars data
+mod1 <- lm(mpg ~ disp,  mtcars)
+summary(mod1)
+```
+
+| Summary Model Output for `lm()` |
+|---------------------------------|
+| <img width="499" height="326" alt="Screenshot 2025-09-29 at 9 36 17 PM" src="https://github.com/user-attachments/assets/dbb64634-cfdf-43c0-968d-52fbd988f4e3" /> |
 
