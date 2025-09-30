@@ -48,6 +48,10 @@ Below are descriptions of different statistical approaches and the code for them
 - Overview of analysis of covariance (ANCOVA): [ANCOVA Overview](https://github.com/Private-Projects237/Statistics/wiki/ANCOVA-Overview)
 
 
+## Precision and Standard Errors
+- An overview into calculating standard errors using the delta method: [Delta Method for Calculating Standard Errors in R](https://github.com/Private-Projects237/Statistics/wiki/Delta-Method-for-Calculating-Standard-Errors-in-R)
+
+
 ## Effect Coding
 - Information related to effect coding in R: [Effect Coding in R](https://github.com/Private-Projects237/Statistics/wiki/Effect-Coding-in-R)
 - Effect Coding and Estimated Marginal Means in R: [Effect Coding and Estimated Marginal Means in R](https://github.com/Private-Projects237/Statistics/wiki/Effect-Coding-and-Estimated-Marginal-Means-in-R)
