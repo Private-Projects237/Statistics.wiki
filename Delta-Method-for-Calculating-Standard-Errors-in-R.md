@@ -401,7 +401,7 @@ d %>%
 
 | Using `plot_model()`, `emmip()` and `predict()` | Using `deltamethod()` and `ggplot()` |
 |-------------------------------------------------|--------------------------------------|
-| <img width="835" height="452" alt="Screenshot 2025-10-01 at 5 09 47 PM" src="https://github.com/user-attachments/assets/56db17fe-1d91-4f29-a94c-15aa4604a8c5" /> | <img width="526" height="384" alt="Screenshot 2025-10-01 at 5 10 15 PM" src="https://github.com/user-attachments/assets/c0b49092-64fd-40cf-acc3-22af13808acc" /> |
+| <img width="835" height="310" alt="Screenshot 2025-10-01 at 5 09 47 PM" src="https://github.com/user-attachments/assets/56db17fe-1d91-4f29-a94c-15aa4604a8c5" /> | <img width="300" height="320" alt="Screenshot 2025-10-01 at 5 10 15 PM" src="https://github.com/user-attachments/assets/c0b49092-64fd-40cf-acc3-22af13808acc" /> |
 
 
 
