@@ -6,6 +6,7 @@ The goal of this wikipage is to cover what the **delta method** is, when to use 
 3. [What is the Delta Method?](https://cran.r-project.org/web/packages/modmarg/vignettes/delta-method.html)
 4. [The delta method and its implementation in R](https://www.r-bloggers.com/2019/03/the-delta-method-and-its-implementation-in-r/)
 
+**The first two guides basically touch on everything that you need to know, the remaining two can make good practice**
 
 However, because we can still be paranoid and rightfully so, we will be taking the calculated standard errors, converting them into 95% confidence intervals, and plotting them along with the fitted values. This plot will then be compared to the plots created by `plot_model()`, `emmip()`, and `predict()`. The first two functions are available in the 'sjPlot' and 'emmeans' package, respectively. The goal is to have a decent understanding of how to calculate standard errors using the delta method approach, of which all of the plotting functions are using under the hood.
 
@@ -286,5 +287,122 @@ deltamethod(~(1 + exp(-x1 - 40*x2))/(1 + exp(-x1 - 50*x2)), c(b0, b1), vcov(m4))
 | Standard Error For Relative Risk Ratio (Probabilities) Using Hand and `deltamethod()` approach |
 |-------|
 | <img width="148" height="136" alt="Screenshot 2025-10-01 at 4 01 51 PM" src="https://github.com/user-attachments/assets/400a983d-c07c-446b-b4f6-5e13b2be698a" />|
+
+
+# Part 2 (Part 2): How Can I Estimate The Standard Error of Transformed Regression Parameters In R Using The Delta Method?
+- Here we showcase the code that we used from `plot_model()`, `emmip()`, and `predict()` to show the fitted values in the logit scale and their 95% CI and to also show the fitted values as probabilities along with their 95% CI. 
+- There are pros and cons to each of these approaches that should be discussed. For starters, and to the best of our knowledge, the `plot_model()` function **does not** produce predicted values at the transformed scale. So for a logistic regression, this function will only return the predicted probabilities but not the predicted logits, which is annoying. Additionally, the second you have factors in your model, which we do in example 2, the `predict()` function will not be able to produce for your the marginal means (slopes) that you would like, instead it will give you slopes for the different levels of each factor! Based on this, the best approach to use that can produce slopes at the transformed or back-transformed scale and produce marginal estimates correctly instead of those for levels of a factor is `emmip()`! The only drawback is that it's the ugliest of the three approaches. Also, since the `predict()` function uses the `deltamethod()` internally, the same problems mentioned for `predict()` will unfortunately transfer to us when using `deltamethod()`. There is probably a way to fix this but nor sure yet how to do it.
+
+
+#### Plotting Predicted Logits and their 95% CI 
+
+```
+# Add more to this code (plotting)
+p1 <- emmip(m3, ~ math, at = list(math = seq(min(d$math), max(d$math), length.out = 50)), CI = TRUE) + theme_classic()
+
+fit_df <- data.frame(female = rep(c("male", "female"), each = 100),
+                     math = seq(min(d$math), max(d$math), length.out = 100),
+                     read = mean(d$read))
+
+fit_df$fit.val <- predict(m3, newdata = fit_df, se.fit=T)$fit
+fit_df$se.val <- predict(m3, newdata = fit_df, se.fit=T)$se.fit
+fit_df$LCL <- fit_df$fit.val - 1.96 * fit_df$se.val
+fit_df$UCL <- fit_df$fit.val + 1.96 * fit_df$se.val
+
+# Remove males from the dataset (to keep it simple)
+fit_df <- filter(fit_df, female != "male")
+
+p2 <- d %>%
+  ggplot() +
+  geom_line(data = fit_df, aes(x = math, y = fit.val)) +
+  geom_ribbon(data = fit_df, aes(x = math , y = fit.val, ymin= LCL, ymax= UCL), alpha = .2) +
+  theme_classic()
+
+# plot the two graphs
+p1 + p2
+
+# Obtaining the standard errors of the fitted values using the deltamethod() function
+coefs = coef(m3)
+V = vcov(m3)
+se_delta <- numeric(nrow(fit_df))
+
+# Run a for loop
+for(ii in 1:nrow(fit_df)){
+  g = as.formula(paste0("~ x1 + x2 * ", 0, "+ x3 * ", fit_df$math[ii], "+ x4 *", fit_df$read[1]))
+  se_delta[ii] <- deltamethod(g = g, mean = coefs, cov = V, ses = TRUE)
+}
+fit_df$se_delta <- se_delta
+
+fit_df$LCL2 <- fit_df$fit.val - 1.96 * fit_df$se_delta
+fit_df$UCL2 <- fit_df$fit.val + 1.96 * fit_df$se_delta
+
+# Plot the standard errors for the fitted values of y across the levels of x
+d %>%
+  mutate(honors = ifelse(honors == "not enrolled", 0, 1)) %>%
+  ggplot(aes(x = math, y = honors)) +
+  geom_line(data = fit_df, aes(x= math, y = fit.val)) +
+  geom_ribbon(data = fit_df, aes(x = math , y = fit.val, ymin= LCL2, ymax= UCL2), alpha = .2, fill = "blue") +
+  theme_classic()
+```
+
+| Using `emmip()` and `predict()` | Using `deltamethod()` and `ggplot()` |
+|---------------------------------|--------------------------------------|
+| <img width="783" height="497" alt="Screenshot 2025-10-01 at 4 49 14 PM" src="https://github.com/user-attachments/assets/0fef1b19-6e80-4f16-87e9-72892232b880" /> | <img width="506" height="417" alt="Screenshot 2025-10-01 at 4 50 43 PM" src="https://github.com/user-attachments/assets/13cee41a-809b-4d23-8ea2-4f28f637eaf3" /> |
+
+#### Plotting Predicted Probabilities and their 95% CI 
+
+```
+# Add more to this code (plotting)
+p1 <- plot_model(m4, type = "pred", terms = c("read[all]")) + theme_classic()
+p2 <- emmip(m4, ~ read, at = list(read = seq(min(d$read), max(d$read), length.out = 50)), type = "response",CI = TRUE) + theme_classic()
+
+fit_df <- data.frame(read = seq(min(d$read), max(d$read), length.out = 100))
+                     
+fit_df$fit.val <- predict(m4, newdata = fit_df, type = "response",se.fit=T)$fit
+fit_df$se.val <- predict(m4, newdata = fit_df, type = "response", se.fit=T)$se.fit
+fit_df$LCL <- fit_df$fit.val - 1.96 * fit_df$se.val
+fit_df$UCL <- fit_df$fit.val + 1.96 * fit_df$se.val
+
+
+# Remove males from the dataset (to keep it simple)
+p3 <- d %>%
+  ggplot() +
+  geom_line(data = fit_df, aes(x = read, y = fit.val)) +
+  geom_ribbon(data = fit_df, aes(x = read , y = fit.val, ymin= LCL, ymax= UCL), alpha = .2) +
+  theme_classic()
+
+# Plot the three graphs
+p1 + p2 + p3 # limitations :(
+
+# Obtaining the standard errors of the fitted values using the deltamethod() function
+coefs = coef(m4)
+V = vcov(m4)
+se_delta <- numeric(nrow(fit_df))
+
+# Run a for loop
+for(ii in 1:nrow(fit_df)){
+  g = as.formula(paste0("~ 1/(1 + exp(-x1 - x2 *", fit_df$read[ii],"))"))
+  se_delta[ii] <- deltamethod(g = g, mean = coefs, cov = V, ses = TRUE)
+}
+
+fit_df$se_delta <- se_delta
+
+fit_df$LCL2 <- fit_df$fit.val - 1.96 * fit_df$se_delta
+fit_df$UCL2 <- fit_df$fit.val + 1.96 * fit_df$se_delta
+
+# Plot the standard errors for the fitted values of y across the levels of x
+d %>%
+  mutate(honors = ifelse(honors == "not enrolled", 0, 1)) %>%
+  ggplot(aes(x = read, y = honors)) +
+  geom_line(data = fit_df, aes(x= read, y = fit.val)) +
+  geom_ribbon(data = fit_df, aes(x = read , y = fit.val, ymin= LCL2, ymax= UCL2), alpha = .2, fill = "blue") +
+  theme_classic()
+```
+
+| Using `plot_model()`, `emmip()` and `predict()` | Using `deltamethod()` and `ggplot()` |
+|-------------------------------------------------|--------------------------------------|
+| <img width="835" height="452" alt="Screenshot 2025-10-01 at 5 09 47 PM" src="https://github.com/user-attachments/assets/56db17fe-1d91-4f29-a94c-15aa4604a8c5" /> | <img width="526" height="384" alt="Screenshot 2025-10-01 at 5 10 15 PM" src="https://github.com/user-attachments/assets/c0b49092-64fd-40cf-acc3-22af13808acc" /> |
+
+
 
 
