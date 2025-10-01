@@ -20,6 +20,14 @@ However, because we can still be paranoid and rightfully so, we will be taking t
 ### Creating a dummy dataset and fitting a multiple regression with `lm()`
 
 ```
+# Load in packages
+library(tidyverse)
+library(ggplot2)
+library(msm) # deltamethod()
+library(patchwork)
+library(sjPlot) # plot_model()
+library(emmeans) # emmip()
+
 # Set seed
 set.seed(100)
 
@@ -54,7 +62,6 @@ theta <- b[c("x", "z")] # Only care about the slopes
 v <- vcov(fit)[c("x", "z"), c("x", "z")]
 
 # Calculate the standard error using the delta method
-library(msm)
 std.err <- deltamethod(~(x1*x2), theta, v)
 
 # Calculate the standard error using the delta method of multiple nonlinear parameters
@@ -79,9 +86,6 @@ std.err2 <- deltamethod(list(~(x1*x2),~(x1+x2), ~(x1-x2)), theta, v)
 
 ```
 # Add more to this code (plotting)
-library(patchwork)
-library(sjPlot)
-library(emmeans)
 p1 <- plot_model(fit, type = "pred", terms = "x") + theme_classic()
 p2 <- emmip(fit, ~ x, at = list(x = seq(min(x), max(x), length.out = 50)), CI = TRUE) + theme_classic()
 
@@ -140,5 +144,147 @@ data.frame(x=x, y=y) %>%
 | `deltamethod()` with `ggplot()` For Fitted Values and 95% CI|
 |-------------------------------------------------------------|
 | <img width="500" height="400" alt="Screenshot 2025-09-30 at 11 21 35 PM" src="https://github.com/user-attachments/assets/157eeb95-f9a4-486e-b098-d5269ac2788b" /> |
+
+
+# Part 2: How Can I Estimate The Standard Error of Transformed Regression Parameters In R Using The Delta Method?
+- This section will be covering how to calculate standard errors by hand and showcasing how using the `deltamethod()` function simplifies this process. We start with an easy example first by fitting a simple linear regression model, and then calculating the standard error of the fitted value (y hat) when the predictor 'x' is equal to 5.5, which is a value slightly larger than the mean of that predictor. Since the focus is the standard error of the **fitted value**, we will need to look at all predictors within the model (including the y-intercept), which is different from calculating the standard error from the transformation of **only one estimate** (example 2)! 
+- We need to kinda cover exactly what the **delta method** is doing and how it works mathematically. Essentially (this is my interpretation), we are taking our linear combination of predictors or a single predictor (estimate), transforming them in someway (we technically don't have to but most of the times we will), from these predictors get their partial derivatives (literally do calculus), which is called the **gradient**, transpose this vector, postmultiply it to the variance-covariance matrix of the fitted model (aka the variance of the beta estimates), and then postmultiply that by the gradient vector. This will give us the error variance of the transformed estimate, then we take the square root of this value to get the new standard error. 
+
+```math
+
+Var(G(X)) \approx \nabla G(\mu x)^T Cov(X) \nabla G(\mu x)
+
+```
+- Thus for the first example we will be calculating the standard error for the fitted value (y.hat) when the predictor 'x' is equal to 5.5 using the formula above. The **partial derivatives** that represent the gradient vector in linear models are very easy to calculate, we just use the values of the coefficients we want from our linear predictors. For example, in our case we would chose the value 1 for the intercept since we do not want to modify it and 5.5 for the predictor 'x', since that is the fitted value's standard error we are trying to calculate. We use the `vcov()` function on the fitted model to extract the variance-covariance matrix and do matrix algebra following the equation above. We will then use the `deltamethod()` function to produce the same standard error, which requires less work. 
+- The second example is also pretty easy, but that is a consequence of the transformation we chose to do. Here we have a logit that represents the relationship between **math** score and being enrolled in an honors class (0 = no; 1 = yes). We can transform this logit into an odds ratio by taking the exponential, which is easily done using the `exp()` function. To calculate the gradient of this transformation, we need to calculate the **partial derivative** of the exponential of the logit estimate- funny enough the partial derivative of something being exponentiated is literally that thing being exponentiated- it's an interesting property of exponentiating numbers- thus that is what going into the gradient matrix. Since we only care about the standard error for math, we extract the variance of that estimate from the variance-covariance matrix instead of the whole matrix. Then we use the same formula to calculate the variance of the transformed estimate and take the square root to get the standard error. 
+- Another thing that is interesting about this example is that we are directly calculating the standard error for a single estimate that we transformed, which is very different from incorporating the **whole linear combination** of predictors to get an se for the fitted values! 
+- The third example is there to illustrate how the `deltamethod()` function makes our life much easier than calculating the standard errors by hand. In this problem we want to calculate the standard error of relative risk, where we are making a ratio of probabilities of success (binary outcome) from two different levels of the same continuous predictor. Here we also fit a logistic regression model and our main focus is comparing the probability of being enrolled in an honors class when a child is at level 50 of reading vs level 40 of reading. So basically we need to transform the logit into probabilities, one for when reading level is 50 and another for when reading level is 40 and then create a ratio from the two. In the manual approach, we would need to calculate the **partial derivatives** of both probabilities, which are noted as 'dgdb0' and 'dgdb1', then save that as a gradient vector, multiply it to the variance-covariance matrix of the estimates as the model, ten multiply it by the gradient vector + take the square root. The benefit of the `deltamethod()` function is that **we do not need to calculate the partial derivatives by hand**. Instead, we need to know what transformation we want to do and specify that into the 'g' argument within the `deltamethod()` function. 
+
+#### Calculating Standard Error of Fitted Value in a Linear Model
+
+- Doing the calculations by hand is not bad since the partial derivatives are easy to calculate in a linear model. We use all estimates since we are interested in the standard error for a fitted value. 
+
+```
+# Set seed
+set.seed(123)
+
+# Generate dummy data
+x <- 1:10
+mean(x)
+y <- c(1,3,3,4,5,7,7,8,9,10) #+ rnorm(10, mean = 0, sd = 2)
+
+# Run a simple regression
+m1 <- lm(y~x)
+
+# Get the model summary
+summary(m1)
+
+# Calculate the standard error of y hat when x = 5.5 (by hand)
+grad <- c(1, 5.5) # partial derivatives
+vb <- vcov(m1) # variance-covariance matrix
+vG <- t(grad) %*% vb %*% grad # error variance of fitted values
+sqrt(vG) # standard error of fitted value
+
+# Calculate the standard error of y hat when x = 5.5 
+deltamethod(~ x1 + 5.5*x2, coef(m1), vcov(m1)) # se of fitted value
+```
+
+| Standard Error For Fitted Value Using Hand and `deltamethod()` approach |
+|-------|
+| <img width="148" height="136" alt="Screenshot 2025-10-01 at 3 52 04 PM" src="https://github.com/user-attachments/assets/72c7fc7b-f772-4671-bdae-b9a0a4d3126b" /> |
+
+
+#### Calculating Standard Error of A Single Estimate in a Logistic Model
+
+- Doing the calculations by hand is not also not bad since the partial derivative for exp(logit) is literally exp(logit). Here we are simply getting an error estimate for the transformed estimate, not for the fitted values, thus we do not include information from any of the other predictors. 
+
+```
+# Load in a dataset where we will model a binary variable
+d <- read.csv("https://stats.idre.ucla.edu/stat/data/hsbdemo.csv")
+d$honors <- factor(d$honors, levels=c("not enrolled", "enrolled"))
+
+# Fit a logistic regression
+m3 <- glm(honors ~ female + math + read, data=d, family=binomial)
+summary(m3) # logits
+
+# Convert logit to odds ratio
+b2 <- coef(m3)[3]
+exp(b2)
+
+# Calculate the standard error of exp(b2) by hand
+# Calculate the gradient (derivative of exp(b2) is exp(b2))
+grad <- exp(b2)
+
+# Obtain the variance that corresponds to b2
+vb2 <- vcov(m3)[3,3]
+vb2
+
+# Calculate the standard error of exp(b2)
+vG <- grad %*% vb2 %*% grad
+sqrt(vG)
+
+# Calculate the standard error of exp(b2) using deltamethod()
+library(msm)
+deltamethod(g = ~ exp(x1), b2, vb2)
+```
+
+| Standard Error For `exp()` Logit Using Hand and `deltamethod()` approach |
+|-------|
+| <img width="148" height="136" alt="Screenshot 2025-10-01 at 3 54 02 PM" src="https://github.com/user-attachments/assets/b09c50b0-e8dd-449e-8d66-9480558cfd31" /> |
+
+#### Calculating Standard Error of A Relative Risk Ratio from a Logistic Model
+
+- **Relative risk** is basically taking the proportion for success (outcome) of two groups and then creating a ratio (dividing one by the other). In this example, the proportions represent fitted values (predicted probabilities) that are calculated from the model estimates. Our model estimates from the logistic regression are logits, so they would have to be transformed into probabilities. 
+However, we are interested in the predicted probabilities for when reading level is 40 and when its 50, which will give us two predicted probabilities. We then divide one by the other to create the relative risk ratio. What is interesting about this example is we are generating relative risk ratios from probabilities generated at different levels of one continuous predictor rather than by a factor in the model, which is cool.
+- The takeaway from this example is that once we calculate the probabilities, we would need to calculate the partial derivatives to generate the gradient vector, which is hard and tedious (but possible). Using the `deltamethod()` function does the partial derivate calculation for us, but we still need to know how to transform a logit into a proportion!
+
+```math
+P = \frac{1}{1 + exp(-(\beta_0 + x_1\beta_1))}
+
+```
+
+
+```
+# Load in the data
+d <- read.csv("https://stats.idre.ucla.edu/stat/data/hsbdemo.csv")
+d$honors <- factor(d$honors, levels=c("not enrolled", "enrolled"))
+
+# Run the model
+m4 <- glm(honors ~ read, data=d, family=binomial)
+
+# Show the model summary
+summary(m4)
+
+# Use predict to get point estimate of relative risk at read=50/read=40
+p50 <- predict(m4, newdata = data.frame(read=50), type = "response")
+p40 <- predict(m4, newdata = data.frame(read=40), type = "response")
+rel_risk <- p50/p40
+rel_risk # students with reading score 50 are 3.33 times are likely to be enrolled in honors than reading score of 40
+
+# Calculating standard error of relative risk by hand :(
+# Part 1: Calculating the gradient (partial derivative vector)
+x1 <- 50
+x2 <- 40
+b0 <- coef(m4)[1]
+b1 <- coef(m4)[2]
+e1 <- exp(-b0 - 50*b1)
+e2 <- exp(-b0 - 40*b1)
+p1 <- 1/(1+e1)
+p2 <- 1/(1+e2)
+dgdb0 <- -e2*p1 + (1+e2)*p1*(1-p1)
+dgdb1 <- -x2*e2*p1 + (1+e2)*x1*p1*(1-p1)
+grad <- c(dgdb0, dgdb1)
+
+# Part 2: Post multiply gradient to variance-covariance matrix to get error variance
+vG <- t(grad) %*% vcov(m4) %*% (grad)
+sqrt(vG)
+
+# Skipping calculating gradient by using `deltamethod()` directly (need to know your transformations)
+deltamethod(~(1 + exp(-x1 - 40*x2))/(1 + exp(-x1 - 50*x2)), c(b0, b1), vcov(m4))
+```
+ 
+| Standard Error For Relative Risk Ratio (Probabilities) Using Hand and `deltamethod()` approach |
+|-------|
+| <img width="148" height="136" alt="Screenshot 2025-10-01 at 4 01 51 PM" src="https://github.com/user-attachments/assets/400a983d-c07c-446b-b4f6-5e13b2be698a" />|
 
 
