@@ -99,7 +99,218 @@ ci_intercept <- quantile(bootstrap_b[, 1], c(0.025, 0.975)) # Intercept
 ci_slope <- quantile(bootstrap_b[, 2], c(0.025, 0.975)) # Coefficient
 ci_intercept; ci_slope
 
-# Plot the bootstrap results for the slope
-plot(density(bootstrap_b[, 2]), main = "density plot of the estiamted coefficients")
+# Plot the bootstrap results for the intercepts
+plot(density(bootstrap_b[, 1]), main = "density plot of the estimated intercept")
+abline(v = c(ci_intercept, mean_boot_b), col = "red", lwd = 1, lty = 2)
+
+# Plot the bootstrap results for the slopes
+plot(density(bootstrap_b[, 2]), main = "density plot of the estimated slope")
 abline(v = c(ci_slope, mean_boot_b), col = "red", lwd = 1, lty = 2)
 ```
+
+| Bootstrap Intercept Plot | Bootstrap Slope Plot |
+|--------------------------|----------------------|
+| <img width="611" height="414" alt="Screenshot 2025-10-02 at 8 34 08 PM" src="https://github.com/user-attachments/assets/c4ca31ef-72f4-43be-9334-2066808591c0" /> | <img width="611" height="414" alt="Screenshot 2025-10-02 at 8 34 21 PM" src="https://github.com/user-attachments/assets/79d349df-3b93-4331-9013-fe208910997e" /> |
+
+#### Custom bootstrapping mean difference between two groups (hypothesis testing)
+```
+# Set seed
+set.seed(123)
+
+# Let's create two groups that will represent effect of treatment on cancer mortality
+n = 50
+drug_A <- rbinom(n, 1, 0.4)
+drug_B <- rbinom(n, 1, 0.5)
+
+mydata <- data.frame(
+  group <- rep(c("A", "B"), each = n),
+  outcome <- c(drug_A, drug_B)
+)
+
+rate_A <- mean(mydata$outcome[mydata$group == "A"])
+rate_B <- mean(mydata$outcome[mydata$group == "B"])
+
+# Get the mean difference
+diff <- rate_B - rate_A
+diff # Mortality is 16% lower in drug A compared to drug b
+
+# Let's generate a 95% CI for this difference using bootstrapping
+B <- 5000
+boot_diff <- numeric(B) # empty vector
+
+# Create a for loop instead of a function 
+for (i in 1:B) {
+  boot_A = sample(mydata$outcome[mydata$group == "A"], size = n, replace = T)
+  boot_B = sample(mydata$outcome[mydata$group == "B"], size = n, replace = T)
+  
+  boot_rate_A = mean(boot_A)
+  boot_rate_B = mean(boot_B)
+  
+  boot_diff[i] = boot_rate_B - boot_rate_A
+}
+
+# Get the mean of the mean difference
+boot_mean_diff <- mean(boot_diff)
+boot_mean_diff
+
+# Get the 95% CI for the mean difference
+ci_lower <- quantile(boot_diff, 0.025)
+ci_upper <- quantile(boot_diff, 0.975)
+ci_lower; ci_upper
+
+# Plotting the results
+boot_data = data.frame(boot_diff = boot_diff)
+
+library(ggplot2)
+ggplot(boot_data, aes(x = boot_diff)) +
+  geom_density(fill = "cyan", alpha = 0.5)+
+  geom_vline(xintercept = boot_mean_diff, color = "red", lwd = 1, show.legend = T, aes(label = "Mean"))+
+  geom_vline(xintercept = ci_lower, color = "blue", lwd = 1, lty = 2, show.legend = T, aes(label = "95% CI Lower"))+
+  geom_vline(xintercept = ci_upper, color = "blue", lwd = 1, lty = 2, show.legend = T, aes(label = "95% CI Upper"))+
+  labs(title = "Density Plot of Bootstrapped Mortality Rate Difference",
+       x = "Difference in mortality rate (drug B - drug A)",
+       y = "Density")+
+  theme_bw()
+```
+
+| Plotting the Mean Difference From Data Boostrapping |
+|-----------------------------------------------------|
+| <img width="611" height="436" alt="Screenshot 2025-10-02 at 8 36 04 PM" src="https://github.com/user-attachments/assets/c412f004-8d59-4f1a-93de-3931a4980af1" /> |
+
+#### Using `boot()` to get the 95% CI of the mean of a vector 
+```
+# Load necessary library
+library(boot)
+
+# Simulate some data
+set.seed(555)
+data <- rnorm(100, mean = 25, sd = 7)
+
+# Define the function for bootstrapping (mean)
+boot_mean <- function(data, indices) {
+  sample_data <- data[indices]  # Resample with replacement
+  return(mean(sample_data))
+}
+
+# Run bootstrap
+results <- boot(data = data, statistic = boot_mean, R = 1000)
+
+# Print results
+print(results)
+boot.ci(results, type = "perc")  # 95% CI using percentile method
+```
+| `boot()` and `boot.ci` output |
+|-------------------------------|
+| <img width="438" height="387" alt="Screenshot 2025-10-02 at 8 42 57 PM" src="https://github.com/user-attachments/assets/31a5a7a1-06ee-4060-8760-d137600bdc3d" /> |
+
+
+# Part 2: Bootstrapping in R
+- This section is where we get more into the meat of using the `boot()` function. As mentioned, this function is very powerful and very versatile, however it requires the user to first create a custom function that instructs `boot()` on what to do. There are basically three components to the function to get `boot()` to work. First it needs to an argument for the data, whether it is a vector or a data frame, next it needs to have 'indices' as one of the arguments (this is what `boot()` uses to resample the data), and lastly the estimate that we want boot to produce for each iteration needs to be specified within the `return()` function inside the custom function. Additionally, we will add a 'formula' argument into our custom function to make it more versatile. 
+- For our **first example** we are creating a custom function that will be used to run a multiple regression on resampled data and return the R^2 for each once. 
+- The **second example** runs the same multiple regression on the resampled dataset but this time returns a vector that contains all estimates from the model (y-intercept, slope1, slope2). 
+- Like before, we can get the 95% confidence intervals from the `boot()` output by using the `boot.ci()` function. What is also nice is that we can use `plot()` on the boot object to get a histogram and a qqplot of wha we bootstrapped. 
+- We also have a **bonus example** that we created with the help of Grok. This one is very important because we show how to use `boot()` to resample data that has a factor of interest within it (grouping structure). We want the resampling to have the same number of observations for each level of the factor, and specifying the group name into the 'strata' argument within `boot()` is how we do this! Additionally we bring back all of the estimated coefficients from the model. Also notice this is the same example used from the first guide to calculate mean differences!
+
+#### Using `boot()` to get the R^2 from the same multiple regression on resampled data
+```
+# Load in the package
+library(boot)
+
+# Create a function that returns the R squared from a lm() model of the data
+rsq <- function(formula, data, indices) {
+  d <- data[indices,] # allows boot to select sample
+  fit <- lm(formula, data=d)
+  return(summary(fit)$r.square)
+}
+
+# Bootstrapping with 1000 replications
+results <- boot(data = mtcars, statistic = rsq, R = 1000, formula = mpg~wt+disp)
+
+# View results
+results
+boot.ci(results, type = "bca")
+plot(results) # Can instantly plot this information!
+```
+
+| plot() on boot object (R^2) |
+|-----------------------------|
+| <img width="627" height="417" alt="Screenshot 2025-10-02 at 9 01 59 PM" src="https://github.com/user-attachments/assets/07671dc3-1fa7-4cb6-b1f1-f3bf96f0516d" /> |
+
+#### Using `boot()` to get all parameter estimates from a the same multiple regression on resampled data
+```
+# Create a function to return all of the estimated parameters
+bs <- function(formula, data, indices){
+  d <- data[indices, ]
+  fit <- lm(formula, data=d)
+  return(coef(fit))
+}
+
+# Bootstrapping with 1000 replications
+results <- boot(data=mtcars, statistic = bs, R=1000, formula=mpg~wt+disp)
+
+# view results
+results
+plot(results, index=1) # intercept
+plot(results, index=2) # wt
+plot(results, index=3) # disp
+
+# get 95% confidence intervals
+boot.ci(results, type="bca", index=1) # intercept
+boot.ci(results, type="bca", index=2) # wt
+boot.ci(results, type="bca", index=3) # disp
+```
+
+| `boot()` Output | `boot.ci()` output (has to be done for each estimate individually) |
+|-----------------|--------------------------------------------------------------------|
+| <img width="494" height="253" alt="Screenshot 2025-10-02 at 9 05 32 PM" src="https://github.com/user-attachments/assets/00185806-5adc-4e9c-a459-3a68f7b99cb4" /> |  <img width="621" height="573" alt="Screenshot 2025-10-02 at 9 06 21 PM" src="https://github.com/user-attachments/assets/83c780a5-7564-4e66-b0bf-605cdb45a09c" /> |
+
+#### Using `boot()` to get mean differences (using `lm()`) between two groups
+```
+library(boot)
+
+# Create the dataset
+n <- 50
+set.seed(123)  # For reproducibility (add this!)
+drug_A <- rbinom(n, 1, 0.4)
+drug_B <- rbinom(n, 1, 0.5)
+
+mydata <- data.frame(
+  group = rep(c("A", "B"), each = n),
+  outcome = c(drug_A, drug_B)
+)
+
+# Turn group into a factor
+mydata$group <- factor(mydata$group)
+
+# Create the function that will go within boot()
+boot_fun <- function(data, indices) {
+  # Resample the full data (stratified, so balanced groups)
+  boot_data <- data[indices, ]
+  
+  # Run regression on resampled data
+  mod <- lm(outcome ~ group, boot_data)
+  
+  # Return vector of two estimates: intercept and slope
+  return(c(coef(mod)[1], coef(mod)[2]))
+}
+
+# Run bootstrap (R=1000, with strata for group-balanced resampling)
+results <- boot(data = mydata, statistic = boot_fun, R = 1000, strata = mydata$group)
+
+# Print results (shows t0 as original estimates, t as 1000 x 2 matrix)
+print(results)
+
+# Get 95% percentile CIs for each estimate
+ci_intercept <- boot.ci(results, type = "perc", index = 1)  # For intercept (col 1)
+ci_slope <- boot.ci(results, type = "perc", index = 2)      # For slope (col 2)
+
+print(ci_intercept)
+print(ci_slope)
+```
+
+| `boot()` Output | `boot.ci()` Output |
+|-----------------|--------------------|
+| <img width="487" height="237" alt="Screenshot 2025-10-02 at 9 12 52 PM" src="https://github.com/user-attachments/assets/db7b1adc-4891-4332-bd98-58b3aa5351ce" /> | <img width="490" height="384" alt="Screenshot 2025-10-02 at 9 13 27 PM" src="https://github.com/user-attachments/assets/87f0959d-fc01-4b33-a322-3d948e689733" /> |
+
+
+
