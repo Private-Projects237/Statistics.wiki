@@ -6,7 +6,7 @@ This wikipage will be covering bootstrapping in R. This is a relatively easy con
 3. [Lesson 9 The bootstrap](https://bookdown.org/jgscott/DSGI/the-bootstrap.html)
 4. [Bootstrap resampling and tidy regression models](https://www.tidymodels.org/learn/statistics/bootstrap/)
 
-The first example will be covering doing bootstrapping with custom functions and for loops. Additionally it will introduce the `boot()` function, which is really good, that we will further expand upon on the second guide. The third guide is a bit redundant but it does show you how we can do bootstrapping with other functions that are pretty solid- it also explains bootstrapping in a lot of detail so it is a very good read. The last guide will teach us how to do bootstrapping but keeping everything nice and tidy- basically having lists of information saved within datasets for easy extraction- it also uses a nonlinear model as an example which is nice!
+The first example will be covering doing bootstrapping with custom functions and for loops. Additionally it will introduce the `boot()` function, which is really good, that we will further expand upon on the second guide. The third guide is a bit redundant but it does show you how we can do bootstrapping with other functions that are pretty solid- it also explains bootstrapping in a lot of detail so it is a very good read. Due to the redundancy tho we will skip over the functions and code used in the guide. The fourth guide will teach us how to do bootstrapping but keeping everything nice and tidy- basically having lists of information saved within datasets for easy extraction- it also uses a nonlinear model as an example which is nice!
 
 The first two guides alone should be sufficient for most bootstrapping related tasks and the third guide should be used to learn bootstrapping conceptually (reading it is more important than the code). Guide 4 is really good if you are working with nonlinear models!
 
@@ -312,5 +312,112 @@ print(ci_slope)
 |-----------------|--------------------|
 | <img width="487" height="237" alt="Screenshot 2025-10-02 at 9 12 52 PM" src="https://github.com/user-attachments/assets/db7b1adc-4891-4332-bd98-58b3aa5351ce" /> | <img width="490" height="384" alt="Screenshot 2025-10-02 at 9 13 27 PM" src="https://github.com/user-attachments/assets/87f0959d-fc01-4b33-a322-3d948e689733" /> |
 
+# Part 3: Bootstrap resampling and tidy regression models
+- As mentioned we skipped the 3rd guide because its information was redundant to what `boot()` can already do. However, for this guide we will be exploring functions form the 'tidymodels' package. This package is like 'tidyverse' where it contains several packages within it so in reality many of these functions come from packages that are apart of this ecosystem. 
+- The first to discuss is the `bootstraps()` function. This function generates a dataset called a 'bootstraps' object, where each bootstrap sample is given an ID and a variable called 'splits' contains the full resampled dataset and can be accessed. Well technically, this list does contain the resampled data within it but you can only open it by using the `analysis()` function. 
+- Next we create a custom function, which really is just the model that we want to use on the data and in this function we have the data argument (here we call it 'split') within the `analysis()` function so we can open it and then run the model. We are running a nonlinear model using the `nls()` function so we also need to specify starting values within it.
+- Once the custom function is ready we using 'tidyverse' functions to create a new variable called model using the `mutate()` function. To make the custom function run on every single resampled dataset within the 'bootstraps' object, we used the `map()` function from the 'purrr' package which acts like a for loop or `sapply()`. We then use `map()` again to take the model output and convert that into a dataframe using the `tidy()` function.
+- All of these new variables we are creating within the 'bootstraps' dataframe object are basically hidden as lists, this is done on purpose to keep everything tidy (datasets and other information corresponding to the same row as the resampled data it came from). However to view this information, we can use the `unnest()` function, which we will do on the 'coef_info' variable to view all of beta coefficients from the models plus other information like their standard errors, t statistics, and p values (in all honesty we really only care about the estimates). [We can skip this step entirely in our analysis since the `int_pctl()` function summarises this information for us]
+-  Skipping the previous step, we can use the `int_pctl()` function on the nested model coefficients saved as a tibble and that will provide the mean estimate and the 95% confidence interval. It will do it for all estimates in the model. Basically after this step you are completely done.
+- **Bonus:** The `bootstraps()` function also has a 'strata' argument which will make sure that resampling will include the same number of observations for the levels of a specified factor in the data.
+- The next chunk of code is focused on **calculating fitted values** from the model. Since we are resampling the data and running the same model on it, we will have differences in the produced estimates (duh), which will have an effect on what the fitted or predicted values are (this makes sense). What we can do is use the `augment()` function on each of the models by using `map()`, which will produce a dataset of fitted values, one for each of observations in the resampled data. We can then take these fitted values and pass them into `ggplot()` to basically plot them. I was also thinking (yet I don't know if this is true), if this can potentially be another way to calculate standard errors at specific levels of the predictor 'x', in the same way we have done using the delta method! Additionally, we also learn that if we do **not know how to specify the nonlinear model**, which is reasonable considering that they are tricky, we can use the `smooth.spline()` function, which will basically fit the best nonlinear model for the data (specify degrees of freedom to 4 for nonlinear relationships). We can then use the `augment()` function again on this model to get the fitted values and plot them. So basically here we learn `smooth.spline()` is a shortcut! 
+
+#### Using `bootstraps()` to Get Estimates and Their 95% CI From the same Nonlinear Model used on Resampled Data 
+```
+# Load in packages
+library(tidymodels)
+library(ggplot2)
+
+# Set seed
+set.seed(27)
+
+# Plot the data
+p <- ggplot(mtcars, aes(wt, mpg)) +
+  geom_point() +
+  theme_linedraw()
+p
+
+# Fit a nonlinear least squares model
+nlsfit <- nls(mpg ~ k / wt + b, mtcars, start = list(k = 1, b = 0))
+summary(nlsfit)
+
+# Instert the fitted lines into ggplot graph (only works for simple regression)
+p + geom_line(aes(y = predict(nlsfit)))
+
+# Bootstrap the data 2000 times (save it as tidy)
+boots <- bootstraps(mtcars, times = 2000, apparent = TRUE)
+boots # a dataframe with lists within it, each one contains bootstrapped sample
+
+# We can then run the same nonlinear regression on each data frame and save it within boots_model
+fit_nls_on_bootstrap <- function(split) {
+  nls(mpg ~ k / wt + b, analysis(split), start = list(k = 1, b = 0))
+}
+
+# Save the model output and the model output within a tibble in a new dataset
+boots_models <- boots %>%
+  mutate(model = map(splits, fit_nls_on_bootstrap),
+         coef_info = map(model, tidy))
+
+# In a new dataset, unnest the coef_info variable, so that we can fully see the output
+boots_coefs <- boots_models %>% 
+  unnest(coef_info)
+
+# Calculating confidence intervals using the percentile method (cool shortcut)
+percentile_intervals <- int_pctl(boots_models, coef_info)
+
+# We can also plot the confidence intervals from the bootstrap
+boots_coefs %>%
+  ggplot(aes(x = estimate)) +
+  geom_histogram() +
+  facet_wrap(~term, scales = "free") +
+  geom_vline(data = percentile_intervals, aes(xintercept = .lower), color = "blue") +
+  geom_vline(data = percentile_intervals, aes(xintercept = .upper), color = "blue") +
+  theme_classic()
+```
+
+| `int_pctl()` Output | Plotted Estimates and their 95% CI |
+|---------------------|------------------------------------|
+| <img width="406" height="115" alt="Screenshot 2025-10-02 at 9 49 22 PM" src="https://github.com/user-attachments/assets/fcb1bdc1-d113-409f-9882-9d23ea967df9" /> | <img width="582" height="428" alt="Screenshot 2025-10-02 at 9 49 40 PM" src="https://github.com/user-attachments/assets/94d6193a-45e3-489c-99d3-ea37b32a2e95" /> |
 
 
+#### Getting fitted values for the nonlinear models using `augment()` and `ggplot()`
+```
+
+# Use augment() function to produce fitted values and errors for each observation in the data
+boot_aug <- boots_models %>%
+  sample_n(200) %>% # Picks 200 bootstraps at random
+  mutate(augmented = map(model, augment)) %>%
+  unnest(augmented)
+
+# Use augmented dataset to plot the fitted values for each bootstrap sample
+ggplot(boot_aug, aes(wt, mpg)) +
+  geom_line(aes(y = .fitted, group = id), alpha = .2, col = "blue") +
+  geom_point() +
+  theme_linedraw()
+
+
+# Plotting shortcut, using the `smooth.spline()` function with the `augment()` function
+fit_spline_on_bootstrap <- function(split) {
+  data <- analysis(split)
+  smooth.spline(data$wt, data$mpg, df = 4)
+}
+
+# Createa a dataset that has the smooth.splines() output plus the augment() output for it
+boot_splines <- boots %>%
+  sample_n(200) %>%
+  mutate(spline = map(splits, fit_spline_on_bootstrap),
+         aug_train = map(spline, augment))
+
+splines_aug <- boot_splines %>%
+  unnest(aug_train)
+
+# Plot the fitted values that came from the smooth.splines() + augment()
+ggplot(splines_aug, aes(x,y)) +
+  geom_line(aes(y = .fitted, group = id), alpha = 0.2, col = "blue") +
+  geom_point() + 
+  theme_linedraw()
+```
+
+| Fitted Values From the `nls()` and `smooth.spline()` models |
+|-------------------------------------------------------------|
+| <img width="582" height="428" alt="Screenshot 2025-10-02 at 10 03 54 PM" src="https://github.com/user-attachments/assets/169c7cb0-7c4c-48b1-8c21-7aa3d6fa52ed" /> |
