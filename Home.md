@@ -50,7 +50,7 @@ Below are descriptions of different statistical approaches and the code for them
 
 ## Precision and Standard Errors
 - An overview into calculating standard errors using the delta method: [Delta Method for Calculating Standard Errors in R](https://github.com/Private-Projects237/Statistics/wiki/Delta-Method-for-Calculating-Standard-Errors-in-R)
-
+- An introduction into bootstrapping to obtain standard errors for model estimates by resampling the data: [Introduction into bootstrapping in R](https://github.com/Private-Projects237/Statistics/wiki/Introduction-into-bootstrapping-in-R)
 
 ## Effect Coding
 - Information related to effect coding in R: [Effect Coding in R](https://github.com/Private-Projects237/Statistics/wiki/Effect-Coding-in-R)
