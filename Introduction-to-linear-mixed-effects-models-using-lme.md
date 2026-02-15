@@ -222,5 +222,38 @@ From below, we see that the output from the `ranef()` function, which produces *
 
 # Part 3: Running an Empty Mixed Effect Model by Modeling Residuals with Compound Symmetry
 
+This is where things get interesting. We can actually obtain the same results from an empty mixed effects modeling by changing the direction in our way of thinking. Above we were focused on telling the model to generate intercepts for each subject, such that data points are now subtracted by both the overall intercept and the random intercept that it is nested within, which by consequence creates a variance estimate for random intercepts and one for the residuals. Here however, we will be modeling only the residuals while not specifying random intercepts at all. We will do this by using the `gls()` function and specifying **compound symmetric errors**. In other words, we will be telling the model to only estimate the intercept, subtract all observed data points by this intercept, creating residuals but then having the model correlate the residuals nested within groups to produce a correlation estimate known as $`\rho`$ (rho).
 
+Below is the code to specify the empty model with compound symmetric correlated errors. Notice the code for the error correlation is quite long. We need to specify the 'correlation' argument and then tell it we want compound symmetric errors with the `corCompSymm()` function. Within that function, the most important part is to specify how we want the errors correlated, and that is done by introducing 'subject' telling the model to correlate the residuals only within subjects. 
+
+```
+# Fitting an empty mixed effects model using a general least square (gls) function with Compound Symmetry Residuals
+model_cs <- gls(y~1, 
+                data = data, 
+                correlation = corCompSymm(value = 0, form = ~1 | subject, fixed = FALSE))
+
+# Get the model summary
+summary(model_cs)
+```
+
+The model summary is actually very simple. There are really only two things that we care about. The first is the intercept of the fixed effect which is 9.922493 and the second is the average correlation of residuals within subjects which is 0.2506618.
+
+| Model Summary |
+|---------------|
+| <img width="482" height="417" alt="Screenshot 2026-02-15 at 12 26 45 AM" src="https://github.com/user-attachments/assets/57446b4f-ee3c-47b4-a3c1-51b09b6e3537" /> |
+
+Now this is where things get interesting, technically this is not the correct order but we will pretend it is for simplicity. The model has already estimated the variance of the outcome using maximum likelihood, the same way our mixed effect model did above, and this value will be extremely close to the variance of the outcome from the sample data. If we take this variance and multiply it by the correlation of the residuals = 117.1987 * 0.2506618 = 29.377, which is basically tau or the variance of the random intercepts!! And if we want to know what the variance of the residuals are after controlling for tau we can just 117.1987 - 29.377 = 87.821. This essentially shows we can think about mixed effects models both in the context of modeling the random intercepts or in the concept of modeling correlation among residuals!! Super cool!
+
+```
+# Get the total residual variance and the average covariance among errors nested within a cluster
+(marg_cov <- getVarCov(model_cs, type = "marginal")[1:4, 1:4])
+cov2cor(marg_cov)
+
+# Compare the top to the variance estimates of our mixed effects model
+VarCorr(model)
+```
+
+| Total Error Variance + Covariance of Nested Residuals | Estimated Intercepts and Residual Variances from Mixed Model |
+|-------------------------------------------------------|--------------------------------------------------------------|
+| <img width="359" height="218" alt="Screenshot 2026-02-15 at 12 34 46 AM" src="https://github.com/user-attachments/assets/4f59501c-170b-4449-a39c-16073b5a311d" /> | <img width="330" height="137" alt="Screenshot 2026-02-15 at 12 35 39 AM" src="https://github.com/user-attachments/assets/cffc7ed6-4a82-4304-ba16-21992e3fb2b9" /> |
 
