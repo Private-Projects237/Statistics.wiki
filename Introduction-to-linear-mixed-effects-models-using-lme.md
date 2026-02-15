@@ -220,6 +220,38 @@ From below, we see that the output from the `ranef()` function, which produces *
 |------------------------------|
 | <img width="817" height="212" alt="Screenshot 2026-02-14 at 11 22 57 PM" src="https://github.com/user-attachments/assets/9cc6a0e6-01bc-4330-8d93-1413adb9b564" /> |
 
+#### Visualizing Variance Partition on a Scatter Plot
+
+Below we thought it would be a good idea to essentially visualize what an empty mixed effects model is doing. Here is code to essentially generate the scatterplot using the `ggplot()` function. 
+
+```
+# Create a new dataset with fitted values
+data2 <- data
+data2$fitted <- fitted(model)
+
+# Extract the scalar intercept
+b0 <- as.numeric(fixef(model)[1])   # fixed intercept as a scalar
+
+# Plot the scatter plot with predicted random intecept overlaying observed values
+data2 %>%
+  ggplot(aes(x = subject, y = y)) +
+  geom_point(size = 1, alpha = .7, shape = 23) +
+  geom_hline(yintercept = b0, linetype = "dashed", color = "red") +
+  geom_point(aes(y = fitted), color = "purple", alpha = .7, size = 2, shape = 21) +
+  geom_segment(aes(xend = subject, y = b0, yend = fitted),
+               color = "purple", alpha = .7) +
+  coord_flip() +
+  labs(title = "Visualizing Reduction in Residual Variance from\nPredicted Random Intercept Introduction (Empty Mixed-Effects Model)") +
+  theme_clean()
+```
+
+Essentially, we can see how if we did not have random intercepts (again these are the predicted/shrunk random intercepts) that the residuals would be comprised of the difference from every data point and the intercept. However, by introducing these intercepts, the residuals are now calculated from the difference of the observed variable from the intercept they correspond to. In other words, the total residual variance was reduced (and independent of) by the difference between the predicted random intercepts from the overall fixed effects intercept. 
+
+| Scatterplot With Predicted Random Intercepts |
+|----------------------------------------------|
+| <img width="788" height="585" alt="Screenshot 2026-02-15 at 1 03 09 AM" src="https://github.com/user-attachments/assets/a10aa4c4-bcab-4a6e-9ca7-5a59fbf8548c" /> |
+
+
 # Part 3: Running an Empty Mixed Effect Model by Modeling Residuals with Compound Symmetry
 
 This is where things get interesting. We can actually obtain the same results from an empty mixed effects modeling by changing the direction in our way of thinking. Above we were focused on telling the model to generate intercepts for each subject, such that data points are now subtracted by both the overall intercept and the random intercept that it is nested within, which by consequence creates a variance estimate for random intercepts and one for the residuals. Here however, we will be modeling only the residuals while not specifying random intercepts at all. We will do this by using the `gls()` function and specifying **compound symmetric errors**. In other words, we will be telling the model to only estimate the intercept, subtract all observed data points by this intercept, creating residuals but then having the model correlate the residuals nested within groups to produce a correlation estimate known as $`\rho`$ (rho).
