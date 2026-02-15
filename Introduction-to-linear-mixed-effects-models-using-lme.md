@@ -123,3 +123,104 @@ Below we see just how we were able to calculate fitted values from the intercept
 | Observed Minus Fitted Values |
 |------------------------------|
 | <img width="825" height="306" alt="Screenshot 2026-02-14 at 10 11 58 PM" src="https://github.com/user-attachments/assets/b50189e3-7319-4dab-b143-e4c9a4e77078" /> |
+
+# Part 2: Understanding Different Aspects of an Empty Model With a Smaller Sample Size
+
+In this section we are essentially running the same code that was uses above, except this time we will be using a much smaller sample size that is realistic to real world data. This time we will have 30 subjects each with 5 observations. We will use the same estimate values as we did in part 1 when simulating the data.
+
+```
+# Load in packages
+library(tidyverse)
+library(nlme)      # for lme()
+
+# Set the seed
+set.seed(123)
+
+# Parameters for simulation (these are the "true" values)
+n_subj <- 30
+n_obs  <- 5
+true_mu <- 10 # grand mean
+true_sigma_u <- 5  # random intercept SD
+true_sigma <- 10  # residual SD
+
+# Create the data frame (long format)
+data <- expand.grid(subject = factor(1:n_subj), 
+                    obs     = 1:n_obs) 
+
+# Simulate the random intercepts (one per subject)
+u <- rnorm(n_subj, mean = 0, sd = true_sigma_u)
+
+# Simulate the outcome: y = mu + u_subject + e
+data$y <- true_mu + u[as.numeric(data$subject)] + rnorm(nrow(data), mean = 0, sd = true_sigma) 
+
+# Change the variable order
+data <- select(data, obs, subject, y) %>%
+  arrange(subject)
+
+# Look at the raw data
+head(data, 10)
+
+# Fitting the model
+model <- lme(y ~ 1,                     # fixed part: just the intercept
+             random = ~ 1 | subject,    # random intercept per subject
+             data = data)
+```
+
+Below we have the model summary, the math showing how the outcome variance was partitioned and how the elements were used to calculate the variance estimates. Starting with the model summary, we see that overall we were able to recover the true values but with slightly less precision than we had with the much larger sample. For the outcome variance partitioned, we see that the math came out to be very close, which is good. Where it gets interesting however is what happens when we try to calculate the variance estimates from the model elements, we fully **underestimate** them and this is not a bug!
+
+| Model Summary | Outcome Variance Partitioned | Variances Calculated from Model Elements |
+|---------------|------------------------------|------------------------------------------|
+| <img width="481" height="383" alt="Screenshot 2026-02-14 at 10 29 52 PM" src="https://github.com/user-attachments/assets/4ab7f355-5542-43eb-a868-126ee2b054e6" /> | <img width="284" height="187" alt="Screenshot 2026-02-14 at 10 30 37 PM" src="https://github.com/user-attachments/assets/bd6bcabc-b4ab-4606-ae8a-003a54d62056" /> | <img width="253" height="189" alt="Screenshot 2026-02-14 at 10 35 50 PM" src="https://github.com/user-attachments/assets/11965ba1-ca07-4530-a5d0-57fd3bd672e1" /> |
+
+#### Best Linear Unbiased Predictors (BLUBs)
+
+So this is the portion where things start to get interesting. In the previous section I was making it sound like the estimated variances are calculated by the model elements for the random and residual effects. But this is not true, it is actually the other way around! In that the model estimates the variances and from that produces **predicted random intercepts**, which can be accessed with the ranef() function. So how does it do it? By using this following formula:
+
+```math
+\gamma = \frac{\sigma_u^2}{\sigma_u^2 + \sigma^2/n}
+``` 
+such that:
+
+```math
+\mathrm{Var}(\hat{u}_i) = \gamma \times \sigma_u^2
+```
+
+So since each person had 5 observations, and we know this because in the model summary we see 150 observations from 30 groups (assuming each person had the same number of observations), we can get a feel for how that will influence the calculation of our predicted random intercepts. Basically, we see in the formula that we are taking the variance of the intercepts and diving it by the total variance (intercepts plus error). However, there residual part of the variance is divided by 'n', which is the number of observations for that subject. Thus, we can introduce our data into the formula as follows:
+
+```math
+\gamma = \frac{\sigma_u^2}{\sigma_u^2 + \sigma^2/n} = \frac{29.57639}{29.57639 + 88.41627/5} = 0.626
+``` 
+such that
+
+```math
+\mathrm{Var}(\hat{u}_i) = \gamma \times \sigma_u^2 = 0.626 \times 29.576 = 18.515
+```
+
+Notice how with this formula we were able to calculate the **shrinked variance** of the random intercepts. Additionally the residuals are also calculated from these predicted random intercepts which is why that variance is also shrunk. 
+
+Anyway, the reasoning for covering this section was just to demonstrate how linear mixed-effects models are in general kinda odd due to this correction factor that they have embedded within them. 
+
+However, we still need to investigate if this **shrinkage** in anyway interferes with how our fitted values are calculated which need to be accurate to then obtain the residuals. 
+
+```
+# Create a dataset with observed, fitted and residual values
+datt <- cbind(head(data$y,10),
+              rep(fixef(model),10),
+              head(rep(ranef(model)$`(Intercept)`, each = 5),10),
+              head(data$y,10) - head(rep(ranef(model)$`(Intercept)` + rep(fixef(model), 10), each = 5),10),
+              head(resid(model),10))
+row.names(datt) <- NULL
+colnames(datt) <- c("Observed Score", "Grand Mean", "Random Effect", 
+                    "Observed Score - (Random Effect + Grand Mean)", "Epsilon")
+```
+
+From below, we see that the output from the `ranef()` function, which produces **predicted random intercepts** that are attenuated as a function of smaller observations from subjects or groups, are still the correct values to produces fitted values in combination with the estimated fixed effect intercept that result in the residuals from the model. Therefore, the take home message is that the model produces **population variance estimates** for the random intercepts and the residuals, however, the model elements that correspond to data observations are going to be a shrunken version of the 'population elements' used to derive the variance estimates. 
+
+| Observed Minus Fitted Values |
+|------------------------------|
+| <img width="817" height="212" alt="Screenshot 2026-02-14 at 11 22 57 PM" src="https://github.com/user-attachments/assets/9cc6a0e6-01bc-4330-8d93-1413adb9b564" /> |
+
+# Part 3: Running an Empty Mixed Effect Model by Modeling Residuals with Compound Symmetry
+
+
+
