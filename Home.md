@@ -86,6 +86,7 @@ Below are descriptions of different statistical approaches and the code for them
 - Doing a path analysis on simulated data that represents an ONR project. There are several examples here that build on complexity that detail direct, indirect, mediation, and interaction effects with continuous variables only: [Intermediate Path Analysis Examples in R](https://github.com/Private-Projects237/Statistics/wiki/Intermediate-Path-Analysis-Examples-in-R)
 
 ## Linear Mixed Effects Models
+- A guide to using linear mixed-effects model using lme: [Introduction to linear mixed effects models using lme](https://github.com/Private-Projects237/Statistics/wiki/Introduction-to-linear-mixed-effects-models-using-lme)
 - Template 1 to use: [Linear Mixed Effects Models (Behavior Example)](https://github.com/Private-Projects237/Statistics/wiki/Linear-Mixed-Effects-Models-(Behavior-Example))
 - Template 2 to use: [Linear Mixed Effects Models (ERPs Example)](https://github.com/Private-Projects237/Statistics/wiki/Linear-Mixed-Effects-Models-(ERPs-Example)). 
 - Here are examples to different cases where linear mixed effects models should be used: [Introduction into when to use Linear Mixed Effects Models](https://github.com/Private-Projects237/Statistics/wiki/Introduction-into-when-to-use-Linear-Mixed-Effects-Models)
