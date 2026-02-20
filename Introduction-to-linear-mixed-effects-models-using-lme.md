@@ -108,7 +108,11 @@ Next, while not present below the correlation between `x` and `y` is 0.34, which
 |-------------------------|
 | <img width="376" height="380" alt="Screenshot 2026-02-19 at 6 32 25 PM" src="https://github.com/user-attachments/assets/06d25079-88be-4514-a2fb-4923a6648a27" /> |
 
+Now let's look at something different. So in this specific context, the 185 observations essentially represent the subject's standardized score on some test within the same conditions. In other words, if I were to take the 185 observations for only one person, their score will be a mixture of the effect of that person plus errors, nothing else (this will never be true in real data). Therefore with this logic, since we know the data from one person for each timepoint will be correlated, then that means if we were to correlation the information for all subjects between timepoints, we should expect non zero correlations due to the person effects. And in contrast, we expect people to in essence be independent of each other, in other words person A's performance should not have any effect on person's B performance. Thus if we were to correlation all scores between subjects, we would expect near zero correlations. Below we can visualize some of the off-diagonal pairwise correlations for timepoints and subjects respectively. Additionally we can a cool trick where with code we are able to obtain an average of non-diagonal pairwise correlations to simplify the output. We see that for correlations between subjects this average is essentially zero while correlations between timepoints is 0.175, this value will be important for later. 
 
+| Correlations Between Subjects | Correlation Between Timepoints |
+|-------------------------------|--------------------------------|
+| <img width="423" height="228" alt="Screenshot 2026-02-19 at 6 53 45 PM" src="https://github.com/user-attachments/assets/a51c3071-d209-4f79-bdd2-b2218e717ed3" /> | <img width="396" height="228" alt="Screenshot 2026-02-19 at 6 54 03 PM" src="https://github.com/user-attachments/assets/1d8d631a-d926-4182-8f41-fd15355e7962" /> |
 
 ### Specifying the Model
 
