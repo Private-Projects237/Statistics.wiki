@@ -1,9 +1,9 @@
 # Overview
-In this guide, we will be simulating data to demonstrate how linear mixed-effects models work. These models are a bit complex, mainly because the models essentially have their own adjustment factor embedded within them. Thus, trying to correspond variance estimates back to the data many times will lead to large discrepencies due to this correct factor. Regardless, we will be showing several examples and showcasing different functions to make sense of these types of models. Additionally, we decided to explore this using the `lme()` function from the 'nlme' package rather than the `lmer()` function from the 'lme4' package since the former allows us to specify error structures, which will be important for later. 
+In this guide, we will be simulating data to demonstrate how linear mixed-effects models work. They are essentially used when you have a dataset with non-independent observations, such as multiple data points from the same person (these responses are correlated since they come from the same respondent). These models are complex for a variety of reasons. For example, the main function of these models is to separate the variance of the outcome into between and within groups (or persons) sources of variation. In other words, in a repeated measurement like experiment, the model will tell us how much of the outcome variance is explained from observations being correlated with each other within a group structure (between-group variance) and how much is not (residuals). The variances are essentially being **estimated** by the model, thus they will not fully add up to the raw variance of the outcome (but it should be close, especially with larger samples). To calculate this between-group variance, a factor in the data needs to be modeled randomly, such that data points within the level of that factor are used to calculate a random intercept. The variance of the random intercepts should generate the variance of the between group source of variation, but almost always this never occurs since random intercepts are calculate from a correction like factor that pulls the value of the random intercept closer to the overall grand mean of the outcome (essentially **shrinking** them). Regardless of these complexities, we will be showing several examples of mixed-effects models and showcasing how to extract and interpret the variance components, both for the random effects and the residuals. Additionally, we decided to explore this using the `lme()` function from the 'nlme' package rather than the `lmer()` function from the 'lme4' package since the former allows us to specify error structures, which will be important for later. 
 
 # Part 1: Understanding Different Aspects of an Empty Model
 
-We will first start by specifying an **empty model**. This is important because it will help us get familiar with the different estimates from the model, which we can later build on by estimating more fixed or random effects. To begin, a linear mixed effects model can be thought of as the following formula:
+We will first start by specifying an **empty model**. This is important because it will help us get familiar with the variance structure of the model, which we can later build on by introducing fixed effects or complex error structures. To begin, the formula for a  linear mixed-effects model is:
 
 
 ```math
@@ -16,13 +16,13 @@ We will first start by specifying an **empty model**. This is important because 
 \boldsymbol{\varepsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{R})
 ```
 
-Basically what this is saying is that our outcome of interest can be separated into different components, such as a component for the fixed effects, one for the random effects, and the last one for the residuals. Important note, statisticians consider residuals as a random effect as well but for simplicity this guide will only refer to random intercepts or slopes as random effects. In an empty model, the fixed effect is just the **intercept**, which is the sample mean of the data. However, we are much more interested in the variances of both the intercepts and the residuals instead, which we summed should be very close to the variance of the outcome. Let's investigate this now with some simulated data.
+Basically what this is saying is that our outcome of interest can be separated into different components, such as a component for the fixed effects, one for the random effects, and the last one for the residuals. Important note, statisticians consider residuals as a random effect as well but for simplicity this guide will only refer to random intercepts or slopes as random effects. In an empty model, the fixed effect is just the **intercept**, which is the sample mean of the data (kinda- technically it is just so ever slightly different). However, we are much more interested in the variances of both the random intercepts and the residuals instead, which when summed should be very close to the variance of the outcome. Let's investigate this now with some simulated data.
 
-When simulating the model, we specify exactly what values we would like to see for the intercept (true_mu), the standard deviation of the intercepts (true_sigma_u) and for the residuals (true_sigma). Since we specified an extremely large sample size, the estimates from the empty model should be very close to what we specified.
+When simulating the model, we specify exactly what values we would like to see for the overall intercept (true_mu), the standard deviation of the random intercepts (true_sigma_u) and for the residuals (true_sigma). Since we specified an extremely large sample size, the empty model should be able to recover the parameters we set during the data simulation. 
 
 We fit the model using the `lme()` function and for this code to run we need to mention the fixed and random effects in separate arguments. 
 
-### Specifying the model 
+### Generating the data
 
 ```
 # Load in packages
@@ -36,26 +36,83 @@ set.seed(123)
 n_subj <- 2000
 n_obs  <- 185
 true_mu <- 10 # grand mean
+slope <- 4
 true_sigma_u <- 5  # random intercept SD
 true_sigma <- 10  # residual SD
 
 # Create the data frame (long format)
 data <- expand.grid(subject = factor(1:n_subj), 
-                    obs     = 1:n_obs) 
+                    timepoints     = 1:n_obs) 
+
+# Create an x variable
+data$x <- rnorm(n = nrow(data), mean = 0, sd = 1)
 
 # Simulate the random intercepts (one per subject)
 u <- rnorm(n_subj, mean = 0, sd = true_sigma_u)
 
-# Simulate the outcome: y = mu + u_subject + e
-data$y <- true_mu + u[as.numeric(data$subject)] + rnorm(nrow(data), mean = 0, sd = true_sigma) 
+# Simulate the error (fully random)
+e <- rnorm(nrow(data), mean = 0, sd = true_sigma)
+
+# Simulate the outcome: y = mu + pred + u_subject + e
+data$y <- true_mu + slope*data$x + u[as.numeric(data$subject)] + e 
 
 # Change the variable order
-data <- select(data, obs, subject, y) %>%
+data <- select(data, timepoints, subject, x, y) %>%
   arrange(subject)
+```
 
+### Understanding our Data
+
+It is common practice to visualize your data using scatter plots, bar graphs or histograms. Unfortunately, our data is too big to plot the information in a way that is comprehensive. Thus, instead we can understand our data by partitioning our data in different ways then calculating frequencies and correlations. 
+
+```
 # Look at the raw data
 head(data, 10)
 
+# Number of data points 
+length(unique(data$subject))
+length(unique(data$timepoints))
+nrow(data)
+
+# Get the correlation between the predictor and outcome
+cor(data$x, data$y)
+
+# Get the correlations between subjects
+cor_subjects <- matrix(data$y, nrow = 185, ncol = 2000) %>%
+  cor() %>%
+  round(2)
+
+# Get the correlations between time points
+cor_timepoints <- matrix(data$y, nrow = 2000, ncol = 185, byrow = TRUE) %>%
+  cor() %>%
+  round(2)
+
+# Get the dimensions of the correlation matrices
+dim(cor_subjects)
+dim(cor_timepoints)
+
+# Visualize correlation between time points
+cor_subjects[1:8, 1:8]
+cor_timepoints[1:8, 1:8]
+
+# Get the off diagonal correlation means
+mean(cor_subjects[upper.tri(cor_subjects)])
+mean(cor_timepoints[upper.tri(cor_timepoints)]) # This is actually the ICC ;)
+```
+
+Our dataset has four variables, `timepoints`, `subject`, `x` and `y`. We can see that we have multiple data points from the same subject, thus this violates the assumption of independent datapoints and thus we will need to account for that using a mixed-effects model. From counting the number unique levels for `timepoints` and `subject`, we can see we have a dataset with 2000 subjects and each one has 185 timepoints of data. So if we multiply the number of subjects with the number of time points they have data, this will give us 2000 * 185 = 370,000 observations (rows). 
+
+Next, while not present below the correlation between `x` and `y` is 0.34, which shows evidence for a relationship between these variables and will very likely result in a significant fixed effect slope when specified into the model. 
+
+| Frequency of Sub Groups |
+|-------------------------|
+| <img width="376" height="380" alt="Screenshot 2026-02-19 at 6 32 25 PM" src="https://github.com/user-attachments/assets/06d25079-88be-4514-a2fb-4923a6648a27" /> |
+
+
+
+### Specifying the Model
+
+```
 # Fitting the model
 model <- lme(y ~ 1,                     # fixed part: just the intercept
              random = ~ 1 | subject,    # random intercept per subject
