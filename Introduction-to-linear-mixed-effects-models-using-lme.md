@@ -185,11 +185,11 @@ getVarCov(model, type = "marginal")[[1]][1:4, 1:4] # V matrix (Random Effects + 
 | <img width="472" height="499" alt="Screenshot 2026-02-20 at 12 06 16 AM" src="https://github.com/user-attachments/assets/a3257a1f-ad2e-463e-b2c7-601df332f678" /> |
 
 
-### Obtaining the Fitted Values and Calculating Residuals
+### Obtaining the Fitted Values (Marginal, Conditional) and Calculating Residuals (Marginal, Conditional)
 
-When working with mixed-effects model, the **fitted values** or the values predicted by the model that are independent of the residuals become trickier. This is because the fitted values are made up of **both** the fixed and random effects and we will demonstrate this below. We can use the `predict()` function to generate two types of fitted values, one type that is a byproduct of only the fixed effects in the model and the other which is made up of the sum of the fixed and random effects. To isolate the effect produce by the random effects, well that is just the random intercept which can be extracted using the `ranef()` function. 
+When working with mixed-effects model, there are different types of **fitted values** (predicted values) that can be produced by the model. This is because the **conditional fitted values** are made up of **both** the fixed and random effects and we will demonstrate this below. On the contrary, the **marginal fitted values** just include information from the fixed effects part. We can use the `predict()` function to generate these two types of fitted values, one type that is a byproduct of only the fixed effects (marginal) and the other which is made up of the sum of the fixed and random effects (conditional). To isolate the effect only produce by the random effects, which in our model is just the random intercepts, we can use the `ranef()` function on the model. 
 
-Once we have these fitted values we can subtract them from the original raw outcome scores, thus producing two types of residuals. The residuals derived from the fitted values that only included the fixed effects will be comprise of both the residuals and the random effects. However, the residuals calculated by using the fitted values with the fixed and random effects will produce a vector of just the residuals. 
+Once we have these fitted values we can subtract them from the original raw outcome scores, thus producing two types of residuals. The residuals derived from the fitted values that only included the fixed effects will be comprise of both the residuals and the random effects, which is known as the **marginal residuals** (V-Matrix). However, the residuals calculated by using the fitted values with the fixed and random effects will produce a vector of just the residuals known as the **conditional residuals** (R-Matrix). We are most interested in the conditional residuals since they are used to assess whether the model fits the data well (Q-Q plots, etc.)
 
 ```
 # Obtaining the fitted values
@@ -204,6 +204,8 @@ data$res <- model$residuals
 data %>%
   mutate(across(where(is.numeric), ~ round(.x, 2)))
 ```
+
+Below we have a table that justifies how the `predict()` function was able to produce the marginal and conditional fitted values and how the conditional fitted values is essentially the marginal fitted values where the random intercept (produced by `ranef()`) is added to it (e.g., 10.15 + 0.62 = 10.78). We then see how subtracting the conditional and marginal fitted values from the observed values produce two types of residuals and how they both match the output from `model$residuals`
 
 | Showcasing Different Fitted Value and Produced Residuals |
 |----------------------------------------------------------|
