@@ -225,8 +225,9 @@ set.seed(123)
 
 # Parameters for simulation (these are the "true" values)
 n_subj <- 30
-n_obs  <- 5
+n_obs  <- 3
 true_mu <- 10 # grand mean
+slope <- 4
 true_sigma_u <- 5  # random intercept SD
 true_sigma <- 10  # residual SD
 
@@ -234,14 +235,20 @@ true_sigma <- 10  # residual SD
 data <- expand.grid(subject = factor(1:n_subj), 
                     obs     = 1:n_obs) 
 
+# Create an x variable
+data$x <- rnorm(n = nrow(data), mean = 0, sd = 1)
+
 # Simulate the random intercepts (one per subject)
 u <- rnorm(n_subj, mean = 0, sd = true_sigma_u)
 
-# Simulate the outcome: y = mu + u_subject + e
-data$y <- true_mu + u[as.numeric(data$subject)] + rnorm(nrow(data), mean = 0, sd = true_sigma) 
+# Simulate the error (fully random)
+e <- rnorm(nrow(data), mean = 0, sd = true_sigma)
+
+# Simulate the outcome: y = mu + pred + u_subject + e
+data$y <- true_mu + slope*data$x + u[as.numeric(data$subject)] + e 
 
 # Change the variable order
-data <- select(data, obs, subject, y) %>%
+data <- select(data, obs, subject, x, y) %>%
   arrange(subject)
 
 # Look at the raw data
@@ -257,11 +264,11 @@ Below we have the model summary, the math showing how the outcome variance was p
 
 | Model Summary | Outcome Variance Partitioned | Variances Calculated from Model Elements |
 |---------------|------------------------------|------------------------------------------|
-| <img width="481" height="383" alt="Screenshot 2026-02-14 at 10 29 52 PM" src="https://github.com/user-attachments/assets/4ab7f355-5542-43eb-a868-126ee2b054e6" /> | <img width="284" height="187" alt="Screenshot 2026-02-14 at 10 30 37 PM" src="https://github.com/user-attachments/assets/bd6bcabc-b4ab-4606-ae8a-003a54d62056" /> | <img width="253" height="189" alt="Screenshot 2026-02-14 at 10 35 50 PM" src="https://github.com/user-attachments/assets/11965ba1-ca07-4530-a5d0-57fd3bd672e1" /> |
+| <img width="480" height="402" alt="Screenshot 2026-02-20 at 4 37 14 PM" src="https://github.com/user-attachments/assets/a2d443d6-7899-4295-b963-aab5fb5a4d9f" /> | <img width="287" height="191" alt="Screenshot 2026-02-20 at 4 37 38 PM" src="https://github.com/user-attachments/assets/2eaed306-1a95-41a1-8476-97c6d2cd0fc4" /> | <img width="287" height="191" alt="Screenshot 2026-02-20 at 4 37 58 PM" src="https://github.com/user-attachments/assets/e3542b5a-449f-472c-b43d-3a05ce27c360" /> |
 
 #### Best Linear Unbiased Predictors (BLUBs)
 
-So this is the portion where things start to get interesting. In the previous section I was making it sound like the estimated variances are calculated by the model elements for the random and residual effects. But this is not true, it is actually the other way around! In that the model estimates the variances and from that produces **predicted random intercepts**, which can be accessed with the ranef() function. So how does it do it? By using this following formula:
+So this is the portion where things start to get interesting. In the previous section we discussed what the variance of the random intercepts were, but here we are going to be showing a discrepancy that occurs when calculating the variance of the random effects from the predicted random intercept values! We will be using the `ranef()` function to get these random intercept values. The formula below will help us understand why this discrepancy occurs.  
 
 ```math
 \gamma = \frac{\sigma_u^2}{\sigma_u^2 + \sigma^2/n}
@@ -272,22 +279,20 @@ such that:
 \mathrm{Var}(\hat{u}_i) = \gamma \times \sigma_u^2
 ```
 
-So since each person had 5 observations, and we know this because in the model summary we see 150 observations from 30 groups (assuming each person had the same number of observations), we can get a feel for how that will influence the calculation of our predicted random intercepts. Basically, we see in the formula that we are taking the variance of the intercepts and diving it by the total variance (intercepts plus error). However, there residual part of the variance is divided by 'n', which is the number of observations for that subject. Thus, we can introduce our data into the formula as follows:
+So since each person had 3 observations, and we know this because in the model summary we see 90 observations from 30 groups (assuming each person had the same number of observations), we can get a feel for how that will influence the calculation of our predicted random intercepts. Basically, we see in the formula that we are taking the variance of the intercepts and diving it by the total variance (intercepts plus error). However, the residual part of the variance is divided by 'n', which is the number of observations for that subject. Thus, we can introduce our data into the formula as follows:
 
 ```math
-\gamma = \frac{\sigma_u^2}{\sigma_u^2 + \sigma^2/n} = \frac{29.57639}{29.57639 + 88.41627/5} = 0.626
+\gamma = \frac{\sigma_u^2}{\sigma_u^2 + \sigma^2/n} = \frac{39.24293}{39.24293 + 122.50169/3} = 0.490066
 ``` 
 such that
 
 ```math
-\mathrm{Var}(\hat{u}_i) = \gamma \times \sigma_u^2 = 0.626 \times 29.576 = 18.515
+\mathrm{Var}(\hat{u}_i) = \gamma \times \sigma_u^2 = 0.490066 \times 39.24293 = 19.23163
 ```
 
-Notice how with this formula we were able to calculate the **shrinked variance** of the random intercepts. Additionally the residuals are also calculated from these predicted random intercepts which is why that variance is also shrunk. 
+Notice how with this formula we were able to calculate the **shrinked variance** of the random intercepts that was shown in the previous section. Additionally the residuals are also calculated from these predicted random intercepts which is why that variance is also shrunk. 
 
-Anyway, the reasoning for covering this section was just to demonstrate how linear mixed-effects models are in general kinda odd due to this correction factor that they have embedded within them. 
-
-However, we still need to investigate if this **shrinkage** in anyway interferes with how our fitted values are calculated which need to be accurate to then obtain the residuals. 
+Anyway, the reason for covering this section was just to demonstrate how linear mixed-effects models are in general kinda odd due to this correction factor that they have embedded within them. We have already covered this in part 1 but below we see that the random intercepts, which are shrunk versions of their within group mean, is what is being used as a sum to the fixed effects, generating marginal fitted values, which produce the conditional residuals. 
 
 ```
 # Create a dataset with observed, fitted and residual values
