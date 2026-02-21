@@ -310,7 +310,7 @@ From below, we see that the output from the `ranef()` function, which produces *
 
 | Observed Minus Fitted Values |
 |------------------------------|
-| <img width="817" height="212" alt="Screenshot 2026-02-14 at 11 22 57 PM" src="https://github.com/user-attachments/assets/9cc6a0e6-01bc-4330-8d93-1413adb9b564" /> |
+| <img width="790" height="232" alt="Screenshot 2026-02-21 at 4 09 03 PM" src="https://github.com/user-attachments/assets/deabc320-4a03-48ce-ada5-de6668c5b403" />  |
 
 #### Visualizing Variance Partition on a Scatter Plot
 
@@ -348,36 +348,60 @@ Essentially, we can see how if we did not have random intercepts (again these ar
 
 This is where things get interesting. We can actually obtain the same results from an empty mixed effects modeling by changing the direction in our way of thinking. Above we were focused on telling the model to generate intercepts for each subject, such that data points are now subtracted by both the overall intercept and the random intercept that it is nested within, which by consequence creates a variance estimate for random intercepts and one for the residuals. Here however, we will be modeling only the residuals while not specifying random intercepts at all. We will do this by using the `gls()` function and specifying **compound symmetric errors**. In other words, we will be telling the model to only estimate the intercept, subtract all observed data points by this intercept, creating residuals but then having the model correlate the residuals nested within groups to produce a correlation estimate known as $`\rho`$ (rho).
 
+#### Quick Glimpse as the Data
+
+```
+# Getting to know our data
+head(data)
+str(data)
+  
+# Run some correlations
+cor(data$x, data$y)
+within_group_cor <- round(cor(matrix(data$y, nrow = 30, ncol = 3, byrow = TRUE)),2)
+between_group_cor <- round(cor(matrix(data$y, nrow = 3, ncol = 30, byrow = FALSE)),2)
+within_group_cor
+between_group_cor[1:5, 1:5]
+
+# Get the off diagonal correlation means
+mean(within_group_cor[upper.tri(within_group_cor)])
+mean(between_group_cor[upper.tri(between_group_cor)])
+```
+
+Below we are familiarizing ourselves with the data. We see that this dataset four variables: `obs`, `subject`, `x` and `y`. Specifically, we see that there are multiple datapoints from the same subject (3 observations). Where things get interesting is when we do between and within-group correlations. Starting with the within-group correlations, we see that observation 1 and observation 2 have a correlation of 0.16, observation 2 and 3 have a correlation of 0.36 and observation 1 and 3 have a correlation of 0.21. When we take the mean of these off-diagonal correlations, we get the value 0.24333. When it comes to the between-group correlations, we see a lot more heterogeneity (-0.99 to 0.99), however, the mean off-diagonal correlation is essentially zero.
+
+| Viewing the Data Structure | Viewing Within and Between Group Correlation Structure |
+|----------------------------|--------------------------------------------------------|
+| <img width="401" height="268" alt="Screenshot 2026-02-21 at 4 47 34 PM" src="https://github.com/user-attachments/assets/f3b48ed9-f053-4261-a548-bcfa59530bfd" /> | <img width="282" height="349" alt="Screenshot 2026-02-21 at 4 48 22 PM" src="https://github.com/user-attachments/assets/a9e91d5b-cf69-4e1b-ba5b-3309545abc7f" /> |
+
 Below is the code to specify the empty model with compound symmetric correlated errors. Notice the code for the error correlation is quite long. We need to specify the 'correlation' argument and then tell it we want compound symmetric errors with the `corCompSymm()` function. Within that function, the most important part is to specify how we want the errors correlated, and that is done by introducing 'subject' telling the model to correlate the residuals only within subjects. 
 
 ```
 # Fitting an empty mixed effects model using a general least square (gls) function with Compound Symmetry Residuals
-model_cs <- gls(y~1, 
+model_gls <- gls(y~1, 
                 data = data, 
                 correlation = corCompSymm(value = 0, form = ~1 | subject, fixed = FALSE))
 
 # Get the model summary
-summary(model_cs)
+summary(model_gls)
 ```
 
-The model summary is actually very simple. There are really only two things that we care about. The first is the intercept of the fixed effect which is 9.922493 and the second is the average correlation of residuals within subjects which is 0.2506618.
+The model summary is actually very simple. There are really only two things that we care about. The first is the intercept of the fixed effect which is 9.68757 and the second is the average correlation of residuals within subjects which is 0.2426225. Notice how this value is essentially the same as the mean off-diagonal correlation for the within-group factor!
 
 | Model Summary |
 |---------------|
-| <img width="482" height="417" alt="Screenshot 2026-02-15 at 12 26 45 AM" src="https://github.com/user-attachments/assets/57446b4f-ee3c-47b4-a3c1-51b09b6e3537" /> |
+| <img width="443" height="440" alt="Screenshot 2026-02-21 at 5 00 15 PM" src="https://github.com/user-attachments/assets/c2f84755-03b6-4f25-bf1d-d52eaa85f0a3" /> |
 
 Now this is where things get interesting, technically this is not the correct order but we will pretend it is for simplicity. The model has already estimated the variance of the outcome using maximum likelihood, the same way our mixed effect model did above, and this value will be extremely close to the variance of the outcome from the sample data. If we take this variance and multiply it by the correlation of the residuals = 117.1987 * 0.2506618 = 29.377, which is basically tau or the variance of the random intercepts!! And if we want to know what the variance of the residuals are after controlling for tau we can just 117.1987 - 29.377 = 87.821. This essentially shows we can think about mixed effects models both in the context of modeling the random intercepts or in the concept of modeling correlation among residuals!! Super cool!
 
 ```
-# Get the total residual variance and the average covariance among errors nested within a cluster
-(marg_cov <- getVarCov(model_cs, type = "marginal")[1:4, 1:4])
-cov2cor(marg_cov)
+# Get the V matrix of the gls() model
+getVarCov(model_gls)
+cov2cor(getVarCov(model_gls))
 
-# Compare the top to the variance estimates of our mixed effects model
+# Print the variances from the mixed model
 VarCorr(model)
 ```
 
-| Total Error Variance + Covariance of Nested Residuals | Estimated Intercepts and Residual Variances from Mixed Model |
-|-------------------------------------------------------|--------------------------------------------------------------|
-| <img width="359" height="218" alt="Screenshot 2026-02-15 at 12 34 46 AM" src="https://github.com/user-attachments/assets/4f59501c-170b-4449-a39c-16073b5a311d" /> | <img width="330" height="137" alt="Screenshot 2026-02-15 at 12 35 39 AM" src="https://github.com/user-attachments/assets/cffc7ed6-4a82-4304-ba16-21992e3fb2b9" /> |
-
+| V Matrix | Estimated Intercepts and Residual Variances from Mixed Model |
+|----------|--------------------------------------------------------------|
+| <img width="354" height="252" alt="Screenshot 2026-02-21 at 5 10 00 PM" src="https://github.com/user-attachments/assets/a2b0051a-c770-4fb8-8fa3-b857a2222a9c" /> | <img width="255" height="97" alt="Screenshot 2026-02-21 at 5 07 52 PM" src="https://github.com/user-attachments/assets/9ad7ab24-0f14-4281-b176-6fc70a7309b0" /> |
