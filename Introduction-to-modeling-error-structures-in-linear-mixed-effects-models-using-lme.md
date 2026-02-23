@@ -1,1 +1,4 @@
 # Overview
+The goal of this guide is to cover different ways to model error structures in linear mixed effects models. By default, these types of models use **compound symmetry** when modeling the errors which in many cases will be okay. However, there will be times where the correlations for within-group factors are not fully accounted by the random effects, thus they will need to be modeled to produce the correct fixed effects standard errors. Here we will be simulating data and explaining compound symmetry, heterogenous compound symmetry, unstructured correlation structure, and fully unstructured residuals. You must already have some familiarity with the V and R matrix for this guide to make sense. For a review, please visit: [Introduction to linear mixed effects models using lme](https://github.com/Private-Projects237/Statistics/wiki/Introduction-to-linear-mixed-effects-models-using-lme)
+
+# Part 1: Compound Symmetric Errors
