@@ -201,9 +201,11 @@ We see that V-matrix is still displayed as compound symmetric. The main differen
 
 # Part 2: Heterogenous Compound Symmetry
 
-For this section, we will be introducing **heterogenous compound symmetry**. This is a case where we suspect that the variance of the within-group factor differs on its level. For example, in our example this could mean that for some of the topographical regions there is a lot more variance or noise in comparison to another. In these cases, we can tell the model to essentially estimate the variance of each level of the factor instead of using one global estimate while keeping the correlations among them as the same value. 
+For this section, we will be introducing **heterogenous compound symmetry**. This is a case where we suspect that the variance of the within-group factor differs across levels after accounting for the fixed and random effects. For example, in our simulated EEG data this could mean that for some of the topographical regions there is a lot more variance or noise in one of the levels compared to another. However, this is not always the case, while we may see differences in the raw data we need to be mindful that here we care more about whether these differences remain after fitting a model, thus the emphasis here is always on the **conditional residuals**. Anyway, in these cases, we can specify the model to essentially estimate the variance of each level of the factor instead of using one global estimate while keeping the correlations among them as the same value. The fact that we keep the correlations the same, which is calculated by dividing tau by itself plus the residual variance (we can think of this as a conditional ICC) is the reason why we still have 'compound symmetry' in the name. 
 
 #### Generating a dataset
+
+Below we added a section that essentially allows for the specification of different variances for the four topographical regions. We are specifically creating a matrix where on the diagonal the variances are different from each other and this matrix (named `Sigma_csh`) is used as an argument in the `mvrnorm()` function. This function then produces errors that for some levels of the within group factor are much farther from the mean than for others, thus creating heterogenous errors. 
 
 ```
 # Load in packages
@@ -267,4 +269,181 @@ data$y <- true_mu + temp_mu*(data$topography == "temporal") + pari_mu*(data$topo
 # Change the variable order
 data <- select(data, datapoints, topography, subject, x, y) %>%
   arrange(subject)
+```
+
+#### Understanding our data
+
+```
+# Show first 10 rows
+head(data, 10)
+
+# Let's get some descriptives
+cbind(aggregate(y ~ topography, mean, data = data), 
+      aggregate(y ~ topography, var, data = data))
+
+
+# Lets view the correlation between topographies (should only be due to persons)
+y_matrix <- matrix(data$y, nrow = n_subj, ncol = 4, byrow = TRUE) 
+(top_cov <- round(cov(y_matrix), 3))
+(top_cor <- round(cor(y_matrix), 3))
+
+# Average pairwise correlations between topographies
+mean(top_cov[upper.tri(top_cov)])
+mean(top_cor[upper.tri(top_cor)])
+```
+
+Again the data descriptions are the same, we have four data points for each subject just like before. The means appear to be different and we also see that the variances of the topographical regions appear to be different from each other. We don't necessarily know for sure if the conditional residuals will produce heterogenous variances across the levels of topography just by looking at the raw correlations but it does seems likely considering that the variance for occipital is almost 3 times larger than that for parietal. Additionally with the correlation matrix we see that these regions are pretty moderately correlated with each other. 
+
+| Data Descriptives | Within Factor Cov and Cor |
+|-------------------|---------------------------|
+| <img width="440" height="402" alt="Screenshot 2026-02-23 at 3 01 12 PM" src="https://github.com/user-attachments/assets/31765a7f-e382-438e-b9ec-ebb49617bf5c" /> | <img width="330" height="343" alt="Screenshot 2026-02-23 at 3 01 44 PM" src="https://github.com/user-attachments/assets/45ed4b30-91d6-4b5b-8860-e0d8aef337bc" /> |
+
+
+#### Fitting a full model (Compound Symmetry)
+
+```
+# Fit a full model effects model (compound symmetric)
+full_lme <- lme(fixed = y ~ topography + x,
+                random = ~ 1 | subject,
+                data = data)
+
+# View the conditional ICC
+performance::icc(full_lme)
+
+# View the model summary
+summary(full_lme)
+```
+
+Below we see the model output- we see that the standard deviation for the random intercepts is 10.6 while for the residuals it is 13.1. Overall this shows that a lot of the variability in the data is due to person effects, and this is evident with the conditional ICC being 0.305 - 0.395
+
+| Model Output |
+|--------------|
+| <img width="497" height="459" alt="Screenshot 2026-02-23 at 4 32 52 PM" src="https://github.com/user-attachments/assets/0ab69a98-acba-4aa9-a8f8-c84dd81fce95" /> |
+
+#### The V Matrix, R Matrix and the Conditional Residual Correlations within Topography
+
+```
+# Print the V and R matrix
+getVarCov(full_lme, type = "marginal"); round(cov2cor(getVarCov(full_lme, type = "marginal")[[1]]),3)
+getVarCov(full_lme, type = "conditional"); cov2cor(getVarCov(full_lme, type = "conditional")[[1]])
+
+# Produce the conditional residual correlations between topography
+cond_resid <- full_lme$residuals[,2]
+cond_resid_matrix <- matrix(cond_resid, nrow = n_subj, ncol = 4, byrow = TRUE)
+(top_res_cov <- round(cov(cond_resid_matrix), 3))
+(top_res_cor <- round(cor(cond_resid_matrix), 3))
+
+# Average pairwise correlations between topographies residuals
+mean(top_res_cov[upper.tri(top_res_cov)])
+```
+
+Since we did not explicitly model the error structure, by default the model uses compound symmetric error structure. Or in a more accurate way, from the random intercepts variance the error structure appears to be mathematically the same as if it were specifically modeled using compound symmetry. Like before we see that within the V-matrix we have the residual variance (includes tau within it) on the diagonal and tau off the diagonal. In the correlation table, we see that the off diagonal correlation is the same as the conditional ICC. For the R matrix, we see that the variances for each level of topography was modeled the same with the value 172.89. 
+
+Lastly, if we were to extract the conditional residuals from the model and generate a variance-covariance matrix, that the residuals obviously differ in the variance for topography. So this would be a clear sign that the compound symmetry error structure was not modeled correctly. 
+
+
+| V-Matrix | R-Matrix | Conditional Residuals Cov and Cor |
+|----------|----------|-----------------------------------|
+| <img width="408" height="233" alt="Screenshot 2026-02-23 at 4 56 45 PM" src="https://github.com/user-attachments/assets/b34f69d9-eaf2-425b-b359-0b3b9985a2b6" /> | <img width="408" height="233" alt="Screenshot 2026-02-23 at 4 56 59 PM" src="https://github.com/user-attachments/assets/ee07ae8b-a1cd-4ebf-970d-3a234ca7ed39" /> | <img width="298" height="326" alt="Screenshot 2026-02-23 at 5 03 37 PM" src="https://github.com/user-attachments/assets/13b86e74-c83a-4fd2-badb-1ac07a140a64" /> |
+
+#### Fitting a full model (Heterogenous Compound Symmetry)
+
+This is where we introduce code that tells the model to estimate different variances for each level within topography. We do this with the `varIdent()` function where we specify what the within-group factor is (topography). This information goes into the 'weights' argument in `lme()`. There is also a commented out code for the 'correlation' argument which we will use in the subsequent sections. 
+
+```
+# Generate a heterogenous compound symmetry model
+full_lme_hcs <- lme(fixed = y ~ topography + x,
+                    random = ~1 | subject,
+                    weights = varIdent(form = ~1 | topography),
+                    #correlation = corCompSymm(form = ~1 | subject),
+                    data = data)
+
+# View the conditional ICC
+performance::icc(full_lme_hcs)
+
+# View the model summary
+summary(full_lme_hcs)
+
+```
+
+Below we did not use the `summary()` function to save space but there is still very good information that is given to use from the model output. We will ignore the fixed effects because that is not important right now and focus just on the variance estimates. For starters, we see the overall variance estimate for the random intercepts (11.49672^2) and for the residuals (8.87874^2). However, we can go even deeper and look at the information provided in the variance function section. This part is telling us the ratio of the estimated variance for each level of topography compared to a reference (frontal). So frontal/frontal is going to be 1, and then the additional estimates tell us how the variance of that level compares to frontal. So we see that the variance in parietal is smaller than frontal but the variance in occipital is much larger.
+
+| Model Output |
+|--------------|
+| <img width="479" height="438" alt="Screenshot 2026-02-23 at 5 20 21 PM" src="https://github.com/user-attachments/assets/f803a4ce-addd-43c6-a473-575021e6a531" /> |
+
+
+
+#### The V Matrix, R Matrix and the Conditional Residual Correlations within Topography
+
+```
+# Print the V and R matrix
+getVarCov(full_lme_hcs, type = "marginal"); round(cov2cor(getVarCov(full_lme_hcs, type = "marginal")[[1]]),3)
+getVarCov(full_lme_hcs, type = "conditional"); cov2cor(getVarCov(full_lme_hcs, type = "conditional")[[1]])
+
+# Produce the conditional residual correlations between topography
+cond_resid <- full_lme_hcs$residuals[,2]
+cond_resid_matrix <- matrix(cond_resid, nrow = n_subj, ncol = 4, byrow = TRUE)
+(top_res_cov <- round(cov(cond_resid_matrix), 3))
+(top_res_cor <- round(cor(cond_resid_matrix), 3))
+
+# Average pairwise correlations between topographies residuals
+mean(top_res_cov[upper.tri(top_res_cov)])
+mean(top_res_cor[upper.tri(top_res_cor)])
+```
+
+Now let's use this information to better understand what the variance ratios shown in the model output represent. First we see that for the V-matrix, that we no longer have a homogenous variance for each of the levels of topography. Additionally, watch what happens when we divide three of the topographical region variances by that of the frontal: 306.24/ 211.01 = 1.4513; 163.44 / 211.01 = 0.774; 528.83 / 211.01 = 2.506. Notice that they are very similar to the ratios produced by the model output! Additionally, the V-matrix variance-covariance shows the same covariance across the topography regions, which is literally tau. However when we calculate the correlations for the V-matrix, the correlations appear to be different from each other! This is because the variances differ but these correlations are not separate estimates, it is still just one estimate derived from the tau. When looking at the R-matrix, we can get the exact estimates that were used to model the variances across the levels of topography. Trying to calculate ratios using these values will not produce the same ones from the model output. For the **conditional residuals**, we see that overall there is a slight negative average correlation among the levels of the within-group factor. Additionally, we also see that the variances for the conditional residuals are not homogenous, but that should raise some flags because they technically should be. If we are specifying the model to generate estimates for residual variance of topography, but the conditional residuals are still showing heterogenous variances, then is the model even working?
+
+
+| V-Matrix | R-Matrix | Conditional Residuals Cov and Cor |
+|----------|----------|-----------------------------------|
+| <img width="408" height="233" alt="Screenshot 2026-02-23 at 4 56 45 PM" src="https://github.com/user-attachments/assets/b34f69d9-eaf2-425b-b359-0b3b9985a2b6" /> | <img width="408" height="233" alt="Screenshot 2026-02-23 at 4 56 59 PM" src="https://github.com/user-attachments/assets/ee07ae8b-a1cd-4ebf-970d-3a234ca7ed39" /> | <img width="298" height="326" alt="Screenshot 2026-02-23 at 5 03 37 PM" src="https://github.com/user-attachments/assets/13b86e74-c83a-4fd2-badb-1ac07a140a64" /> |
+
+
+#### Introduction to Pearson Correlations Plus Model Comparison
+
+```
+# Pearson Correlations
+p_res_cs <- residuals(full_lme, type = "pearson")# Now make the matrix and look at cov/cor
+std_matrix_cs <- matrix(p_res_cs, nrow = n_subj, ncol = 4, byrow = TRUE)
+round(cov(std_matrix_cs), 3)
+
+p_res_hcs <- residuals(full_lme_hcs, type = "pearson")# Now make the matrix and look at cov/cor
+std_matrix_hcs <- matrix(p_res_hcs, nrow = n_subj, ncol = 4, byrow = TRUE)
+round(cov(std_matrix_hcs), 3)
+
+# Model Comparison
+anova(full_lme, full_lme_hcs)
+```
+
+Here we will be introducing a new type of residual called a **Pearson residual**. These are essentially residuals that have been divided (or normalized) by their corresponding expected standard deviation (square root of the variance). In other words, they take into account the modeled error structure! Below we show the variances of each level of topography calculated from Pearson residuals. We can see this in the variance-covariance of topography between the compound symmetry (top) and heterogenous compound symmetry models (bottom). Starting with the former, we see that there are differences in the variance (e.g., 0.324 - 1.579), however when we look at the latter, the variances are much more homogenous (e.g., 0.466 - 0.956) in comparison. 
+
+We can also use the `anova()` function to compare how good the heterogenous compound symmetric model is compared to the regular compound symmetric one. This function is great because it reports several fit statistics between the model and also tells us how many parameters were estimated by each model. Thus, the heterogenous model estimated 3 more parameters than the compound symmetric, this makes sense, it allowed for four variance estimates while the latter only allowed for one (4 - 1 = 3). The comparison test being used is the likelihood ratio test, and we see that the test is significant. This means that after accounting for the three additional estimated parameters in the model, overall the complex model significantly explains more of the variance than the simpler model. 
+
+| Topography Pearson Residual Covariance |
+|----------------------------------------|
+| <img width="262" height="280" alt="Screenshot 2026-02-23 at 6 36 42 PM" src="https://github.com/user-attachments/assets/de66eaea-21bf-4a20-999a-f76bc64cbee0" /> |
+
+
+# Part 3: Correlation Only Unstructured
+
+
+```
+# Creating a model with correlated residuals
+empty_lme_cor_res <- lme(y ~ topography + x,
+                     random = ~1 | subject,
+                     #weights = varIdent(form = ~1 | topography),
+                     correlation = corSymm(form = ~1 | subject),
+                     data = data)
+```
+
+# Part 4: Fully Unstructured Residuals
+
+```
+# Unstructured
+empty_lme_cor_un <- lme(y ~ topography + x,
+                         random = ~1 | subject,
+                         weights = varIdent(form = ~1 | topography),
+                         correlation = corSymm(form = ~1 | subject),
+                         data = data)
 ```
